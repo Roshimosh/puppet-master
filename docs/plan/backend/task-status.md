@@ -10,7 +10,7 @@ Phase B0 is under way, which is the backend half of phase zero. The assessment i
 |---|---|---|
 | 02, 03 integrations | A | In progress, building on the game side's research |
 | 01, 05, 06, 07 requirements, contracts and behaviour | B | In progress. The state list in 05 comes first, because 08 needs it. |
-| 04, 09, 10, 12 architecture, data, security and cost | C | In progress. 04 has been read by the manager. |
+| 04, 09, 10, 12 architecture, data, security and cost | C | Checked and accepted. They still have to be reconciled with 01 to 03, 06 and 07. |
 | 14 risks | D | Checked and accepted after one correction round |
 | 11 roadmap | Manager | Waits for the others |
 | 08, 13 | Developer 1 | See docs/plan/task-status.md |
