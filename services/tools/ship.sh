@@ -15,7 +15,8 @@ merge() { # base, incoming, message -> prints commit, or the base when there is 
 }
 NB=$(merge backend "$B" "Merge $B: $SUMMARY")
 NM=$(merge origin/main "$NB" "Merge backend into main: $SUMMARY")
-OUT=$(git diff --name-only origin/main "$NM" | grep -vE "$MINE" || true)
+# SHARED names one shared file that the user has approved for this run, for example SHARED=AGENTS.md
+OUT=$(git diff --name-only origin/main "$NM" | grep -vE "$MINE" | grep -vxF "${SHARED:-none}" || true)
 [ -z "$OUT" ] || { echo "main would change files outside backend:"; echo "$OUT"; exit 1; }
 git update-ref refs/heads/backend "$NB"
 timeout 90 git push origin "$B" backend "$NM:refs/heads/main" 2>&1 | tail -4
