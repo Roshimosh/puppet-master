@@ -1,0 +1,724 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "AgentRemoved": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent_id"
+      ],
+      "title": "AgentRemoved",
+      "type": "object"
+    },
+    "AgentRemovedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "agent.removed",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/AgentRemoved"
+        },
+        "rev": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Rev",
+          "type": "integer"
+        },
+        "sent_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload",
+        "rev",
+        "sent_at",
+        "synthetic"
+      ],
+      "title": "AgentRemovedMessage",
+      "type": "object"
+    },
+    "AgentView": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "name": {
+          "maxLength": 4000,
+          "title": "Name",
+          "type": "string"
+        },
+        "platform": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Platform"
+        },
+        "state": {
+          "enum": [
+            "idle",
+            "working",
+            "waiting",
+            "held",
+            "failed",
+            "ended",
+            "crashed",
+            "unknown"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "previous_state": {
+          "anyOf": [
+            {
+              "enum": [
+                "idle",
+                "working",
+                "waiting",
+                "held",
+                "failed",
+                "ended",
+                "crashed",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Previous State"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "last_known_state": {
+          "anyOf": [
+            {
+              "enum": [
+                "idle",
+                "working",
+                "waiting",
+                "held",
+                "failed",
+                "ended",
+                "crashed",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Known State"
+        },
+        "also": {
+          "items": {
+            "enum": [
+              "idle",
+              "working",
+              "waiting",
+              "held",
+              "failed",
+              "ended",
+              "crashed",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "title": "Also",
+          "type": "array"
+        },
+        "possibly_incomplete": {
+          "title": "Possibly Incomplete",
+          "type": "boolean"
+        },
+        "since": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Since",
+          "type": "string"
+        },
+        "last_evidence_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Last Evidence At",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "caused_by": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Caused By"
+        },
+        "pause": {
+          "enum": [
+            "none",
+            "requested",
+            "holding"
+          ],
+          "title": "Pause",
+          "type": "string"
+        },
+        "hold_ends_at": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Hold Ends At"
+        },
+        "helpers_running": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Helpers Running",
+          "type": "integer"
+        },
+        "waiting_for": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WaitingFor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "task": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CurrentTask"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "capabilities": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Capability"
+          },
+          "title": "Capabilities",
+          "type": "object"
+        }
+      },
+      "required": [
+        "agent_id",
+        "session_id",
+        "name",
+        "platform",
+        "state",
+        "previous_state",
+        "reason",
+        "last_known_state",
+        "also",
+        "possibly_incomplete",
+        "since",
+        "last_evidence_at",
+        "evidence",
+        "caused_by",
+        "pause",
+        "hold_ends_at",
+        "helpers_running",
+        "waiting_for",
+        "task",
+        "capabilities"
+      ],
+      "title": "AgentView",
+      "type": "object"
+    },
+    "AgentViewMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "agent.state_changed",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/AgentView"
+        },
+        "rev": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Rev",
+          "type": "integer"
+        },
+        "sent_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload",
+        "rev",
+        "sent_at",
+        "synthetic"
+      ],
+      "title": "AgentViewMessage",
+      "type": "object"
+    },
+    "Capability": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "enum": [
+            "supported",
+            "partial",
+            "unsupported"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "why": {
+          "maxLength": 4000,
+          "title": "Why",
+          "type": "string"
+        }
+      },
+      "required": [
+        "level",
+        "why"
+      ],
+      "title": "Capability",
+      "type": "object"
+    },
+    "CurrentTask": {
+      "additionalProperties": false,
+      "properties": {
+        "task_id": {
+          "format": "uuid",
+          "title": "Task Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 4000,
+          "title": "Title",
+          "type": "string"
+        },
+        "blocked_by": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Blocked By"
+        },
+        "steps_done": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Steps Done",
+          "type": "integer"
+        },
+        "steps_known": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Steps Known",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "task_id",
+        "title",
+        "blocked_by",
+        "steps_done",
+        "steps_known"
+      ],
+      "title": "CurrentTask",
+      "type": "object"
+    },
+    "Ping": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "Ping",
+      "type": "object"
+    },
+    "PingMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "ping",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/Ping"
+        },
+        "rev": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Rev",
+          "type": "integer"
+        },
+        "sent_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload",
+        "rev",
+        "sent_at",
+        "synthetic"
+      ],
+      "title": "PingMessage",
+      "type": "object"
+    },
+    "TaskFinished": {
+      "additionalProperties": false,
+      "properties": {
+        "task_id": {
+          "format": "uuid",
+          "title": "Task Id",
+          "type": "string"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "basis": {
+          "enum": [
+            "agent_reported",
+            "check_passed",
+            "user_accepted"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "agent_id",
+        "basis",
+        "at"
+      ],
+      "title": "TaskFinished",
+      "type": "object"
+    },
+    "TaskFinishedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "task.finished",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/TaskFinished"
+        },
+        "rev": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Rev",
+          "type": "integer"
+        },
+        "sent_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload",
+        "rev",
+        "sent_at",
+        "synthetic"
+      ],
+      "title": "TaskFinishedMessage",
+      "type": "object"
+    },
+    "TimelineAdded": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "replayed": {
+          "title": "Replayed",
+          "type": "boolean"
+        },
+        "entries": {
+          "items": {
+            "$ref": "#/$defs/TimelineEntry"
+          },
+          "title": "Entries",
+          "type": "array"
+        }
+      },
+      "required": [
+        "agent_id",
+        "replayed",
+        "entries"
+      ],
+      "title": "TimelineAdded",
+      "type": "object"
+    },
+    "TimelineAddedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "timeline.added",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/TimelineAdded"
+        },
+        "rev": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Rev",
+          "type": "integer"
+        },
+        "sent_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload",
+        "rev",
+        "sent_at",
+        "synthetic"
+      ],
+      "title": "TimelineAddedMessage",
+      "type": "object"
+    },
+    "TimelineEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "entry_id": {
+          "format": "uuid",
+          "title": "Entry Id",
+          "type": "string"
+        },
+        "at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "At",
+          "type": "string"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "by": {
+          "enum": [
+            "agent",
+            "user",
+            "system"
+          ],
+          "title": "By",
+          "type": "string"
+        },
+        "summary": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entry_id",
+        "at",
+        "agent_id",
+        "session_id",
+        "kind",
+        "by",
+        "summary"
+      ],
+      "title": "TimelineEntry",
+      "type": "object"
+    },
+    "WaitingFor": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "permission",
+            "question",
+            "plan_approval",
+            "form",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "summary": {
+          "maxLength": 4000,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "summary"
+      ],
+      "title": "WaitingFor",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "agent.removed": "#/$defs/AgentRemovedMessage",
+      "agent.state_changed": "#/$defs/AgentViewMessage",
+      "ping": "#/$defs/PingMessage",
+      "task.finished": "#/$defs/TaskFinishedMessage",
+      "timeline.added": "#/$defs/TimelineAddedMessage"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/AgentViewMessage"
+    },
+    {
+      "$ref": "#/$defs/AgentRemovedMessage"
+    },
+    {
+      "$ref": "#/$defs/TaskFinishedMessage"
+    },
+    {
+      "$ref": "#/$defs/TimelineAddedMessage"
+    },
+    {
+      "$ref": "#/$defs/PingMessage"
+    }
+  ]
+}

@@ -50,6 +50,6 @@ On 1 January 2027 at 03:08 IST the five-hour plan limit reached 70 percent, so e
 | Work | Where it stands | Next step |
 |---|---|---|
 | Approval | Developer 2 has typed the exact phrase (D-B19). | None |
-| Contract | The game side agrees to 0.3-draft with five changes, in its note 20270101-contract-answer.md. It has not yet seen the change of 03:07 about holds that run out. | Answer the five changes, then write contracts/ as version 1.0 |
-| Code | Steps 1 and 2 of B1 are finished, with 37 tests passing. They are already in main. | Step 3 |
+| Contract | Version 1.0 is in contracts/. | The game side confirms the rule on holds (D-B18) |
+| Code | Steps 1 to 3 of B1 are finished. Vera builds steps 4 to 6 on backend-b1-intake. | Step 4 |
 | Restarted P0 sessions | Two of them committed small corrections on branches beginning claude/backend-p0-. Nobody has reviewed them. | Compare them with the present documents before taking anything |

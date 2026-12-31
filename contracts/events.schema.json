@@ -1,0 +1,5408 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "AgentChecked": {
+      "additionalProperties": false,
+      "properties": {
+        "process": {
+          "enum": [
+            "alive",
+            "gone",
+            "unknown"
+          ],
+          "title": "Process",
+          "type": "string"
+        },
+        "activity": {
+          "enum": [
+            "busy",
+            "waiting",
+            "idle",
+            "unknown"
+          ],
+          "title": "Activity",
+          "type": "string"
+        },
+        "waiting_for": {
+          "anyOf": [
+            {
+              "enum": [
+                "permission",
+                "question",
+                "plan_approval",
+                "form",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Waiting For"
+        },
+        "as_of_sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "As Of Sequence",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "process",
+        "activity",
+        "waiting_for",
+        "as_of_sequence"
+      ],
+      "title": "AgentChecked",
+      "type": "object"
+    },
+    "AgentCheckedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "agent.checked",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/AgentChecked"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "AgentCheckedMessage",
+      "type": "object"
+    },
+    "AgentDisconnected": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "enum": [
+            "by_user",
+            "consent_paused"
+          ],
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "title": "AgentDisconnected",
+      "type": "object"
+    },
+    "AgentDisconnectedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "agent.disconnected",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/AgentDisconnected"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "AgentDisconnectedMessage",
+      "type": "object"
+    },
+    "AgentRegistered": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "project_ref": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Project Ref",
+          "type": "string"
+        },
+        "reports": {
+          "$ref": "#/$defs/Reports"
+        }
+      },
+      "required": [
+        "name",
+        "project_ref",
+        "reports"
+      ],
+      "title": "AgentRegistered",
+      "type": "object"
+    },
+    "AgentRegisteredMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "agent.registered",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/AgentRegistered"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "AgentRegisteredMessage",
+      "type": "object"
+    },
+    "ApprovalRequested": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Request Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "permission",
+            "question",
+            "plan_approval",
+            "form",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "summary": {
+          "maxLength": 4000,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "kind",
+        "summary"
+      ],
+      "title": "ApprovalRequested",
+      "type": "object"
+    },
+    "ApprovalRequestedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "approval.requested",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ApprovalRequested"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "ApprovalRequestedMessage",
+      "type": "object"
+    },
+    "ApprovalResolved": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Request Id",
+          "type": "string"
+        },
+        "resolution": {
+          "enum": [
+            "approved",
+            "denied",
+            "answered",
+            "cancelled",
+            "unknown"
+          ],
+          "title": "Resolution",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id",
+        "resolution"
+      ],
+      "title": "ApprovalResolved",
+      "type": "object"
+    },
+    "ApprovalResolvedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "approval.resolved",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ApprovalResolved"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "ApprovalResolvedMessage",
+      "type": "object"
+    },
+    "Background": {
+      "additionalProperties": false,
+      "properties": {
+        "subagents": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Subagents",
+          "type": "integer"
+        },
+        "commands": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Commands",
+          "type": "integer"
+        },
+        "other": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Other",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "subagents",
+        "commands",
+        "other"
+      ],
+      "title": "Background",
+      "type": "object"
+    },
+    "CommandAcknowledged": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "CommandAcknowledged",
+      "type": "object"
+    },
+    "CommandAcknowledgedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "command.acknowledged",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/CommandAcknowledged"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "CommandAcknowledgedMessage",
+      "type": "object"
+    },
+    "CommandFinished": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "succeeded",
+            "failed",
+            "unsupported",
+            "timed_out"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        },
+        "confirmed_by": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Confirmed By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "reason",
+        "confirmed_by"
+      ],
+      "title": "CommandFinished",
+      "type": "object"
+    },
+    "CommandFinishedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "command.finished",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/CommandFinished"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "CommandFinishedMessage",
+      "type": "object"
+    },
+    "CommandHandedOver": {
+      "additionalProperties": false,
+      "properties": {
+        "route": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Route",
+          "type": "string"
+        }
+      },
+      "required": [
+        "route"
+      ],
+      "title": "CommandHandedOver",
+      "type": "object"
+    },
+    "CommandHandedOverMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "command.handed_over",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/CommandHandedOver"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "CommandHandedOverMessage",
+      "type": "object"
+    },
+    "ConnectorConnected": {
+      "additionalProperties": false,
+      "properties": {
+        "connector_version": {
+          "maxLength": 4000,
+          "title": "Connector Version",
+          "type": "string"
+        },
+        "first_sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "First Sequence",
+          "type": "integer"
+        },
+        "last_sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Last Sequence",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "connector_version",
+        "first_sequence",
+        "last_sequence"
+      ],
+      "title": "ConnectorConnected",
+      "type": "object"
+    },
+    "ConnectorConnectedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "connector.connected",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ConnectorConnected"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload"
+      ],
+      "title": "ConnectorConnectedMessage",
+      "type": "object"
+    },
+    "ConnectorDisconnected": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "enum": [
+            "paused",
+            "revoked",
+            "uninstalled",
+            "shutdown"
+          ],
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "title": "ConnectorDisconnected",
+      "type": "object"
+    },
+    "ConnectorDisconnectedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "connector.disconnected",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ConnectorDisconnected"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload"
+      ],
+      "title": "ConnectorDisconnectedMessage",
+      "type": "object"
+    },
+    "ContextCompacted": {
+      "additionalProperties": false,
+      "properties": {
+        "trigger": {
+          "enum": [
+            "manual",
+            "automatic"
+          ],
+          "title": "Trigger",
+          "type": "string"
+        }
+      },
+      "required": [
+        "trigger"
+      ],
+      "title": "ContextCompacted",
+      "type": "object"
+    },
+    "ContextCompactedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "context.compacted",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ContextCompacted"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "ContextCompactedMessage",
+      "type": "object"
+    },
+    "EventsLost": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "enum": [
+            "connector_restarted",
+            "buffer_full",
+            "store_lost"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "first_lost_sequence": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "First Lost Sequence"
+        },
+        "lost_count": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lost Count"
+        }
+      },
+      "required": [
+        "reason",
+        "first_lost_sequence",
+        "lost_count"
+      ],
+      "title": "EventsLost",
+      "type": "object"
+    },
+    "EventsLostMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "events.lost",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/EventsLost"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "default": null,
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence"
+      ],
+      "title": "EventsLostMessage",
+      "type": "object"
+    },
+    "FileTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Path"
+        },
+        "outside": {
+          "title": "Outside",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "outside"
+      ],
+      "title": "FileTarget",
+      "type": "object"
+    },
+    "Heartbeat": {
+      "additionalProperties": false,
+      "properties": {
+        "last_sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Last Sequence",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "last_sequence"
+      ],
+      "title": "Heartbeat",
+      "type": "object"
+    },
+    "HeartbeatMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "heartbeat",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/Heartbeat"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload"
+      ],
+      "title": "HeartbeatMessage",
+      "type": "object"
+    },
+    "HoldEnded": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "enum": [
+            "resumed",
+            "lapsed",
+            "turn_ended",
+            "connector_restarted"
+          ],
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "title": "HoldEnded",
+      "type": "object"
+    },
+    "HoldEndedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "hold.ended",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/HoldEnded"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "HoldEndedMessage",
+      "type": "object"
+    },
+    "HoldEngaged": {
+      "additionalProperties": false,
+      "properties": {
+        "ends_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Ends At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ends_at"
+      ],
+      "title": "HoldEngaged",
+      "type": "object"
+    },
+    "HoldEngagedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "hold.engaged",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/HoldEngaged"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "HoldEngagedMessage",
+      "type": "object"
+    },
+    "HostTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "maxLength": 4000,
+          "title": "Host",
+          "type": "string"
+        },
+        "outside": {
+          "title": "Outside",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "host",
+        "outside"
+      ],
+      "title": "HostTarget",
+      "type": "object"
+    },
+    "InstructionsSupplied": {
+      "additionalProperties": false,
+      "properties": {
+        "command_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Command Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "command_ids"
+      ],
+      "title": "InstructionsSupplied",
+      "type": "object"
+    },
+    "InstructionsSuppliedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "instructions.supplied",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/InstructionsSupplied"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "InstructionsSuppliedMessage",
+      "type": "object"
+    },
+    "Reports": {
+      "additionalProperties": false,
+      "properties": {
+        "approvals": {
+          "title": "Approvals",
+          "type": "boolean"
+        },
+        "usage": {
+          "title": "Usage",
+          "type": "boolean"
+        },
+        "helpers": {
+          "title": "Helpers",
+          "type": "boolean"
+        },
+        "checks": {
+          "title": "Checks",
+          "type": "boolean"
+        },
+        "steps": {
+          "title": "Steps",
+          "type": "boolean"
+        },
+        "wake": {
+          "title": "Wake",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "approvals",
+        "usage",
+        "helpers",
+        "checks",
+        "steps",
+        "wake"
+      ],
+      "title": "Reports",
+      "type": "object"
+    },
+    "SessionEnded": {
+      "additionalProperties": false,
+      "properties": {
+        "reason": {
+          "enum": [
+            "user_exit",
+            "replaced",
+            "logout",
+            "other"
+          ],
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "title": "SessionEnded",
+      "type": "object"
+    },
+    "SessionEndedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "session.ended",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/SessionEnded"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "SessionEndedMessage",
+      "type": "object"
+    },
+    "SessionStarted": {
+      "additionalProperties": false,
+      "properties": {
+        "start_kind": {
+          "enum": [
+            "new",
+            "resumed",
+            "cleared",
+            "forked"
+          ],
+          "title": "Start Kind",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Title"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Model"
+        },
+        "previous_session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Previous Session Id"
+        }
+      },
+      "required": [
+        "start_kind",
+        "title",
+        "model",
+        "previous_session_id"
+      ],
+      "title": "SessionStarted",
+      "type": "object"
+    },
+    "SessionStartedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "session.started",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/SessionStarted"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "SessionStartedMessage",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "mechanism": {
+          "enum": [
+            "hook",
+            "telemetry",
+            "check",
+            "sdk",
+            "connector"
+          ],
+          "title": "Mechanism",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mechanism",
+        "name"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "SubagentEnded": {
+      "additionalProperties": false,
+      "properties": {
+        "subagent_kind": {
+          "maxLength": 4000,
+          "title": "Subagent Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "subagent_kind"
+      ],
+      "title": "SubagentEnded",
+      "type": "object"
+    },
+    "SubagentEndedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "subagent.ended",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/SubagentEnded"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "SubagentEndedMessage",
+      "type": "object"
+    },
+    "SubagentStarted": {
+      "additionalProperties": false,
+      "properties": {
+        "subagent_kind": {
+          "maxLength": 4000,
+          "title": "Subagent Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "subagent_kind"
+      ],
+      "title": "SubagentStarted",
+      "type": "object"
+    },
+    "SubagentStartedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "subagent.started",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/SubagentStarted"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "SubagentStartedMessage",
+      "type": "object"
+    },
+    "TaskStepObserved": {
+      "additionalProperties": false,
+      "properties": {
+        "step_ref": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Step Ref",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "added",
+            "completed"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "step_ref",
+        "status"
+      ],
+      "title": "TaskStepObserved",
+      "type": "object"
+    },
+    "TaskStepObservedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "task.step_observed",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/TaskStepObserved"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "TaskStepObservedMessage",
+      "type": "object"
+    },
+    "ToolClosed": {
+      "additionalProperties": false,
+      "properties": {
+        "outcome": {
+          "enum": [
+            "detached",
+            "cancelled",
+            "unknown"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        }
+      },
+      "required": [
+        "outcome"
+      ],
+      "title": "ToolClosed",
+      "type": "object"
+    },
+    "ToolClosedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "tool.closed",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ToolClosed"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "ToolClosedMessage",
+      "type": "object"
+    },
+    "ToolFailed": {
+      "additionalProperties": false,
+      "properties": {
+        "exit_code": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Exit Code"
+        },
+        "error_kind": {
+          "enum": [
+            "exit_code",
+            "time_limit",
+            "not_found",
+            "access",
+            "other"
+          ],
+          "title": "Error Kind",
+          "type": "string"
+        },
+        "error_line": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error Line"
+        },
+        "result_digest": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Result Digest"
+        },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Duration Ms"
+        }
+      },
+      "required": [
+        "exit_code",
+        "error_kind",
+        "error_line",
+        "result_digest",
+        "duration_ms"
+      ],
+      "title": "ToolFailed",
+      "type": "object"
+    },
+    "ToolFailedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "tool.failed",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ToolFailed"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "ToolFailedMessage",
+      "type": "object"
+    },
+    "ToolRefused": {
+      "additionalProperties": false,
+      "properties": {
+        "refused_by": {
+          "enum": [
+            "puppet_master",
+            "platform",
+            "user",
+            "unknown"
+          ],
+          "title": "Refused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "refused_by"
+      ],
+      "title": "ToolRefused",
+      "type": "object"
+    },
+    "ToolRefusedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "tool.refused",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ToolRefused"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "ToolRefusedMessage",
+      "type": "object"
+    },
+    "ToolRequested": {
+      "additionalProperties": false,
+      "properties": {
+        "tool_name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Name",
+          "type": "string"
+        },
+        "tool_kind": {
+          "enum": [
+            "read",
+            "write",
+            "execute",
+            "network",
+            "delegate",
+            "message",
+            "ask_user",
+            "other"
+          ],
+          "title": "Tool Kind",
+          "type": "string"
+        },
+        "targets": {
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/FileTarget"
+              },
+              {
+                "$ref": "#/$defs/HostTarget"
+              }
+            ]
+          },
+          "title": "Targets",
+          "type": "array"
+        },
+        "input_digest": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Input Digest",
+          "type": "string"
+        },
+        "summary": {
+          "maxLength": 4000,
+          "title": "Summary",
+          "type": "string"
+        },
+        "effects": {
+          "items": {
+            "enum": [
+              "deletes",
+              "overwrites",
+              "publishes"
+            ],
+            "type": "string"
+          },
+          "title": "Effects",
+          "type": "array"
+        },
+        "check_kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "test",
+                "build",
+                "lint",
+                "typecheck"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Check Kind"
+        },
+        "rule_hits": {
+          "items": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Rule Hits",
+          "type": "array"
+        },
+        "message_to_agent_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Message To Agent Id"
+        },
+        "time_limit_ms": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Time Limit Ms"
+        }
+      },
+      "required": [
+        "tool_name",
+        "tool_kind",
+        "targets",
+        "input_digest",
+        "summary",
+        "effects",
+        "check_kind",
+        "rule_hits",
+        "message_to_agent_id",
+        "time_limit_ms"
+      ],
+      "title": "ToolRequested",
+      "type": "object"
+    },
+    "ToolRequestedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "tool.requested",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ToolRequested"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "ToolRequestedMessage",
+      "type": "object"
+    },
+    "ToolSucceeded": {
+      "additionalProperties": false,
+      "properties": {
+        "exit_code": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Exit Code"
+        },
+        "result_digest": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Result Digest"
+        },
+        "changed_files": {
+          "items": {
+            "$ref": "#/$defs/FileTarget"
+          },
+          "title": "Changed Files",
+          "type": "array"
+        },
+        "duration_ms": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Duration Ms"
+        }
+      },
+      "required": [
+        "exit_code",
+        "result_digest",
+        "changed_files",
+        "duration_ms"
+      ],
+      "title": "ToolSucceeded",
+      "type": "object"
+    },
+    "ToolSucceededMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "tool.succeeded",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ToolSucceeded"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "ToolSucceededMessage",
+      "type": "object"
+    },
+    "TurnEnded": {
+      "additionalProperties": false,
+      "properties": {
+        "outcome": {
+          "enum": [
+            "completed",
+            "failed",
+            "interrupted",
+            "cancelled",
+            "unknown"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "error_kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "rate_limit",
+                "authentication",
+                "billing",
+                "server",
+                "output_limit",
+                "request",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error Kind"
+        },
+        "interrupted_by": {
+          "anyOf": [
+            {
+              "enum": [
+                "user",
+                "another_agent",
+                "system"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Interrupted By"
+        },
+        "background": {
+          "$ref": "#/$defs/Background"
+        }
+      },
+      "required": [
+        "outcome",
+        "error_kind",
+        "interrupted_by",
+        "background"
+      ],
+      "title": "TurnEnded",
+      "type": "object"
+    },
+    "TurnEndedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "turn.ended",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/TurnEnded"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "TurnEndedMessage",
+      "type": "object"
+    },
+    "TurnStarted": {
+      "additionalProperties": false,
+      "properties": {
+        "trigger": {
+          "enum": [
+            "prompt",
+            "unknown"
+          ],
+          "title": "Trigger",
+          "type": "string"
+        }
+      },
+      "required": [
+        "trigger"
+      ],
+      "title": "TurnStarted",
+      "type": "object"
+    },
+    "TurnStartedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "turn.started",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/TurnStarted"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "TurnStartedMessage",
+      "type": "object"
+    },
+    "UsageReported": {
+      "additionalProperties": false,
+      "properties": {
+        "input_tokens": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Input Tokens",
+          "type": "integer"
+        },
+        "output_tokens": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Output Tokens",
+          "type": "integer"
+        },
+        "cache_read_tokens": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cache Read Tokens"
+        },
+        "cache_write_tokens": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cache Write Tokens"
+        },
+        "cost_usd": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cost Usd"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Model"
+        }
+      },
+      "required": [
+        "input_tokens",
+        "output_tokens",
+        "cache_read_tokens",
+        "cache_write_tokens",
+        "cost_usd",
+        "model"
+      ],
+      "title": "UsageReported",
+      "type": "object"
+    },
+    "UsageReportedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "usage.reported",
+          "title": "Type",
+          "type": "string"
+        },
+        "stream_id": {
+          "format": "uuid",
+          "title": "Stream Id",
+          "type": "string"
+        },
+        "occurred_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "time_source": {
+          "enum": [
+            "platform",
+            "connector"
+          ],
+          "title": "Time Source",
+          "type": "string"
+        },
+        "evidence": {
+          "enum": [
+            "observed",
+            "inferred"
+          ],
+          "title": "Evidence",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        },
+        "synthetic_run_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Synthetic Run Id",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/UsageReported"
+        },
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Session Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "subagent_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Subagent Id",
+          "type": "string"
+        },
+        "platform": {
+          "default": null,
+          "enum": [
+            "claude_code",
+            "codex",
+            "grok_build",
+            "chatgpt",
+            "custom"
+          ],
+          "title": "Platform",
+          "type": "string"
+        },
+        "task_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "command_id": {
+          "default": null,
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Command Id",
+          "type": "string"
+        },
+        "caused_by": {
+          "default": null,
+          "format": "uuid",
+          "title": "Caused By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "type",
+        "stream_id",
+        "occurred_at",
+        "time_source",
+        "evidence",
+        "source",
+        "synthetic",
+        "payload",
+        "sequence",
+        "agent_id"
+      ],
+      "title": "UsageReportedMessage",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "agent.checked": "#/$defs/AgentCheckedMessage",
+      "agent.disconnected": "#/$defs/AgentDisconnectedMessage",
+      "agent.registered": "#/$defs/AgentRegisteredMessage",
+      "approval.requested": "#/$defs/ApprovalRequestedMessage",
+      "approval.resolved": "#/$defs/ApprovalResolvedMessage",
+      "command.acknowledged": "#/$defs/CommandAcknowledgedMessage",
+      "command.finished": "#/$defs/CommandFinishedMessage",
+      "command.handed_over": "#/$defs/CommandHandedOverMessage",
+      "connector.connected": "#/$defs/ConnectorConnectedMessage",
+      "connector.disconnected": "#/$defs/ConnectorDisconnectedMessage",
+      "context.compacted": "#/$defs/ContextCompactedMessage",
+      "events.lost": "#/$defs/EventsLostMessage",
+      "heartbeat": "#/$defs/HeartbeatMessage",
+      "hold.ended": "#/$defs/HoldEndedMessage",
+      "hold.engaged": "#/$defs/HoldEngagedMessage",
+      "instructions.supplied": "#/$defs/InstructionsSuppliedMessage",
+      "session.ended": "#/$defs/SessionEndedMessage",
+      "session.started": "#/$defs/SessionStartedMessage",
+      "subagent.ended": "#/$defs/SubagentEndedMessage",
+      "subagent.started": "#/$defs/SubagentStartedMessage",
+      "task.step_observed": "#/$defs/TaskStepObservedMessage",
+      "tool.closed": "#/$defs/ToolClosedMessage",
+      "tool.failed": "#/$defs/ToolFailedMessage",
+      "tool.refused": "#/$defs/ToolRefusedMessage",
+      "tool.requested": "#/$defs/ToolRequestedMessage",
+      "tool.succeeded": "#/$defs/ToolSucceededMessage",
+      "turn.ended": "#/$defs/TurnEndedMessage",
+      "turn.started": "#/$defs/TurnStartedMessage",
+      "usage.reported": "#/$defs/UsageReportedMessage"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ConnectorConnectedMessage"
+    },
+    {
+      "$ref": "#/$defs/HeartbeatMessage"
+    },
+    {
+      "$ref": "#/$defs/ConnectorDisconnectedMessage"
+    },
+    {
+      "$ref": "#/$defs/EventsLostMessage"
+    },
+    {
+      "$ref": "#/$defs/AgentRegisteredMessage"
+    },
+    {
+      "$ref": "#/$defs/AgentDisconnectedMessage"
+    },
+    {
+      "$ref": "#/$defs/SessionStartedMessage"
+    },
+    {
+      "$ref": "#/$defs/SessionEndedMessage"
+    },
+    {
+      "$ref": "#/$defs/AgentCheckedMessage"
+    },
+    {
+      "$ref": "#/$defs/TurnStartedMessage"
+    },
+    {
+      "$ref": "#/$defs/TurnEndedMessage"
+    },
+    {
+      "$ref": "#/$defs/TaskStepObservedMessage"
+    },
+    {
+      "$ref": "#/$defs/ToolRequestedMessage"
+    },
+    {
+      "$ref": "#/$defs/ToolSucceededMessage"
+    },
+    {
+      "$ref": "#/$defs/ToolFailedMessage"
+    },
+    {
+      "$ref": "#/$defs/ToolRefusedMessage"
+    },
+    {
+      "$ref": "#/$defs/ToolClosedMessage"
+    },
+    {
+      "$ref": "#/$defs/ApprovalRequestedMessage"
+    },
+    {
+      "$ref": "#/$defs/ApprovalResolvedMessage"
+    },
+    {
+      "$ref": "#/$defs/HoldEngagedMessage"
+    },
+    {
+      "$ref": "#/$defs/HoldEndedMessage"
+    },
+    {
+      "$ref": "#/$defs/SubagentStartedMessage"
+    },
+    {
+      "$ref": "#/$defs/SubagentEndedMessage"
+    },
+    {
+      "$ref": "#/$defs/ContextCompactedMessage"
+    },
+    {
+      "$ref": "#/$defs/UsageReportedMessage"
+    },
+    {
+      "$ref": "#/$defs/InstructionsSuppliedMessage"
+    },
+    {
+      "$ref": "#/$defs/CommandAcknowledgedMessage"
+    },
+    {
+      "$ref": "#/$defs/CommandHandedOverMessage"
+    },
+    {
+      "$ref": "#/$defs/CommandFinishedMessage"
+    }
+  ]
+}
