@@ -109,6 +109,15 @@ The backend's role may add audit rows and read them, but may not change or delet
 
 Plans, subscriptions, usage counters, invitations and organisation sign-in are not created now, because nothing would use them. Adding them later does not change the tables above. Card details would never be stored, only the payment provider's identifiers.
 
+## Names and columns from documents 05 and 06
+
+The contract was finished after this document. The migrations of B1 step 4 follow the contract where the two differ:
+
+- events uses sequence, payload and schema_version for seq, data and version, and keeps the platform's session_id as text. The runs table keeps our own run_id as its key.
+- commands gains handed_over_at, confirmed_by, outcome_known and late_result. A task that waits for another task may have a pending command without expires_at.
+- alerts gains method, rule_id, facts and other_agent_id. The contract calls them signals.
+- Saved instructions (D-G14) are kept until the user deletes them, with the same scope column as feedback.
+
 ## Indexes
 
 Four are enough to begin with: events by agent and time, events by input_digest and time, file_touch by path and time, and commands by status and expires_at. All begin with tenant_id. Others should be added when a measured query is slow. Splitting events into monthly parts is worth doing only when deleting old rows becomes slow, which is unlikely at the volumes in document 12.

@@ -23,7 +23,7 @@ Each phase starts only after Developer 2 approves it, and ends with a handoff no
 | Phase | Backend builds | Finished when | Needed from Developer 1 |
 |---|---|---|---|
 | B1 | Database, sign-in, agent registration, sessions, event intake, connector with hooks that only observe, contract files and their tests | A real Claude Code session appears with its history, an event sent twice is stored once, and two test tenants cannot see each other | Agreement to the contract in document 05 |
-| B2 | Tasks and dependencies, holds, corrections, messages, cancel, and the command record | Every command reaches one final status, and none succeeds before the agent's side has confirmed it | Agreement to document 06 |
+| B2 | Tasks and dependencies, saved instructions for each agent, holds, corrections, messages, cancel, and the command record | Every command reaches one final status, and none succeeds before the agent's side has confirmed it | Agreement to document 06 |
 | B3 | Live updates over WebSocket, recovery after a lost connection, commands from the browser, sample data for the web client | A client that loses its connection recovers the right state without a gap | A client that connects to the test server |
 | B4 | Detections, usual behaviour of each agent, feedback history and metrics | Each detection is tested on cases that should and should not raise it. Results are labelled synthetic. | Nothing |
 | B5 | Fixes found when the real web client meets the real backend, and the installer | Every included interaction works from the classroom to a real session and back | The web client |
@@ -48,12 +48,12 @@ Steps 1 and 2 do not depend on the contract. Step 3 needs Developer 1's agreemen
 
 | Need | State on 2027-01-01 |
 |---|---|
-| P0 approval by Developer 2 | Not given |
-| Documents 01, 05, 06 and 07 | Being written |
+| P0 approval by Developer 2 | Given on 2027-01-01 for steps 1 and 2 of B1 (D-B16) |
+| Documents 01, 05, 06 and 07 | Written. 05 and 06 need Developer 1's agreement. |
 | Python 3.12 or later | 3.13 is installed on the backend computer |
 | PostgreSQL | 18 is installed there. The project uses its own data folder and port, so existing databases are not touched. |
 | Python libraries, chiefly FastAPI and a PostgreSQL driver | Downloaded in B1, after the approval |
-| Memory | About 0.7 GB was free when checked. B1 starts by measuring what the backend and database use. |
+| Memory | About 0.7 GB was free when checked. In B1, the idle backend used about 49 MB and its database about 33 MB of private memory. |
 
 ## After the first release
 

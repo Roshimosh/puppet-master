@@ -57,6 +57,12 @@ Tasks, instructions, messages and feedback that the user types into Puppet Maste
 
 The connector does not open transcript files. They contain the whole conversation. Document 03 confirms that token figures come from telemetry, so no exception is needed.
 
+Document 05 adds four fields to those kept at the basic level: rule_hits (identifiers of rules, never the matching text), error_kind (a fixed list), project_ref (a fingerprint) and message_to_agent_id (our own identifier).
+
+### Speech
+
+Some browsers send sound to their maker, such as Apple or Google, to turn speech into text. Speech is therefore off until the user has read this and switched it on. The backend accepts only text, and no sound is ever sent to it or stored.
+
 ### Fingerprints
 
 Some detections need to know whether two inputs were the same. The connector calculates an HMAC-SHA256 with a random 32-byte key made at installation. An ordinary hash would not do, because someone could guess common commands and compare. The key never leaves the connector and is destroyed when all data is deleted.

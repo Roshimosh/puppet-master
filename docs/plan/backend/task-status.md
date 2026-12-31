@@ -2,14 +2,23 @@
 
 Last updated 2027-01-01. This session supervises Developer 2, the backend.
 
-Phase B0 is under way, which is the backend half of phase zero. The assessment is in b0-assessment.md and waits for approval. Four background workers write the documents at the same time, and the manager checks each one before it is committed. No product code may be written.
+Phase B1 is under way (D-B16). Steps 1 and 2 are built and tested. Step 3, the contract files, waits for Developer 1 to agree to documents 05 and 06.
+
+| B1 step | Status |
+|---|---|
+| 1. Backend, own database, health check | Done |
+| 2. Sign-in, connector credentials, tenant separation | Done |
+| 3. Contract files and their tests | Waits for Developer 1's agreement |
+| 4. Event intake and state rules | After step 3 |
+| 5. Connector with hooks that only observe | After step 4 |
+| 6. A real session from start to end | After step 5 |
 
 ## Documents
 
 | Document | Worker | Status |
 |---|---|---|
 | 02, 03 integrations | A | Checked and accepted. Its corrections were made in 04 and 10. |
-| 01, 05, 06, 07 requirements, contracts and behaviour | B | In progress. The state list in 05 comes first, because 08 needs it. |
+| 01, 05, 06, 07 requirements, contracts and behaviour | B | Checked and accepted. 05 and 06 wait for Developer 1's agreement. 01 waits for the game side's review. |
 | 04, 09, 10, 12 architecture, data, security and cost | C | Checked and accepted. They still have to be reconciled with 01 to 03, 06 and 07. |
 | 14 risks | D | Checked and accepted after one correction round |
 | 11 roadmap | Manager | Drafted. Waits for review by the game side and for the last documents. |
