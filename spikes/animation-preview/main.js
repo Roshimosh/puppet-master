@@ -15,8 +15,8 @@ scene.add(new THREE.HemisphereLight('#f3f5ff', '#4a4a86', 1.25)); const lamp = n
 buildRoom(scene);
 
 const PEOPLE = [['Nora', 'Login tests', 'work'], ['Otis', 'Search page', 'stuck'], ['Mabel', 'Data import', 'work'], ['Felix', 'Release notes', 'sit'], ['Ingrid', 'Error logs', 'work'], ['Hugo', 'Payment form', 'sit'], ['Priya', 'Image upload', 'sit'], ['Sol', 'Settings page', 'work']];
-const LABEL = { work: 'Working', stuck: 'Stuck', sit: 'Idle', celebrate: 'Finished', dazed: 'Dazed', walk: 'Walking', stand: 'In a meeting', with: 'With you', wait: 'Waiting for you', unknown: 'Unknown', failed: 'Failed' };
-const DETAIL = { wait: 'Waiting for you to answer it.', unknown: 'Its state cannot be seen.', failed: 'The last turn ended with an error.',  work: 'Writing the next test. Two of five are done.', stuck: 'The same command has failed four times in a row.', sit: 'Waiting for a task.', celebrate: 'Just finished.' };
+const LABEL = { work: 'Working', stuck: 'Stuck', sit: 'Idle', celebrate: 'Finished', dazed: 'Dazed', walk: 'Walking', stand: 'In a meeting', with: 'With you', wait: 'Waiting for you', unknown: 'Unknown', failed: 'Failed', finished: 'Finished' };
+const DETAIL = { finished: 'Its task is finished.', wait: 'Waiting for you to answer it.', unknown: 'Its state cannot be seen.', failed: 'The last turn ended with an error.',  work: 'Writing the next test. Two of five are done.', stuck: 'The same command has failed four times in a row.', sit: 'Waiting for a task.', celebrate: 'Just finished.' };
 const OUCH = ['Ow! That is going in my log!', 'Hey! I was mid-thought!', 'Rude. I am opening a ticket about you.', 'My warranty does not cover this!', 'I just calibrated that!'];
 const WHIPPED = ['Ow! That stings!', 'Hey! I felt that through the casing!', 'Was that a whip? Seriously?', 'Okay, okay, I am typing faster!'];
 const DOWN = ['I can see the ceiling from here.', 'Telling the other robots about this.', 'That is my good antenna!', 'Restarting. Thanks for that.'];
@@ -25,18 +25,18 @@ const EXCUSES = ['It was failing when I got here.', 'I saw Otis near the test fo
 // Every desk can hold one real session. crew holds only the desks that have one.
 const ALL = DESKS.map((d, i) => { const r = new Robot(scene, i); Object.assign(r, { name: '', task: 'Empty desk', state: 'sit', desk: d, mode: 'desk', ...buildStation(scene, d, 'Empty desk', ''), roll: V(), rollV: V(), spin: 0, spinV: 0, path: [], real: null, aliases: [] }); r.pos.set(d.x, 0, d.z); r.yaw = d.yaw; r.play('sit', i * 1.37); r.root.visible = false; r.screen.material = M.black; return r; });
 const crew = [];
-const clipOf = st => ({ wait: 'sit', unknown: 'sit', failed: 'stuck' })[st] || st;
-const STATUS = a => a.where.startsWith('This computer') ? ({ busy: 'work', working: 'work', idle: 'sit', done: 'sit', completed: 'sit', 'needs input': 'wait', waiting: 'wait', failed: 'failed' })[a.status] || 'unknown' : a.status === 'working' ? 'work' : 'sit';
+const clipOf = st => ({ wait: 'sit', unknown: 'sit', failed: 'stuck', finished: 'sit' })[st] || st;
+const STATUS = a => a.where.startsWith('This computer') ? ({ busy: 'work', working: 'work', idle: 'sit', done: 'sit', completed: 'sit', 'needs input': 'wait', waiting: 'wait', failed: 'failed' })[a.status] || 'unknown' : a.status === 'working' ? 'work' : a.status === 'finished' ? 'finished' : 'sit';
 let liveError = null;
 function applyAgents(list) {
   const byId = new Map(ALL.filter(r => r.real).map(r => [r.real.id, r]));
   for (const r of ALL) if (r.real && !list.some(a => a.id === r.real.id)) { r.real = null; r.root.visible = false; r.held.visible = false; r.rename('', 'Empty desk'); }
   for (const a of list.slice(0, ALL.length)) {
     const r = byId.get(a.id) || ALL.find(x => !x.real); if (!r) break; const fresh = !r.real;
-    const name = a.self ? 'Game manager' : a.name === 'Backend session' ? 'Simulator' : a.name.replace(/^\w/, c => c.toUpperCase());
-    const role = a.self ? 'This session' : a.role === 'Simulator' ? 'Called "Backend session"' : a.role === 'Backend' ? "Developer 2's manager" : a.role === 'Backend worker' ? "Developer 2's worker" : a.role || 'Claude Code';
+    const name = (a.display || a.name).replace(/^\w/, c => c.toUpperCase());
+    const role = a.self ? 'This session' : a.role === 'Simulator' ? 'Called "Backend session"' : a.role === 'Backend' ? "Developer 2's manager" : a.role === 'Backend worker' ? "Developer 2's worker" : (a.role || 'Claude Code').split(':')[0].replace(/ and builder$/, '');
     r.real = a; r.root.visible = true; if (r.name !== name || r.task !== role) { r.name = name; r.task = role; r.rename(name, role); }
-    r.aliases = [name, a.name, a.role, a.self ? 'game manager' : '', a.role === 'Simulator' ? 'simulator' : '', a.role === 'Backend' ? 'backend' : ''].filter(Boolean).map(x => x.toLowerCase());
+    r.aliases = [name, a.name, a.role, a.self ? 'game manager' : '', a.role === 'Simulator' ? 'simulator' : '', a.role === 'Backend' ? 'backend' : '', a.formerly || ''].filter(Boolean).map(x => x.toLowerCase());
     if (fresh) { r.notes = store[r.name] || []; if (r.notes.length) brief(r); }
     const st = STATUS(a); if (st !== r.state || fresh) { r.state = st; if (r.mode === 'desk' && !r.body && r.clip !== 'dazed') r.play(clipOf(st)); }
   }
@@ -146,7 +146,7 @@ let lastTalked = null;
 function note(r, what) { (r.events ||= []).push({ what, at: performance.now() }); if (r.events.length > 8) r.events.shift(); }
 const ago = ms => { const s = Math.round((performance.now() - ms) / 1000); return s < 5 ? 'just now' : s < 60 ? `${s} seconds ago` : `${Math.round(s / 60)} minutes ago`; };
 const WHERE = r => r.body ? 'on the floor' : r.mode === 'desk' || r.mode === 'sitting' ? 'at their desk' : r.mode === 'meet' ? 'in the meeting room' : r.mode === 'with' ? 'standing with you' : 'walking';
-const doing = (s, is) => s.real ? (({ work: `${is} working.`, sit: `${is} free right now.`, wait: `${is} waiting for an answer in the terminal.`, failed: `${is} stopped by an error.`, unknown: `I can't see what ${is.replace(/'m$| is$/, '')} doing.` })[s.state] || `${is} ${LABEL[s.state].toLowerCase()}.`) + (s.real.lastCommit ? ` Last commit ${since(s.real.lastCommit.at)}: ${s.real.lastCommit.subject.replace(/\.$/, '')}.` : '') : ({ work: `${is} working on ${s.task.toLowerCase()}.`, stuck: `${is} stuck on ${s.task.toLowerCase()}.`, sit: `${is} free right now.`, celebrate: `${is} just finished ${s.task.toLowerCase()}.` })[s.state];
+const doing = (s, is) => s.real ? (({ work: `${is} working.`, sit: `${is} free right now.`, finished: `${is} finished, with nothing more to do.`, wait: `${is} waiting for an answer in the terminal.`, failed: `${is} stopped by an error.`, unknown: `I can't see what ${is.replace(/'m$| is$/, '')} doing.` })[s.state] || `${is} ${LABEL[s.state].toLowerCase()}.`) + (s.real.lastCommit ? ` Last commit ${since(s.real.lastCommit.at)}: ${s.real.lastCommit.subject.replace(/\.$/, '')}.` : '') : ({ work: `${is} working on ${s.task.toLowerCase()}.`, stuck: `${is} stuck on ${s.task.toLowerCase()}.`, sit: `${is} free right now.`, celebrate: `${is} just finished ${s.task.toLowerCase()}.` })[s.state];
 /** Answer a question truthfully from what the preview knows. Questions are never saved as instructions. */
 function answer(r, q) {
   const other = crew.find(c => c !== r && c.aliases.some(al => q.includes(al))), s = other || r, me1 = s === r, name = me1 ? 'I' : s.name, is = me1 ? "I'm" : `${s.name} is`, has = me1 ? 'I' : s.name;
@@ -172,12 +172,16 @@ function sendTalk() { let text = $('talk-text').value.trim(); closeTalk(); if (!
   let list = talking ? [talking] : []; if (all) { list = crew.filter(c => !c.body); text = named[2]; } else if (who) { list = [who]; text = named[2]; }
   if (!list.length) { const m = crew.find(c => c.aliases.some(al => low.includes(al))); if (m) list = [m]; }
   if (!list.length) return say(null, 'Start with a name, for example "Nora, come here", or "everyone, stop".');
-  if (list.length === 1 && list[0].real?.self && !/^(come|stop|go back|back to|sit|follow|wait here)\b/i.test(text)) { const r = list[0]; lastTalked = r; talking = null; relay(r, text); return; }
+  // Real sessions: movement stays in the room, and questions to the others are answered here from what they
+  // publish. Anything else is passed on: to the game manager directly, to the simulator through it, and to
+  // the other developer's agents through GitHub.
+  const moving = /^(come|stop|go back|back to|sit|follow|wait here|freeze)\b|\bcome here\b/i.test(text), asking = /\?\s*$/.test(text) || /^(what|why|how|who|where|when|is|are|was|were|do|does|did|can|could|have|has|any)\b/i.test(text), small = /^(hi|hello|hey|thanks|thank you|cheers|ok|okay)\b/i.test(text);
+  if (list.length === 1 && list[0].real && !moving && (list[0].real.self || (!asking && !small))) { const r = list[0]; lastTalked = r; talking = null; relay(r, text); return; }
   if (list.length === 1) lastTalked = list[0]; let n = 0; list.forEach((r, i) => { const reply = understand(r, text, n); if (r.mode === 'walk' && r.after) n++; if (i === 0) say(r, reply, true); if (inspecting === r) inspect(r); }); talking = null; }
 // The game manager robot is this very session: what you say to it is passed on, and its answers come back.
 let heard = null;
-async function relay(r, text) { say(r, 'Sent. Give me a moment.', false); r.notes.push({ text, at: performance.now(), sent: true }); try { const res = await fetch('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) }); if (!res.ok) throw new Error(res.status); } catch { say(r, 'That did not reach me. Is serve.py running?', true); } }
-async function replies() { try { const list = (await (await fetch('/api/replies')).json()).replies; if (heard === null) { heard = list.length ? list.at(-1).at : 0; return; } for (const x of list.filter(x => x.at > heard)) { heard = x.at; const r = crew.find(c => c.real?.self); if (r) say(r, x.text, true); } } catch { /* the server is restarting */ } }
+async function relay(r, text) { const far = !r.real.where.startsWith('This computer'); say(r, r.real.self ? 'Sent. Give me a moment.' : far ? `Sent through GitHub. ${r.name} answers in a minute or so, if someone on that side is watching.` : `Passed to the game manager, who forwards it to ${r.name}.`, false); r.notes.push({ text, at: performance.now(), sent: true }); try { const res = await fetch('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, to: r.name }) }); if (!res.ok) throw new Error(res.status); } catch { say(r, 'That did not reach me. Is serve.py running?', true); } }
+async function replies() { try { const list = (await (await fetch('/api/replies')).json()).replies; if (heard === null) { heard = list.length ? list.at(-1).at : 0; return; } for (const x of list.filter(x => x.at > heard)) { heard = x.at; const r = crew.find(c => x.from && c.name.toLowerCase() === x.from.toLowerCase()) || crew.find(c => c.real?.self); if (r) say(r, x.text, true); } } catch { /* the server is restarting */ } }
 setInterval(replies, 2500);
 function startListening() { if (!Recognition || hearing) return; hearing = new Recognition(); hearing.lang = 'en-US'; hearing.interimResults = true; hearing.continuous = false; const before = $('talk-text').value; $('mic').setAttribute('aria-pressed', 'true'); $('mic').textContent = 'Listening';
   hearing.onresult = e => { const said = [...e.results].map(x => x[0].transcript).join(''); $('talk-text').value = (before ? before + ' ' : '') + said; if (e.results[e.results.length - 1].isFinal) { stopListening(); sendTalk(); } };
