@@ -120,6 +120,19 @@ def test_the_text_is_not_kept_once_it_is_over(office):
     assert "hunter2 words" not in str(queued(office.store))
 
 
+def test_the_agent_is_not_kept_going_for_ever(office):
+    """Claude Code stops listening after eight times in a row. What is left waits for the user's next prompt."""
+    start_turn(office)
+    kept = []
+    for n in range(8):
+        say(office, f"Message {n}.")
+        kept.append(bool(send(office, hook("Stop", background_tasks=[]))[0]))
+    assert kept == [True] * 7 + [False]
+    assert "Message 7." in context(send(office, hook("UserPromptSubmit", prompt_id="p2"))[0])
+    say(office)
+    assert send(office, hook("Stop", background_tasks=[], prompt_id="p2")) != [{}]  # it counts from the start again
+
+
 def test_an_answer_that_was_never_read_is_not_confirmed(office, monkeypatch):
     start_turn(office)
     c = say(office)

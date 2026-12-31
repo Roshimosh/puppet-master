@@ -15,7 +15,7 @@ from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import ValidationError
 from pydantic_core import from_json
 
-from . import commands, tasks
+from . import commands
 from .contract import MAX_EVENT_BYTES, VERSION, parse_event
 from .db import tenant_tx
 from .state import HEARTBEAT
@@ -193,11 +193,9 @@ class Store:
                     " on conflict (tenant_id, event_id) do nothing", [self.connector.tenant_id, self.connector.connector_id, *values]).rowcount
                 if not inserted:
                     raise psycopg.Rollback
-                at = datetime.fromisoformat(event.occurred_at)
                 if event.type.startswith("command."):
-                    commands.apply(conn, event.command_id, event.agent_id, event.type, row["payload"], at, datetime.now(timezone.utc))
-                elif event.type in ("turn.started", "turn.ended"):
-                    tasks.follow(conn, event, at)
+                    commands.apply(conn, event.command_id, event.agent_id, event.type, row["payload"],
+                                   datetime.fromisoformat(event.occurred_at), datetime.now(timezone.utc))
         except (psycopg.DataError, psycopg.IntegrityError):  # it would fail again every time, so it must not be asked for again
             return no("invalid", None)
         return None if inserted else no("id_reused", "event_id")

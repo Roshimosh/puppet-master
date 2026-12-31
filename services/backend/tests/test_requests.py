@@ -37,7 +37,7 @@ def test_a_command_is_recorded_as_pending(agent, ask, client):
     ("feedback.corrective", FEEDBACK, ("pending", "waiting_for_agent"), 24 * 60),
     ("feedback.corrective", FEEDBACK | {"text": None}, ("failed", "nothing_to_deliver"), None),
     ("feedback.positive", FEEDBACK | {"text": None}, ("succeeded", None), None),
-    ("task.assign", {"title": "Fix it", "text": "", "check_kind": None, "depends_on": []}, ("pending", "waiting_for_agent"), 24 * 60),
+    ("task.assign", {"title": "Fix it", "text": "", "check_kind": None, "depends_on": []}, ("unsupported", "not_supported"), None),
     ("pause", {}, ("failed", "nothing_to_hold"), None),
     ("resume", {}, ("failed", "not_held"), None),
     ("cancel", {"confirmed": True}, ("failed", "nothing_running"), None),
@@ -76,11 +76,9 @@ def test_a_silent_connector_leaves_the_command_waiting(agent, ask, admin):
 
 
 def test_there_is_nothing_to_wait_for(agent, ask):
-    task = {"title": "Fix it", "text": "", "check_kind": None, "depends_on": []}
     agent(registered(1), turn_started(2), message("session.ended", 3, {"reason": "user_exit"}, session_id="s1"))
     assert result(ask("message.send", text())) == ("failed", "session_ended")
     assert result(ask("message.send", text(), session_id="s0")) == ("failed", "session_changed")
-    assert result(ask("task.assign", task, session_id=None))[0] == "pending"  # homework waits for the next session
 
 
 def test_a_disconnected_agent_gets_nothing(agent, ask, admin):
@@ -128,10 +126,18 @@ def test_what_is_rejected(agent, ask, admin, kind, payload, fields, code, field)
     assert admin.execute("select action, outcome from audit").fetchall() == ([("cancel", "rejected")] if kind == "cancel" else [])
 
 
+@pytest.mark.parametrize("request_type", ["task.accept", "task.reopen"])
+def test_tasks_are_on_hold(agent, ask, client, request_type):
+    agent(registered(1), turn_started(2))
+    assert ask(None, request=request_type, task_id=str(uuid.uuid4()), http=403)["code"] == "not_allowed"
+    assert client.get("/api/v1/agents").json()["agents"][0]["capabilities"]["task.assign"] == {"level": "unsupported", "why": "Tasks are not available yet."}
+
+
 def test_about_must_belong_to_this_agent(agent, ask):
+    before = registered(1), registered(2, agent_id=OTHER), turn_started(3)
     call = message("tool.requested", 4, {"tool_name": "Bash", "tool_kind": "execute", "targets": [], "input_digest": "k1:1", "summary": "git push", "effects": [],
                                          "check_kind": None, "rule_hits": [], "message_to_agent_id": None, "time_limit_ms": None}, session_id="s1", tool_call_id="c1")
-    agent(registered(1), registered(2, agent_id=OTHER), turn_started(3), call)
+    agent(*before, call)
     about = FEEDBACK | {"about": {"event_id": call["event_id"]}, "text": None}
     assert result(ask("feedback.corrective", about))[0] == "pending"
     assert ask("feedback.corrective", about, agent_id=OTHER, session_id="s1")["code"] == "invalid_request"

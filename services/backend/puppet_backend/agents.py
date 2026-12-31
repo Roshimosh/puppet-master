@@ -6,27 +6,20 @@ from datetime import datetime, timezone
 import psycopg
 from psycopg.rows import dict_row
 
-from .contract import AgentView, CurrentTask
+from .contract import AgentView
 from .state import CONNECTOR_SILENT, AgentState
 
 SAVED = {"level": "supported", "why": "Saved to its record. The agent is not told."}
 WHAT_WORKS = {
     "feedback.corrective": {"level": "supported", "why": "Reaches the agent after its next tool call."},
     "feedback.positive": SAVED,
-    "task.assign": {"level": "partial", "why": "Starts when a turn ends. Waking an idle agent is switched off."},
+    "task.assign": {"level": "unsupported", "why": "Tasks are not available yet."},  # on hold (D-B24)
     "message.send": {"level": "partial", "why": "Arrives after the next tool call. Waking an idle agent is switched off."},
     "pause": {"level": "partial", "why": "Holds the next tool call. It cannot stop a reply or a command that is already running."},
     "resume": {"level": "supported", "why": "Lets the held call run."},
     "disconnect": {"level": "supported", "why": "Stops sharing. The agent keeps running."},
     "cancel": {"level": "partial", "why": "Ends the turn at the next tool call. The session stays open."},
 }
-
-
-DEPENDENCY_OPEN = "coalesce(d.basis, '') not in ('user_accepted', 'check_passed')"  # what only the agent calls done does not count
-
-
-def is_running(agent: AgentView) -> bool:
-    return (agent.last_known_state or agent.state) in ("working", "waiting", "held")
 
 
 def capabilities(platform: str | None, version: str | None) -> dict:
@@ -71,14 +64,6 @@ def agent_views(conn: psycopg.Connection, now: datetime) -> list[AgentView]:
                 state.set_link("catching_up", link["since"])
             state.apply(e, e["at"])
     pausing = {i for (i,) in conn.execute("select agent_id from commands where type = 'pause' and status in ('pending', 'acknowledged')")}
-    # The task that was started last, or else the next one on the list.
-    tasks = {agent_id: CurrentTask(task_id=task_id, title=title, blocked_by=blocked_by, steps_done=0, steps_known=0) for agent_id, task_id, title, blocked_by in conn.execute(
-        "select distinct on (t.agent_id) t.agent_id, t.task_id, t.title, case when c.reason = 'waiting_dependency' then"
-        " (select d.task_id from task_dependencies w join tasks d on d.tenant_id = w.tenant_id and d.task_id = w.depends_on"
-        f"  where w.task_id = t.task_id and {DEPENDENCY_OPEN} order by d.task_id limit 1) end"
-        " from tasks t join commands c on c.tenant_id = t.tenant_id and c.command_id = t.task_id"
-        " where t.basis is null and t.cancelled_at is null and (t.started_at is not null or c.status in ('pending', 'acknowledged'))"
-        " order by t.agent_id, t.started_at desc nulls last, c.number")}
     views = []
     for agent_id, a in agents.items():
         link = links[a["connector_id"]]
@@ -86,9 +71,7 @@ def agent_views(conn: psycopg.Connection, now: datetime) -> list[AgentView]:
         view = states[agent_id].view(now)
         if view["pause"] == "none" and agent_id in pausing:
             view["pause"] = "requested"
-        if view["state"] == "idle" and agent_id in tasks and tasks[agent_id].blocked_by:
-            view["reason"] = "waiting_dependency"
-        views.append(AgentView(agent_id=agent_id, name=a["name"], platform=a["platform"], task=tasks.get(agent_id), capabilities=capabilities(a["platform"], link["version"]),
+        views.append(AgentView(agent_id=agent_id, name=a["name"], platform=a["platform"], task=None, capabilities=capabilities(a["platform"], link["version"]),
                                **view | {"since": _text(view["since"]), "last_evidence_at": _text(view["last_evidence_at"])}))
     return views
 

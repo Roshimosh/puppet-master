@@ -48,6 +48,6 @@ All sessions stop at 70 percent of whichever plan limit gets there first.
 | Work | Where it stands | Next step |
 |---|---|---|
 | B1 | Finished and in main, with 121 backend and 102 connector tests. | None |
-| B2 | Built on backend-b2-commands, with 241 backend and 161 connector tests. Not in main. See 2027-01-01-0440-b2-commands.md. | Decide whether tasks stay in, because D-B24 put them on hold after they were ordered. Decide what to do about a real session that ignored a correction. |
+| B2 | Built on backend-b2-commands, with 224 backend and 155 connector tests. Tasks are on hold (D-B24) and left out. See 2027-01-01-0440-b2-commands.md. | Merge it. Decide what to do about a real session that ignored a correction. |
 | Restarted P0 sessions | Two of them committed small corrections on branches beginning claude/backend-p0-. Nobody has reviewed them. | Compare them with the present documents before taking anything |
 | Contract 1.1 | Proposed in our note to the game side: the branch of a session, a reason for permission requests and more kinds of dangerous action. | The game side answers |

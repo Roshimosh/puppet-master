@@ -13,8 +13,7 @@ from psycopg.types.json import Jsonb
 from pydantic import ValidationError
 from pydantic_core import from_json
 
-from . import tasks
-from .agents import agent_views, is_running
+from .agents import agent_views
 from .contract import MAX_EVENT_BYTES, REASONS, VERSION, AgentView, CommandView, RequestRejected, Strict, parse_request
 
 UNCONFIRMED_AFTER = timedelta(minutes=2)  # after the handing over
@@ -84,10 +83,9 @@ def apply(conn: psycopg.Connection, command_id: str | None, agent_id: UUID, kind
 
 
 def expire(conn: psycopg.Connection, now: datetime) -> None:
-    """Closes what nobody has answered for too long. We then do not know whether it arrived. Also moves on the tasks that wait for others."""
+    """Closes what nobody has answered for too long. We then do not know whether it arrived."""
     conn.execute(f"update commands set status = 'timed_out', reason = 'no_confirmation', outcome_known = false, finished_at = %s"
                  f" where {OPEN} and coalesce(handed_over_at + %s, expires_at + %s) <= %s", [now, UNCONFIRMED_AFTER, ANSWER_LATE_BY, now])
-    tasks.settle(conn, now)
 
 
 def outbox(conn: psycopg.Connection, connector_id: UUID, stream_id: UUID, now: datetime) -> list[tuple[str, dict]]:
@@ -155,9 +153,9 @@ def handle(conn: psycopg.Connection, who: Asker, request: bytes, now: datetime) 
             raise Rejected("not_allowed", message="You can watch this classroom, but not send anything to its agents.")
         message = _parse(request, raw)
         expire(conn, now)
-        answer = _ANSWERS[message.type](conn, who, message.payload, now)
-        expire(conn, now)  # tasks may have waited for this
-        return ("agent.state_changed", answer) if isinstance(answer, AgentView) else ("command.updated", _view(answer))
+        if message.type not in _ANSWERS:
+            raise Rejected("not_allowed", message="Tasks are not available yet.")
+        return "command.updated", _view(_ANSWERS[message.type](conn, who, message.payload, now))
     except Rejected as r:
         if asked.get("type") == "cancel":
             conn.execute("insert into audit (tenant_id, audit_id, actor_kind, actor_id, action, target_kind, target_id, command_id, outcome, hash)"
@@ -221,25 +219,14 @@ def _send(conn: psycopg.Connection, who: Asker, p, now: datetime) -> dict:
     if (about := body.get("about")) and not conn.execute("select 1 from events where event_id = %s and agent_id = %s", [about.get("event_id"), p.agent_id]).fetchone():
         raise Rejected("invalid_request", "payload.about", "This event does not belong to this agent.")  # signals follow with phase B4
 
-    running = is_running(agent)
-    outcome = _known_at_once(agent, p.type, p.session_id, body, agent.last_known_state or agent.state, running)
-    reason = "waiting_for_agent" if not running and p.type in ("message.send", "feedback.corrective", "task.assign") else None
-    limit = (AT_ONCE_LIMIT if p.type in ("resume", "disconnect", "feedback.positive") else IDLE_LIMIT if p.type == "task.assign" else
+    state = agent.last_known_state or agent.state
+    running = state in ("working", "waiting", "held")
+    outcome = _known_at_once(agent, p.type, p.session_id, body, state, running)
+    reason = "waiting_for_agent" if not running and p.type in ("message.send", "feedback.corrective") else None
+    limit = (AT_ONCE_LIMIT if p.type in ("resume", "disconnect", "feedback.positive") else
              RUNNING_LIMIT if running or p.type in ("pause", "cancel") else IDLE_LIMIT)
-    expires_at = now + limit
-    if p.type == "task.assign":
-        blocked = tasks.waits_for(conn, p.payload.depends_on)
-        if blocked is None:
-            raise Rejected("invalid_request", "payload.depends_on", "One of these tasks does not exist." if p.command_id not in p.payload.depends_on
-                           else "A task cannot wait for itself.")
-        if blocked == "cancelled":
-            outcome = outcome or ("failed", "dependency_cancelled")
-        elif blocked == "open" and outcome is None:
-            reason, expires_at = "waiting_dependency", None
-    if not insert(conn, who.tenant_id, who.user_id, p.command_id, p.agent_id, p.session_id, p.type, body, now, expires_at, outcome, reason):
+    if not insert(conn, who.tenant_id, who.user_id, p.command_id, p.agent_id, p.session_id, p.type, body, now, now + limit, outcome, reason):
         return _send(conn, who, p, now)  # the same request arrived twice at the same time
-    if p.type == "task.assign":
-        tasks.add(conn, who.tenant_id, p.command_id, p.agent_id, p.payload.title, p.payload.check_kind, p.payload.depends_on)
     return _row(conn, p.command_id)
 
 
@@ -249,8 +236,6 @@ def _known_at_once(agent: AgentView, kind: str, session_id: str | None, body: di
         return "unsupported", "not_supported"
     if kind == "feedback.positive":
         return "succeeded", None  # recording it is all there is to do
-    if kind == "task.assign":
-        return None
     if agent.reason == "disconnected":
         return "failed", "disconnected"
     if session_id is not None and session_id != agent.session_id:
@@ -296,21 +281,7 @@ def _mark_effect(conn: psycopg.Connection, who: Asker, p, now: datetime) -> dict
     return _row(conn, p.command_id)
 
 
-def _change_task(change, refusal: str):
-    def answer(conn: psycopg.Connection, who: Asker, p, now: datetime) -> AgentView:
-        found = conn.execute("select agent_id from tasks where task_id = %s for update", [p.task_id]).fetchone()
-        if found is None:
-            raise Rejected("invalid_request", "task_id", "This task does not exist.")
-        if not change(conn, p.task_id, now):
-            raise Rejected("not_allowed", "task_id", refusal)
-        expire(conn, now)
-        return next(a for a in agent_views(conn, now) if a.agent_id == found[0])
-    return answer
-
-
-_ANSWERS = {"command.send": _send, "command.withdraw": _withdraw, "command.mark_effect": _mark_effect,
-            "task.accept": _change_task(tasks.accept, "This task was not started, or it was cancelled."),
-            "task.reopen": _change_task(tasks.reopen, "This task is not finished.")}
+_ANSWERS = {"command.send": _send, "command.withdraw": _withdraw, "command.mark_effect": _mark_effect}
 
 
 def history(conn: psycopg.Connection, agent_id: UUID, now: datetime) -> list[dict] | None:
@@ -318,9 +289,5 @@ def history(conn: psycopg.Connection, agent_id: UUID, now: datetime) -> list[dic
     if not conn.execute("select 1 from agents where agent_id = %s", [agent_id]).fetchone():
         return None
     expire(conn, now)
-    rows = conn.cursor(row_factory=dict_row).execute("select c.*, t.started_at, t.basis, t.finished_at as done_at, t.cancelled_at from commands c"
-                                                     " left join tasks t on t.tenant_id = c.tenant_id and t.task_id = c.command_id"
-                                                     " where c.agent_id = %s order by number desc limit 200", [agent_id])
-    return [{"command": _view(c), "payload": c["body"]} | ({"task": {
-        "started_at": text(c["started_at"]), "basis": c["basis"], "finished_at": text(c["done_at"]), "cancelled_at": text(c["cancelled_at"])}}
-        if c["type"] == "task.assign" else {}) for c in rows]
+    rows = conn.cursor(row_factory=dict_row).execute("select * from commands where agent_id = %s order by number desc limit 200", [agent_id])
+    return [{"command": _view(c), "payload": c["body"]} for c in rows]

@@ -190,6 +190,6 @@ def ask(client, sign_in, two_tenants):
         r = client.post("/api/v1/commands", content=json.dumps({"schema_version": "1.0", "type": request, "payload": body | fields}), headers={"origin": ORIGIN})
         m = r.json()
         parse_update(json.dumps(m | {"rev": 1, "sent_at": now_text(), "synthetic": False}))  # must follow the contract
-        assert (r.status_code == 200) == (m["type"] in ("command.updated", "agent.state_changed")) and http in (None, r.status_code)
+        assert (r.status_code == 200) == (m["type"] == "command.updated") and http in (None, r.status_code)
         return m["payload"]
     return ask

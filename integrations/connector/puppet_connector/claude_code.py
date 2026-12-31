@@ -161,13 +161,6 @@ class ClaudeCode:
         if ends_turn:
             self._end_turn(s, send, "cancelled")  # no hook of Claude Code reports it
 
-    def task_started(self, session_id: str, task_id: str, at: float) -> None:
-        """Claude Code sees one long turn. A task gets one of its own, so that its end can be told."""
-        if s := self.open.get(session_id):
-            s.turn = True
-            s.sequence = self.store.add("turn.started", {"trigger": "unknown"}, at, agent_id=s.agent_id, evidence="inferred", name="command",
-                                        session_id=session_id, turn_id=s.prompt, task_id=task_id)
-
     def disconnect(self, agent_id: str, at: float) -> None:
         self.store.disconnect(agent_id)
         for session_id in [i for i, s in self.open.items() if s.agent_id == agent_id]:

@@ -1,6 +1,6 @@
 # Puppet Master connector
 
-Shows Claude Code sessions in Puppet Master and carries out what the user asks of them: pause and resume, messages and corrections, tasks, cancel and disconnect. Otherwise it answers every hook with "no opinion". When it is not running, or fails, the agent carries on as usual.
+Shows Claude Code sessions in Puppet Master and carries out what the user asks of them: pause and resume, messages and corrections, cancel and disconnect. Otherwise it answers every hook with "no opinion". When it is not running, or fails, the agent carries on as usual.
 
 Commands take effect at the agent's next hook, so nothing interrupts a reply or a tool that is already running. A pause holds the next tool call for at most 9 minutes and then refuses that one call. Delivered means that the text was added to the agent's context, not that the agent follows it. A disconnected agent stays unshared until you run `share` for its folder again.
 
