@@ -21,7 +21,7 @@ Backend configuration and dependency files stay inside services/ or integrations
 | docs/assessment/ 01, 11 and 14 | Backend drafts, and game reviews (D-G06) |
 | contracts/ | Backend proposes in a handoff note. Nothing is written until Developer 2 approves and the game side has agreed. |
 | AGENTS.md | Written by the backend side, but it guides everyone. Changed only when Developer 2 approves the exact text. |
-| main | The game side's manager merges reviewed branches. The backend side does not push to it. |
+| main | Each side merges its own tested work with --no-ff (D-B17, D-G12). A backend merge may change only backend files. In a conflict, a file belonging to another side keeps that side's version. |
 
 ## Never changed by the backend side
 
