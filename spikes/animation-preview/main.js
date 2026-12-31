@@ -28,6 +28,8 @@ function applyAgents(list) { list = list.filter(a => a.status !== 'finished' && 
   const byId = new Map(ALL.filter(r => r.real).map(r => [r.real.id, r]));
   for (const r of ALL) if (r.real && !assigned.some(a => a.id === r.real.id)) { if (inspecting === r) inspect(null);
     if (target === r) target = null;
+    if (lineSpeaker === r) lineSpeaker = null;
+    r.lookTarget = null;
     if (lastTalked === r) lastTalked = null;
     if (talking === r) { closeTalk(); talking = null; }
     Object.assign(r, { real: null, mode: 'desk', body: null, rise: null, spot: null, after: null, events: [], name: '', task: '' });
@@ -80,7 +82,10 @@ const bat = makeBat(); bat.position.set(0, -.02, -.055); bat.rotation.set(-.95, 
 const me = { at: V(0, 0, 4.9), v: V(), yaw: 0, pitch: -.06, step: 0, weapon: 0, swing: 0, side: 1, struck: true, shake: 0, swayX: 0, swayY: 0, kick: 0 }, held = new Set();
 let mode = 'intro', speed = 1, freeze = 0, target = null, inspecting = null, hero = ALL[0], meeting = null, muted = false, lineUntil = 0;
 const orbit = new OrbitControls(camera, view); orbit.enablePan = false; orbit.minDistance = 1.8; orbit.maxDistance = 4.2; orbit.maxPolarAngle = 1.6; orbit.enabled = false;
-function say(r, text, aloud = false, source = '') { $('source').textContent = source; $('line').hidden = false; $('line-name').textContent = r ? r.name : 'You'; $('line-text').textContent = text; lineUntil = performance.now() + Math.max(3200, text.length * 70); $('line').scrollTop = 0; if (r && aloud) speak(text, r.i); }
+let lineSpeaker = null;
+function say(r, text, aloud = false, source = '') {
+  lineSpeaker = r;
+  $('source').textContent = source; $('line').hidden = false; $('line-name').textContent = r ? r.name : 'You'; $('line-text').textContent = text; lineUntil = performance.now() + Math.max(3200, text.length * 70); $('line').scrollTop = 0; if (r && aloud) speak(text, r.i); }
 function keepOut(p, r, v) { // Keep a circle out of the furniture and inside the rooms.
   for (const [x0, x1, z0, z1] of SOLID) { const cx = Math.max(x0, Math.min(x1, p.x)), cz = Math.max(z0, Math.min(z1, p.z)), dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz); if (d >= r) continue;
     if (d > 0) { p.x = cx + dx / d * r; p.z = cz + dz / d * r; if (v) { const n = (v.x * dx + v.z * dz) / d; if (n < 0) { v.x -= 1.5 * n * dx / d; v.z -= 1.5 * n * dz / d; } } } else { const out = [[p.x - x0, -1, 0], [x1 - p.x, 1, 0], [p.z - z0, 0, -1], [z1 - p.z, 0, 1]].sort((a, b) => a[0] - b[0])[0]; p.x += out[1] * (out[0] + r); p.z += out[2] * (out[0] + r); } }
@@ -89,8 +94,10 @@ function keepOut(p, r, v) { // Keep a circle out of the furniture and inside the
 function strike(r, kind, dir) {
   const power = kind === 1; note(r, ['got punched', 'got knocked over with the bat', 'got whipped'][kind]);
   const at = r.head.getWorldPosition(V()).add(V(0, .25, 0)); me.shake = power ? 1 : .55; freeze = power ? .075 : .045; if (inspecting) inspect(null); say(r, pick(OUCH)); if (power) { r.path = []; r.after = null; r.spot = null; }
+  const { x, z } = dir.clone().applyQuaternion(r.root.getWorldQuaternion(new THREE.Quaternion()).invert());
+  r.play('dazed', 0, { x, z, whip: kind === 2 });
   if (power) { sfx.bat(at); r.rise = null; if (r.body) { r.body.v.add(dir.clone().multiplyScalar(4)).add(V(0, 2.5, 0)); r.body.w.add(V(dir.z * 8, 2, -dir.x * 8)); r.body.time = 0; } else r.knock(dir.clone().multiplyScalar(4.4).add(V(0, 3.1, 0)), V(dir.z * 7.5, (Math.random() - .5) * 8, -dir.x * 7.5)); burst(at, dir, 11); r.mode = 'down'; r.spoken = false; r.rollV.copy(dir).multiplyScalar(2.2); r.spinV = 9; }
-  else { if (kind === 2) { sfx.crack(at); burst(at, dir, 2); } else { sfx.punch(at); burst(at, dir, 3); } if (r.mode === 'desk') { r.play('dazed'); r.spinV += kind === 2 ? 6 : 3.5; r.rollV.addScaledVector(dir, kind === 2 ? .4 : .7); } }
+  else { if (kind === 2) { sfx.crack(at); burst(at, dir, 2); } else { sfx.punch(at); burst(at, dir, 3); } if (r.mode === 'desk') { r.spinV += kind === 2 ? 6 : 3.5; r.rollV.addScaledVector(dir, kind === 2 ? .4 : .7); } }
 }
 function walk(r, points, after) { r.path = points.map(([x, z]) => V(x, 0, z)); r.after = after; r.mode = 'walk'; r.play('walk'); }
 const aisle = r => Math.sign(r.desk.z) * 2.35;
@@ -200,7 +207,7 @@ $('talk').onsubmit = e => { e.preventDefault(); sendTalk(); }; $('mic').onclick 
 const LIST = [['Idle', 'sit'], ['Waiting', 'wait'], ['Working', 'work'], ['Stuck', 'stuck'], ['Punched', 'dazed'], ['Hit with the bat', 'bat'], ['Whipped', 'whip'], ['Walking', 'walk'], ['Finished', 'celebrate']];
 function show(id) {
   document.querySelectorAll('#clips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id)); const r = hero, d = r.desk; Object.assign(r, { body: null, rise: null, path: [], mode: 'desk', spot: null, showing: id }); r.pos.set(d.x, 0, d.z); r.yaw = d.yaw; r.roll.set(0, 0, 0); r.rollV.set(0, 0, 0); r.spin = r.spinV = 0;
-  if (['sit', 'work', 'stuck', 'celebrate'].includes(id)) { r.state = id; r.play(id); } else { r.state = 'work'; r.play('work'); if (id === 'walk') { const loop = () => walk(r, [[-4.7, 2.5], [-1.5, 2.5], [-1.5, 3.6], [-4.7, 3.6]], loop); loop(); } else setTimeout(() => { if (mode === 'list' && r.showing === id) strike(r, id === 'bat' ? 1 : id === 'whip' ? 2 : 0, V(.35, 0, .94)); }, 650); }
+  if (['sit', 'wait', 'work', 'stuck', 'celebrate'].includes(id)) { r.state = id; r.play(id); } else { r.state = 'work'; r.play('work'); if (id === 'walk') { const loop = () => walk(r, [[-4.7, 2.5], [-1.5, 2.5], [-1.5, 3.6], [-4.7, 3.6]], loop); loop(); } else setTimeout(() => { if (mode === 'list' && r.showing === id) strike(r, id === 'bat' ? 1 : id === 'whip' ? 2 : 0, V(.35, 0, .94)); }, 650); }
 }
 function setMode(m) {
   mode = m; document.body.dataset.mode = m; orbit.enabled = m === 'list'; hands.visible = m !== 'list'; inspect(null); held.clear(); camera.fov = innerWidth < innerHeight ? 78 : m === 'list' ? 48 : 68; camera.updateProjectionMatrix();
@@ -247,7 +254,19 @@ function stepPlayer(dt) {
   hands.updateMatrixWorld(true); stepLash(dt);
   target = nearest(2.7, .8); const podium = atPodium(), p = $('prompt'); p.hidden = !!inspecting || !(podium || target); if (podium) { $('p-name').textContent = meeting ? 'The meeting is running' : 'Call a meeting'; $('p-keys').textContent = meeting ? 'E  Send everyone back' : 'E  Call everyone in'; } else if (target) { $('p-name').textContent = `${target.name} / ${target.task} · ${LABEL[STATUS(target.real)]}`; $('p-keys').textContent = 'E Inspect    F Talk    C Invite to meeting'; }
 }
-let typist = null;
+const speakerHead = V();
+function updateGaze(now) {
+  const speaker = mode === 'walk' && now < lineUntil && lineSpeaker &&
+    lineSpeaker === meeting?.speaker && lineSpeaker.mode === 'meet' ? lineSpeaker : null;
+  if (speaker) speaker.head.getWorldPosition(speakerHead);
+  for (const r of crew) {
+    const addressed = !$('talk').hidden ? talking === r : now < lineUntil && lineSpeaker === r;
+    if (speaker && r !== speaker && r.mode === 'meet') r.lookTarget = speakerHead;
+    else r.lookTarget = mode === 'walk' && (addressed || r === target) ? camera.position : null;
+  }
+}
+
+let typist = null, nextClick = 0;
 function stepRobot(r, dt) {
   if (r.body) { r.physics(dt, (p, v) => keepOut(p, .42, v), (at, v) => { if (performance.now() - (r.lastThud || 0) > 90) { r.lastThud = performance.now(); sfx.thud(at.clone(), v); } }); if (r.body.time > 3) { r.recover(); r.mode = 'up'; } }
   else if (r.rise) { r.rising(dt); if (!r.rise) { r.spot = null; home(r); } }
@@ -257,8 +276,23 @@ function stepRobot(r, dt) {
     if (r.mode === 'meet') { let turn = -Math.PI / 2 - r.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); r.yaw += turn * (1 - Math.exp(-6 * dt)); }
     if (r.mode === 'sitting') { const h = r.hop; h.t += dt / .6; const v = Math.min(1, h.t); let turn = r.desk.yaw - h.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); r.pos.set(h.x + (r.desk.x - h.x) * v, 0, h.z + (r.desk.z - h.z) * v); r.yaw = h.yaw + turn * v; if (v >= 1) { r.mode = 'desk'; r.yaw = r.desk.yaw; } }
     if (r.mode === 'desk') { const rest = r.clip === 'wait' ? (r.desk.yaw ? -.42 : .42) : 0; r.spinV += ((rest - r.spin) * 26 - r.spinV * 5) * dt; r.pos.set(r.desk.x + r.roll.x, 0, r.desk.z + r.roll.z); r.yaw = r.desk.yaw + r.spin; if (r.clip === 'dazed' && r.t > 2.2) r.play(clipOf(r.state)); if (r.clip === 'celebrate' && r.t > 4.6) { r.state = 'sit'; r.play('sit'); } }
-    const old = r.t; r.scripted(dt); if (r.mode === 'sitting') r.root.position.y += Math.sin(Math.min(1, r.hop.t) * Math.PI) * .32;
-    if (r.mode === 'desk') { const at = r.root.position; if (r === typist && r.clip === 'work' && r.t % 2 < 1.6 && Math.floor(r.t * 5) !== Math.floor(old * 5)) sfx.key(at); if (r === typist && r.clip === 'stuck') { const u = r.t % STUCK_LOOP, w = old % STUCK_LOOP; if (u < .96 && Math.floor(u / .32) !== Math.floor(w / .32)) sfx.key(at); if (u > .98 && w <= .98) sfx.error(at); } if (r.clip === 'celebrate' && r.t % 4.8 > .62 && old % 4.8 <= .62) sfx.cheer(at); }
+    if (r.clip === 'dazed' && r.mode !== 'desk' && r.t > .55) {
+      r.play(r.mode === 'walk' ? 'walk' : r.mode === 'sitting' ? clipOf(r.state) : 'stand');
+    }
+    const old = r.t, wasPressed = r.sample?.key;
+    r.scripted(dt);
+    if (r.mode === 'desk') {
+      const at = r.root.position;
+      if (r === typist && r.sample.key && !wasPressed) {
+        const now = performance.now();
+        if (now >= nextClick) {
+          sfx.key(at);
+          nextClick = now + 250;
+        }
+      }
+      if (r === typist && r.clip === 'stuck' && r.t % STUCK_LOOP > .98 && old % STUCK_LOOP <= .98) sfx.error(at);
+      if (r.clip === 'celebrate' && r.t % 4.8 > .62 && old % 4.8 <= .62) sfx.cheer(at);
+    }
   }
   if (r.mode !== 'desk') r.spinV += ((0 - r.spin) * (r.mode === 'sitting' ? 60 : 2) - r.spinV * 3) * dt; r.spin += r.spinV * dt; r.rollV.addScaledVector(r.roll, -(r.mode === 'desk' || r.mode === 'sitting' ? 34 : 3) * dt).multiplyScalar(Math.exp(-4 * dt)); r.roll.addScaledVector(r.rollV, dt).clampLength(0, .7); const back = r.desk.yaw ? -1 : 1; r.chair.position.set(r.roll.x * back, 0, r.roll.z * back); r.chair.rotation.y = r.spin;
   const s = r.body || r.mode !== 'desk' ? {} : r.sample; r.held.visible = !!s.ballInHand; if (r.held.visible) r.ends[1].getWorldPosition(r.held.position).add(V(0, .06, 0));
@@ -272,7 +306,9 @@ function stepProps(dt) {
 }
 function size() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < innerHeight ? 78 : mode === 'list' ? 48 : 68; camera.updateProjectionMatrix(); } size(); addEventListener('resize', size);
 const look = V();
-function tick(dt) { if (freeze > 0) { freeze -= dt; dt *= .06; } dt *= speed; { let best = 16; typist = null; for (const r of crew) { if (r.mode !== 'desk' || !['work', 'stuck'].includes(r.clip)) continue; const d = r.root.position.distanceToSquared(camera.position); if (d < best) { best = d; typist = r; } } } crew.forEach(r => stepRobot(r, dt)); stepProps(dt); if (mode === 'walk') stepPlayer(dt); else if (mode === 'list') { const p = hero.root.position; look.set(p.x, Math.max(.55, Math.min(1.7, p.y + .45)), p.z); const d = look.sub(orbit.target).multiplyScalar(1 - Math.exp(-6 * dt)); orbit.target.add(d); if (hero.showing === 'walk') camera.position.addScaledVector(d, .6); orbit.update(); } else { me.yaw = Math.sin(performance.now() / 9000) * .25; stepPlayer(dt); $('prompt').hidden = true; } listen(camera.position, camera.getWorldDirection(V())); if (performance.now() > lineUntil) $('line').hidden = true; }
+function tick(dt) {
+  updateGaze(performance.now());
+  if (freeze > 0) { freeze -= dt; dt *= .06; } dt *= speed; { let best = 16; typist = null; for (const r of crew) { if (r.mode !== 'desk' || !['work', 'stuck'].includes(r.clip)) continue; const d = r.root.position.distanceToSquared(camera.position); if (d < best) { best = d; typist = r; } } } crew.forEach(r => stepRobot(r, dt)); stepProps(dt); if (mode === 'walk') stepPlayer(dt); else if (mode === 'list') { const p = hero.root.position; look.set(p.x, Math.max(.55, Math.min(1.7, p.y + .45)), p.z); const d = look.sub(orbit.target).multiplyScalar(1 - Math.exp(-6 * dt)); orbit.target.add(d); if (hero.showing === 'walk') camera.position.addScaledVector(d, .6); orbit.update(); } else { me.yaw = Math.sin(performance.now() / 9000) * .25; stepPlayer(dt); $('prompt').hidden = true; } listen(camera.position, camera.getWorldDirection(V())); if (performance.now() > lineUntil) $('line').hidden = true; }
 // Touch equivalents for walking, looking and interacting.
 for (const button of $('touch').children) {
   const key = button.dataset.key;
