@@ -7,6 +7,7 @@ from pathlib import Path
 
 import psycopg
 import uvicorn
+from fastapi import FastAPI
 from psycopg_pool import ConnectionPool
 
 from .app import create_app
@@ -16,6 +17,7 @@ from .signin import SignIn, Who
 
 PORT = int(os.environ.get("PUPPET_PORT", 8765))
 DB_PORT = int(os.environ.get("PUPPET_DB_PORT", 54329))
+TEST_MODE = os.environ.get("PUPPET_TEST_MODE") == "1"  # lets connectors with synthetic data in
 DATA = Path(os.environ.get("PUPPET_DATA", Path(__file__).parents[1] / ".data"))
 
 
@@ -34,6 +36,12 @@ def local_owner(admin_dsn: str) -> Who:
     return Who(*row)
 
 
+def server(app: FastAPI, port: int) -> uvicorn.Server:
+    # No access log, because it would record the sign-in code. Larger messages end the connection before they are read into memory.
+    return uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, access_log=False, server_header=False,
+                                         ws="websockets-sansio", ws_max_size=1024 * 1024))
+
+
 def main() -> None:
     # uvicorn repeats the stop signal after it has shut down. A normal exit lets the database be stopped too.
     for name in ("SIGINT", "SIGTERM", "SIGBREAK"):
@@ -48,8 +56,7 @@ def main() -> None:
             code = signin.new_code(*local_owner(cluster.admin_dsn))
             # ponytail: a new link needs a restart. Add a command for it when somebody stays signed in for 12 hours.
             print(f"Sign in within 5 minutes: {origin}/signin?code={code}", flush=True)
-            # No access log, because it would record the sign-in code.
-            uvicorn.run(create_app(pool, origin, signin), host="127.0.0.1", port=PORT, access_log=False, server_header=False)
+            server(create_app(pool, origin, signin, TEST_MODE), PORT).run()
     finally:
         cluster.stop()
 
