@@ -30,7 +30,7 @@ export function picture(w, h, paint, unlit = true) {
 const FONT = '"Avenir Next","Segoe UI",system-ui,sans-serif';
 export const sign = (lines, bg = '#101317', fg = '#eef0ea') => picture(768, 256, (g, w, h) => {
   g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = '#d8a24a'; g.fillRect(28, 44, 8, h - 88); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `600 84px ${FONT}`; g.fillText(lines[0], w / 2, lines[1] ? 92 : h / 2); if (lines[1]) { g.font = `500 54px ${FONT}`; g.fillText(lines[1], w / 2, 178); } });
+  g.font = `600 84px ${FONT}`; g.fillText(lines[0], w / 2, lines[1] ? 92 : h / 2, 660); if (lines[1]) { g.font = `500 54px ${FONT}`; g.fillText(lines[1], w / 2, 178, 660); } });
 const plane = (parent, w, h, m, x, y, z, ry = 0) => { const p = add(parent, once(`p${w},${h}`, () => new THREE.PlaneGeometry(w, h)), m, x, y, z); p.rotation.y = ry; p.castShadow = false; return p; };
 
 const art = [
@@ -94,7 +94,3 @@ export function buildStation(scene, d, name, task) {
   for (let i = 0; i < 5; i++) { const a = i * Math.PI * .4, leg = add(c, box(.32, .035, .05), M.black, Math.cos(a) * .16, .13, Math.sin(a) * .16); leg.rotation.y = -a; add(c, ball(.04), M.black, Math.cos(a) * .31, .05, Math.sin(a) * .31); }
   chair.add(bake(c)); const rename = (who, task) => { if (task === undefined) { task = who; who = name; } const m = sign(who ? [who, task] : [task]); board.children[1].material = board.children[2].material = m; }; return { at, screen, chair, rename };
 }
-const code = same => (g, w, h) => { g.fillStyle = same ? '#241316' : '#0e1a22'; g.fillRect(0, 0, w, h); for (let r = 0; r < 16; r++) { let x = 26 + (same ? 0 : (r * 5 % 4) * 18); (same ? [60, 90, 46] : [30 + r * 37 % 70, 50 + r * 53 % 90, 24 + r * 29 % 60]).forEach((n, i) => { g.fillStyle = same ? '#ef6a55' : ['#58b795', '#dfe7e6', '#e6a75c'][(i + r) % 3]; g.fillRect(x, 10 + r * 18, n, 7); x += n + 12; }); } };
-const message = (bg, fg, text) => (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.font = `600 52px ${FONT}`; g.textAlign = 'center'; g.fillText(text, w / 2, h / 2 + 16); };
-export const SCREENS = { work: picture(500, 288, code(false)), stuck: picture(500, 288, code(true)), sit: picture(500, 288, message('#14234a', '#d5daea', 'Ready')), wait: picture(500, 288, message('#3a2c10', '#f2c46b', 'Waiting')), unknown: picture(500, 288, message('#22262b', '#8d96a0', 'No signal')), finished: picture(500, 288, message('#14234a', '#d5daea', 'Finished')), celebrate: picture(500, 288, message('#58b795', '#0d2b20', 'Tests passed')) };
-SCREENS.work.map.wrapT = THREE.RepeatWrapping;
