@@ -140,6 +140,7 @@ let mode = 'intro', speed = 1, freeze = 0, target = null, inspecting = null, her
 const orbit = new OrbitControls(camera, view); orbit.enablePan = false; orbit.minDistance = 1.8; orbit.maxDistance = 4.2; orbit.maxPolarAngle = 1.6; orbit.enabled = false;
 let lineSpeaker = null;
 function say(r, text, aloud = false, source = '') {
+  $('bubble').textContent = source + ' · ' + text;
   lineSpeaker = r;
   $('source').textContent = source; $('line').hidden = false; $('line-name').textContent = r ? r.name : 'You'; $('line-text').textContent = text; lineUntil = performance.now() + Math.max(3200, text.length * 70); $('line').scrollTop = 0; if (r && aloud) speak(text, r.i); }
 function keepOut(p, r, v) { // Keep a circle out of the furniture and inside the rooms.
@@ -148,6 +149,7 @@ function keepOut(p, r, v) { // Keep a circle out of the furniture and inside the
   const meet = p.x > BOUNDS.x, lx = meet ? BOUNDS.meetX : 99, lz = (meet ? BOUNDS.meetZ : BOUNDS.z) - r; if (p.x < -BOUNDS.x + r) { p.x = -BOUNDS.x + r; if (v) v.x *= -.4; } if (p.x > lx - r) { p.x = lx - r; if (v) v.x *= -.4; } if (Math.abs(p.z) > lz) { p.z = Math.sign(p.z) * lz; if (v) v.z *= -.4; }
 }
 function strike(r, kind, dir) {
+  if (mode === 'walk' && r.real) offerFeedback(r);
   const power = kind === 1; note(r, ['got punched', 'got knocked over with the bat', 'got whipped'][kind]);
   const at = r.head.getWorldPosition(V()).add(V(0, .25, 0)); me.shake = power ? 1 : .55; freeze = power ? .075 : .045; if (inspecting) inspect(null); say(r, pick(OUCH)); if (power) { r.path = []; r.after = null; r.spot = null; }
   const { x, z } = dir.clone().applyQuaternion(r.root.getWorldQuaternion(new THREE.Quaternion()).invert());
@@ -176,6 +178,7 @@ function toMeeting(r) { const used = crew.filter(o => o.spot != null).map(o => o
 function callMeeting() {
   if (meeting) { crew.filter(r => r.spot != null).forEach(home); meeting = null; updateBar(); return say(null, 'Back to your desks.'); }
   if (!crew.some(r => r.mode === 'desk')) return say(null, 'No one at a desk.');
+  round = null; $('answer-count').textContent = '';
   meeting = { turn: 0 }; crew.filter(r => r.mode === 'desk').forEach(toMeeting); say(null, 'Stand-up. Everybody in the meeting room.');
 }
 
@@ -239,7 +242,7 @@ function answer(r, q) {
   if (/\b(your name|who are you)\b/.test(q)) return `${r.name}. I do ${r.task.toLowerCase()}.`;
   return "I'm not sure. Ask me what happened, what I'm doing, or where someone is.";
 }
-function openTalk(r, listen) { if (r?.body) return; if (!r) { let best = 2.6; for (const c of crew) { const d = c.root.position.distanceTo(camera.position.clone().setY(c.root.position.y)); if (!c.body && d < best) { best = d; r = c; } } } if (!r && lastTalked && !lastTalked.body && lastTalked.root.position.distanceTo(me.at) < 7) r = lastTalked; talking = r || null; document.body.dataset.talking = ''; held.clear(); if (document.pointerLockElement) document.exitPointerLock(); $('talk').hidden = false; $('talk-label').textContent = r ? `Talk to ${r.name} (${r.task})` : 'Talk: start with a name, or say "everyone"'; $('mic').hidden = !Recognition; $('talk-text').value = ''; $('talk-text').focus(); if (listen) startListening(); }
+function openTalk(r, listen) { if (r?.body) return; if (!r) { let best = 2.6; for (const c of crew) { const d = c.root.position.distanceTo(camera.position.clone().setY(c.root.position.y)); if (!c.body && d < best) { best = d; r = c; } } } if (!r && lastTalked && !lastTalked.body && lastTalked.root.position.distanceTo(me.at) < 7) r = lastTalked; talking = r || null; document.body.dataset.talking = ''; held.clear(); if (document.pointerLockElement) document.exitPointerLock(); $('talk').hidden = false; $('talk-label').textContent = r ? `Ask ${r.name} (${r.task})` : 'Talk: start with a name, or say "everyone"'; $('mic').hidden = !Recognition; $('talk-text').value = ''; $('talk-text').focus(); if (listen) startListening(); }
 function closeTalk() { stopListening(); delete document.body.dataset.talking; $('talk').hidden = true; if (mode === 'walk') { try { view.requestPointerLock?.()?.catch?.(() => {}); } catch { /* dragging still works */ } } }
 function sendTalk() { let text = $('talk-text').value.trim(); closeTalk(); if (!text) return;
   // Names and group commands can reach distant desks.
@@ -247,26 +250,94 @@ function sendTalk() { let text = $('talk-text').value.trim(); closeTalk(); if (!
   let list = talking ? [talking] : []; if (all) { list = crew.filter(c => !c.body); text = named[2]; } else if (who) { list = [who]; text = named[2]; }
   if (!list.length) { const m = crew.find(c => c.aliases.some(al => low.includes(al))); if (m) list = [m]; }
   if (!list.length) return say(null, 'Start with a name or “everyone”.');
-  // Real sessions: movement stays in the room, and questions to the others are answered here from what they
-  // publish. Anything else is passed on: to the game manager directly, to the simulator through it, and to
-  // the other developer's agents through GitHub.
-  const moving = /^(come|stop|go back|back to|sit|follow|wait here|freeze)\b|\bcome here\b/i.test(text), asking = /\?\s*$/.test(text) || /^(what|why|how|who|where|when|is|are|was|were|do|does|did|can|could|have|has|any)\b/i.test(text), small = /^(hi|hello|hey|thanks|thank you|cheers|ok|okay)\b/i.test(text);
-  const localAnswer = asking && activityQuestion.test(text) && (list[0]?.real?.doing || list[0]?.real?.recent?.length);
-  if (list.length === 1 && list[0].real && !moving && !localAnswer && (list[0].real.self || (!asking && !small))) { const r = list[0]; lastTalked = r; talking = null; relay(r, text); return; }
-  if (list.length === 1) lastTalked = list[0]; let n = 0; list.forEach((r, i) => { const reply = understand(r, text, n); if (r.mode === 'walk' && r.after) n++; if (i === 0) say(r, reply, true); if (inspecting === r) inspect(r); }); talking = null; }
-// The game manager robot is this very session: what you say to it is passed on, and its answers come back.
-let heard = null;
-async function relay(r, text, challenge = false) {
-  const id = r.real.id;
-  saveNote(r, 'message', text);
-  try {
-    const res = await fetch('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, to: r.real.name }) });
-    if (!res.ok) throw new Error(res.status);
-    if (r.real?.id === id) say(r, challenge ? 'Challenge sent. ' + text : 'Message sent.', false, 'Accepted by the talk relay');
-  } catch { if (r.real?.id === id) say(r, 'Message could not be confirmed.', false, 'Talk relay'); }
+  const moving = /^(come( here| over here| to me| back)?|stop( moving| walking| dancing| running)?|go back( to (your )?(desk|work|seat))?|back to (work|your desk)|sit( down)?|follow( me)?|wait here|freeze)$/i.test(clean(text));
+  const asking = /\?\s*$/.test(text) || /^(what|why|how|who|where|when|is|are|was|were|do|does|did|can|could|have|has|any)\b/i.test(clean(text));
+  if (list.length === 1) lastTalked = list[0];
+  talking = null;
+  list.forEach((r, i) => {
+    if (moving && !asking) {
+      const caption = understand(r, text, i);
+      if (!i) say(r, caption, false, 'Office animation');
+      return;
+    }
+    if (asking && !i) say(r, answer(r, clean(text).toLowerCase()), false, 'From its last update');
+    relay(r.real, text, asking);
+  });
 }
-async function replies() { try { const list = (await (await fetch('/api/replies')).json()).replies; if (heard === null) { heard = list.length ? list.at(-1).at : 0; return; } for (const x of list.filter(x => x.at > heard)) { heard = x.at; const r = x.from ? crew.find(c => c.aliases.includes(x.from.toLowerCase())) : crew.find(c => c.real?.self); if (r) say(r, x.text, false, 'Talk relay'); } } catch { /* the server is restarting */ } }
-setInterval(replies, 2500);
+
+let round, correction, whyTimer;
+function offerFeedback(r) {
+  correction = r.real;
+  $('reason').value = '';
+  $('why').hidden = false;
+  clearTimeout(whyTimer);
+  whyTimer = setTimeout(() => { if (document.activeElement !== $('reason')) finishFeedback(); }, 3000);
+}
+
+function finishFeedback(reason = '') {
+  clearTimeout(whyTimer);
+  const agent = correction;
+  correction = null;
+  $('why').hidden = true;
+  $('reason').blur();
+  if (agent && reason.trim()) relay(agent, reason.trim(), false, true);
+}
+$('why').onsubmit = e => { e.preventDefault(); finishFeedback($('reason').value); };
+$('why').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') finishFeedback(); };
+
+async function relay(agent, text, quiet = false, feedback = false) {
+  const r = crew.find(c => c.real.id === agent.id);
+  try {
+    const res = await fetch('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, agent: agent.id, to: agent.name, feedback }) });
+    if (!res.ok) throw new Error(res.status);
+    const m = await res.json();
+    if (r?.real?.id === agent.id) {
+      if (!quiet) say(r, m.via ? 'Waiting to send' : 'Queued', false, 'Talk relay');
+      try { saveNote(r, 'message', m.text); } catch { /* storage disabled */ }
+    }
+    return m.id;
+  } catch {
+    say(null, 'Message could not be confirmed for ' + agent.name, false, 'Talk relay');
+  }
+}
+
+const began = Date.now(), heard = new Set(), pending = [];
+async function replies() {
+  try {
+    const { messages } = await (await fetch('/api/messages')).json();
+    const { replies } = await (await fetch('/api/replies')).json();
+    const byId = new Map(messages.map(m => [m.id, m]));
+    const answers = new Map(replies.filter(x => x.id).map(x => [x.id, x]));
+    $('history').replaceChildren(...messages.slice().reverse().map(m => {
+      const a = roster.find(a => a.id === m.agent);
+      const idle = a?.status === 'idle' && ['Queued', 'Sent', 'Waiting to send'].includes(m.state);
+      const row = document.createElement('p');
+      row.textContent = m.to + ' · ' + m.state + (idle ? ' · Waits for its next step' : '') + ' — ' + m.text +
+        (answers.has(m.id) ? ' · From ' + (answers.get(m.id).from || m.to) + ' — ' + answers.get(m.id).text : '');
+      return row;
+    }));
+    if (round) {
+      const count = round.ids.filter(id => byId.get(id)?.state === 'Answered').length;
+      $('answer-count').textContent = count + ' of ' + round.total + ' answered' + (round.failed ? ' · ' + round.failed + ' unconfirmed' : '');
+    }
+    for (const x of replies) {
+      const key = JSON.stringify(x);
+      if (x.at < began || heard.has(key)) continue;
+      heard.add(key);
+      pending.push({ ...x, agent: x.agent || byId.get(x.id)?.agent });
+    }
+  } catch { /* retry after restart */ }
+  setTimeout(replies, 1800);
+}
+replies();
+setInterval(() => {
+  if (mode !== 'walk' || !$('talk').hidden || performance.now() < lineUntil || !pending.length) return;
+  const x = pending.shift();
+  const r = crew.find(c => x.agent ? c.real.id === x.agent : x.from ? c.aliases.includes(x.from.toLowerCase()) : c.real.self);
+  say(r, x.text, false, 'From ' + (x.from || r?.name || 'Talk relay'));
+  lineUntil = Math.min(lineUntil, performance.now() + 9500);
+}, 250);
 function startListening() { if (!Recognition || hearing) return; hearing = new Recognition(); hearing.lang = 'en-US'; hearing.interimResults = true; hearing.continuous = false; const before = $('talk-text').value; $('mic').setAttribute('aria-pressed', 'true'); $('mic').textContent = 'Listening';
   hearing.onresult = e => { const said = [...e.results].map(x => x[0].transcript).join(''); $('talk-text').value = (before ? before + ' ' : '') + said; if (e.results[e.results.length - 1].isFinal) { stopListening(); sendTalk(); } };
   hearing.onerror = e => { $('talk-note').textContent = e.error === 'not-allowed' ? 'The browser blocked the microphone. Allow it for this page, or type instead.' : `Could not hear that (${e.error}). Type instead, or try again.`; stopListening(); }; hearing.onend = () => stopListening(); try { hearing.start(); } catch { stopListening(); } }
@@ -306,7 +377,13 @@ addEventListener('keydown', e => { if (mode !== 'walk' || !$('talk').hidden || e
   }
   if (!$('bar').hidden && 'qr12345'.includes(k)) { if (!e.repeat) discuss(k); return; }
   held.add(k); if (k.startsWith('arrow') || k === ' ') e.preventDefault(); if (e.repeat) return; if (k === '1') me.weapon = 0; if (k === '2') me.weapon = 1; if (k === '3') me.weapon = 2; if (k === 'm') $('mute').click(); if (k === 'l') setMode('list');
-  if (k === 'e') { if (atPodium()) callMeeting(); else if (target && LABEL[target.state]) inspect(target); } if (k === 'f') { e.preventDefault(); openTalk(target && !target.body ? target : null, false); } if (k === 'v') { e.preventDefault(); openTalk(target && !target.body ? target : null, true); } if (k === 'c' && target?.mode === 'desk') { if (toMeeting(target)) { meeting ??= { turn: 0 }; say(target, 'On my way.'); } } });
+  if (k === 'e') { if (atPodium()) callMeeting(); else if (target && LABEL[target.state]) inspect(target); } if (k === 'f' && correction) {
+    e.preventDefault();
+    pauseInput();
+    $('reason').focus();
+    return;
+  }
+  if (k === 'f') { e.preventDefault(); openTalk(target && !target.body ? target : null, false); } if (k === 'v') { e.preventDefault(); openTalk(target && !target.body ? target : null, true); } if (k === 'c' && target?.mode === 'desk') { if (toMeeting(target)) { meeting ??= { turn: 0 }; say(target, 'On my way.'); } } });
 addEventListener('keyup', e => held.delete(e.key.toLowerCase())); addEventListener('blur', () => held.clear());
 
 function stepPlayer(dt) {
@@ -326,6 +403,16 @@ function stepPlayer(dt) {
 }
 const speakerHead = V();
 function updateGaze(now) {
+  const bubble = $('bubble');
+  bubble.hidden = true;
+  if (lineSpeaker && now < lineUntil && $('talk').hidden && $('source').textContent.startsWith('From ')) {
+    const pos = lineSpeaker.head.getWorldPosition(V()).add(V(0, .35, 0)).project(camera);
+    if (Math.abs(pos.x) < 1 && Math.abs(pos.y) < 1 && Math.abs(pos.z) < 1) {
+      bubble.hidden = false;
+      bubble.style.left = (50 + 50 * pos.x) + '%';
+      bubble.style.top = (50 - 50 * pos.y) + '%';
+    }
+  }
   const speaker = mode === 'walk' && now < lineUntil && lineSpeaker &&
     lineSpeaker === meeting?.speaker && lineSpeaker.mode === 'meet' ? lineSpeaker : null;
   if (speaker) speaker.head.getWorldPosition(speakerHead);
@@ -398,7 +485,7 @@ view.addEventListener('pointermove', e => {
   me.pitch = Math.max(-1.3, Math.min(1.2, me.pitch - (e.clientY - touchPoint.clientY) * .007));
   touchPoint = e;
 });
-const blocked = () => inspecting || !$('directory').hidden || !$('talk').hidden;
+const blocked = () => document.activeElement === $('reason') || inspecting || !$('directory').hidden || !$('talk').hidden;
 function recent(a) { return (a.recent || []).map(x => typeof x === 'string' ? x : x?.doing).filter(Boolean); }
 const sourceOf = a => a.where || 'Source unknown';
 const dateText = at => at && !isNaN(new Date(at)) ? new Date(at).toLocaleString() : 'Time unknown';
@@ -482,7 +569,7 @@ function historyOf(r) {
   const pages = [['Current activity', a.doing || 'Activity unknown', a.summary || (a.doing ? 'Reported activity: ' + a.doing : 'No summary available.'), a.publishedAt]];
   recent(a).forEach((text, i) => pages.push(['Recent activity', text, 'Reported activity: ' + text, a.recent[i]?.at]));
   if (a.lastCommit) pages.push(['Last commit', a.lastCommit.subject || 'Subject unknown', 'Last commit: ' + (a.lastCommit.subject || 'subject unknown'), a.lastCommit.at]);
-  for (const n of [...r.notes].reverse()) pages.push([n.kind === 'praise' ? 'Praise' : 'Saved instruction', n.text, n.text, n.sent ? null : n.at]);
+  for (const n of [...r.notes].reverse()) pages.push([n.kind === 'message' ? 'Office message' : n.kind === 'praise' ? 'Praise' : 'Saved instruction', n.text, n.text, n.sent ? null : n.at]);
   return pages;
 }
 function report(delta) {
@@ -490,11 +577,11 @@ function report(delta) {
   page = (page + delta + pages.length) % pages.length;
   const [type, action, text, at] = pages[page], state = STATUS(a);
   $('i-title').textContent = r.name + ' / ' + r.task;
-  $('i-src').textContent = ['Praise', 'Saved instruction'].includes(type) ? 'Saved here' : sourceOf(a);
+  $('i-src').textContent = ['Office message', 'Praise', 'Saved instruction'].includes(type) ? 'Saved here' : sourceOf(a);
   $('tag').textContent = a.branch || 'Project unknown';
   const hue = [...(a.branch || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0);
   $('tag').style.background = a.branch ? 'hsl(' + hue + ' 75% 77%)' : '#c0d2d7';
-  $('i-state').textContent = LABEL[state];
+  $('i-state').textContent = a.permission ? 'It is asking for permission in its own terminal. Answer it there.' : LABEL[state];
   $('i-state').dataset.state = state;
   $('time').textContent = (!page && at ? 'Published · ' : '') + dateText(at);
   $('i-text').textContent = text;
@@ -551,34 +638,35 @@ function updateBar() {
   if (bar.hidden) pauseInput();
   if (bar.hidden || $('speaker').textContent !== title) $('speaker').textContent = title;
   bar.hidden = false;
-  if (meeting.speaker !== r || meeting.id !== r.real.id) { meeting.id = r.real.id; meeting.speaker = r; discuss('1'); }
+  if (meeting.speaker !== r || meeting.id !== r.real.id) { meeting.id = r.real.id; meeting.speaker = r; say(r, r.real.summary || 'Summary unknown.', false, 'From its last update'); }
 }
 function discuss(k) {
   const r = meeting?.speaker;
   if (!r?.real || r.real.id !== meeting.id || r.mode !== 'meet') return;
-  const a = r.real, state = STATUS(a);
   if (k === 'q' || k === 'r') {
     const count = crew.filter(c => c.mode === 'meet').length;
     meeting.turn = (meeting.turn + count + (k === 'q' ? -1 : 1)) % count;
     updateBar(); return;
   }
-  let line = a.summary || 'Summary unknown.', source = sourceOf(a);
-  if (k === '2') {
-    const failures = recent(a).filter(t => /\b(failed|failure|error)\b/i.test(t));
-    line = ['wait', 'stuck'].includes(state) ? [LABEL[state], a.summary, a.doing, ...failures].filter(Boolean).join(' · ') :
-      failures.join(' · ') || (state === 'unknown' ? 'Blockers unknown.' : 'No blockers reported.');
+  const prompts = {
+    1: 'Stand-up: in two sentences, what did you finish and what are you doing next?',
+    2: 'Stand-up: what is blocking you, if anything?',
+    3: 'Stand-up: what should someone review in your latest change?',
+  };
+  let text = prompts[k];
+  if (k === '4') text = window.prompt('Challenge everyone')?.trim();
+  if (k === '5') {
+    const praise = window.prompt('Praise everyone (optional text)');
+    if (praise !== null) text = ('The owner praised your work: ' + praise).trim();
   }
-  if (k === '3') {
-    const files = recent(a).filter(t => /^(edit(ing|ed)?|writ(e|ing)|wrote|updat(ed|ing)|patch(ed|ing)?)\s/i.test(t));
-    line = 'Branch: ' + (a.branch || 'unknown') + ' · Last commit: ' + (a.lastCommit?.subject || 'unknown') + ' · Edits: ' + (files.join(', ') || 'unknown');
-    source += ' · Branch, last commit and recent activity';
-  }
-  if (k === '4') {
-    say(r, 'Sending challenge…', false, 'Talk relay');
-    return relay(r, 'Are you sure? Show me the evidence.', true);
-  }
-  if (k === '5') { line = understand(r, 'Nice work'); source = 'Praise saved in this browser'; }
-  say(r, line, false, source);
+  if (!text) return;
+  const current = round = { ids: [], total: roster.length, failed: 0 };
+  $('answer-count').textContent = '0 of ' + current.total + ' answered';
+  roster.forEach(async agent => {
+    const id = await relay(agent, text, true);
+    if (id) current.ids.push(id);
+    else current.failed++;
+  });
 }
 new ResizeObserver(() => {
   $('line').style.setProperty('--bar-clearance', ($('bar').offsetHeight + 20) + 'px');

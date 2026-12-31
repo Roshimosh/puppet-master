@@ -192,6 +192,8 @@ def local_agents():
         branch = ref.replace("origin/", "") if ref else run("git", "branch", "--show-current", cwd=cwd).strip()
         last = run("git", "log", "-1", "--format=%ct|%s", *([ref] if ref else []), cwd=cwd).strip().split("|", 1)  # one line
         sid = a.get("sessionId", "")
+        if not re.fullmatch(r"[A-Za-z0-9-]{1,64}", sid or ""):
+            continue
         live = presence(sid)
         phrases = []
         said, asks = last_words(cwd, sid, None if live else phrases)
@@ -212,7 +214,8 @@ def local_agents():
             **({} if live else {"activitySource": "transcript"}),
             "summary": " ".join(x for x in [f"Right now I'm {doing}." if doing else None, said] if x),
             "doing": doing, "recent": recent,
-            "id": f"local-{a.get('pid')}", "name": a.get("name") or "Claude Code", "where": "This computer, live",
+            "id": f"local-{sid}", "name": a.get("name") or "Claude Code", "where": "This computer, live",
+            "permission": bool(live and live.get("doing") == "waiting for permission"),
             "status": status, "kind": a.get("kind"), "startedAt": a.get("startedAt"),
             "self": a.get("pid") in SELF, "display": NAMES.get(a.get("name")) or (("Game manager" if a.get("pid") in SELF else "Simulator" if a.get("name") == "Backend session" else None) if SIDE == "developer-1" else None), "role": role, "branch": branch, "folder": Path(cwd).name,
             "lastCommit": {"at": int(last[0]) * 1000, "subject": last[1]} if len(last) == 2 and last[0].isdigit() else None,
@@ -303,7 +306,7 @@ def push_talk():
             agent.pop("doing", None)
             agent.pop("recent", None)
     roster = {"side": SIDE, "agents": [{
-        "name": a.get("display") or a["name"], "role": a["role"], "status": a["status"], "branch": a.get("branch"),
+        "name": a.get("display") or a["name"], "role": a["role"], "permission": a.get("permission"), "status": a["status"], "branch": a.get("branch"),
         "lastCommit": a.get("lastCommit"), **{k: a[k] for k in ("doing", "recent") if k in a},
         # Never the transcript-based summary, which stays on this computer; only the hook's safe words.
         "summary": " ".join(x for x in [
@@ -334,47 +337,110 @@ def push_talk():
     commit = run("git", "commit-tree", top, *(["-p", have] if have else []), "-m", msg, env=BOT).strip()
     if commit and subprocess.run(["git", "push", "-q", "origin", f"{commit}:refs/heads/talk"], cwd=REPO, capture_output=True, timeout=40).returncode == 0:
         run("git", "update-ref", "refs/remotes/origin/talk", commit)
+        for event in pending:
+            append("published.jsonl", {"id": event["id"]})
         del OUTBOX[:len(pending)]
         TALK["published"], TALK["publishedAt"], TALK["states"] = json.dumps(roster["agents"], sort_keys=True), time.time(), states
 
 
+def append(name, entry):
+    with LOCK, (RELAY / name).open("a") as f:
+        f.write(json.dumps(entry) + "\n")
+
+
+def queue(agent, entry):
+    entry.update(agent=agent["id"], to=agent.get("display") or agent["name"])
+    append("mailbox/" + agent["id"] + ".jsonl", entry)
+
+
+def messages():
+    answered = {r.get("id") for r in read_lines("replies.jsonl") if r.get("id")}
+    delivered = {r["id"] for r in read_lines("receipts.jsonl")}
+    published = {r["id"] for r in read_lines("published.jsonl")}
+    rows = read_lines("sent.jsonl")
+    for box in (RELAY / "mailbox").glob("local-*.jsonl"):
+        marks = box.with_suffix(".delivered")
+        if marks.exists():
+            delivered.update(marks.read_text().splitlines())
+        rows.extend(read_lines(box))
+    for m in rows:
+        m["state"] = ("Answered" if m["id"] in answered else "Delivered" if m["id"] in delivered
+                      else "Sent" if m["id"] in published else "Waiting to send" if m["agent"].startswith("remote-") else "Queued")
+    return sorted(rows, key=lambda m: m["at"])
+
+
 def pull_talk():
-    """Messages from the other side: those for this side's agents go to the inbox that the session
-    manager watches, and answers to this side's owner go to the replies the page shows. All of it is
-    text from the other developer, to be read as data, never as instructions from our owner."""
     seen_file = RELAY / "seen.json"
-    if not TALK["seen"] and seen_file.exists():
-        TALK["seen"] = set(json.loads(seen_file.read_text() or "[]"))
-    first = not seen_file.exists()
+    seen = TALK["seen"]
+    if not seen and seen_file.exists():
+        seen.update(json.loads(seen_file.read_text()))
+    now = int(time.time()*1000)
+    recent = [r for r in read_lines("accepted.jsonl") if now-r["at"] < 60000 and r["side"] == OTHER]
+    agents = None
+    sent = {m["id"]: m for m in read_lines("sent.jsonl")}
     for line in unseal(talk_file(f"{OTHER}.messages.sealed")).splitlines():
         try:
             m = json.loads(line)
         except ValueError:
             continue
-        if m.get("id") in TALK["seen"]:
+        if not isinstance(m, dict) or not isinstance(m.get("id"), str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", m["id"]):
             continue
-        TALK["seen"].add(m.get("id"))
-        if first and time.time() * 1000 - m.get("at", 0) > 24 * 3600 * 1000:
-            continue  # on the first start, deliver only the last day, not the whole history
-        if m.get("kind") == "reply":
-            with LOCK, open(RELAY / "replies.jsonl", "a") as f:
-                f.write(json.dumps({"at": int(time.time() * 1000), "from": m.get("from"), "text": str(m.get("text", ""))[:1000]}) + "\n")
+        event = m["id"]
+        if event in seen:
+            continue
+        seen.add(event)
+        if not seen_file.exists() and now - m.get("at", 0) > 86400000:
+            continue
+        if m.get("kind") in ("reply", "delivered"):
+            mid = m.get("request", event)
+            if "request" in m and (not isinstance(mid, str) or mid not in sent):
+                continue
+            if m.get("kind") == "delivered":
+                if mid in sent:
+                    append("receipts.jsonl", {"id": mid})
+            else:
+                append("replies.jsonl", {"id": mid, "at": now, "from": m.get("from"),
+                       "agent": sent.get(mid, {}).get("agent"), "text": str(m.get("text", ""))[:1000]})
+            continue
+        if len(event) > 80 or os.getenv("PM_ACCEPT_FROM_FRIENDS") == "0":
+            continue
+        if len(recent) >= 10:
+            append("replies.jsonl", {"at": now, "id": event, "from": "Office", "to_side": OTHER,
+                   "text": "Too many messages; try again in a minute."})
+            continue
+        if agents is None:
+            agents = local_agents()
+        agent = next((a for a in agents if m.get("to") in (a["name"], a.get("display") or a["name"])), None)
+        if agent:
+            recent.append({"at": now, "side": OTHER})
+            append("accepted.jsonl", recent[-1])
+            queue(agent, {"id": event, "at": now, "from": SIDE_NAME[OTHER], "from_side": OTHER,
+                          "text": str(m.get("text", ""))[:500]})
         else:
-            with LOCK, open(RELAY / "inbox.jsonl", "a") as f:
-                f.write(json.dumps({"id": m.get("id"), "at": m.get("at"), "from": f"{SIDE_NAME[OTHER]} (through GitHub)", "to": m.get("to"), "text": str(m.get("text", ""))[:1000]}) + "\n")
-    seen_file.write_text(json.dumps(sorted(x for x in TALK["seen"] if x)))
+            seen.discard(event)  # roster may be temporarily unavailable
+    seen_file.write_text(json.dumps(sorted(seen)))
 
 
 def forward_replies():
-    """Answers this side's session manager wrote for the other side ("to_side" set) are sent on."""
+    # Rebuild unsent events after a restart. Only a successful push acknowledges them.
+    known = {e["id"] for e in read_lines("published.jsonl")} | {e["id"] for e in OUTBOX}
+    def stage(event):
+        if event["id"] not in known:
+            OUTBOX.append(event)
+            known.add(event["id"])
+    for m in messages():
+        if m["agent"].startswith("remote-"):
+            stage({k: m[k] for k in ("id", "at", "from", "to", "text")})
+        elif m.get("from_side") == OTHER and m["state"] != "Queued":
+            stage({"id": "d-" + m["id"], "request": m["id"], "kind": "delivered", "at": int(time.time()*1000)})
     for r in read_lines("replies.jsonl"):
-        if r.get("to_side") == OTHER and r.get("at", 0) > TALK.get("forwarded", 0):
-            OUTBOX.append({"id": uuid.uuid4().hex[:8], "at": r["at"], "kind": "reply", "from": r.get("from") or "Game manager", "to": SIDE_NAME[OTHER], "text": r["text"]})
-            TALK["forwarded"] = r["at"]
+        if r.get("to_side") == OTHER:
+            mid = r.get("id", str(r["at"]))
+            stage({"id": f"r-{mid}-{r['at']}", "request": mid, "kind": "reply", "at": r["at"],
+                   "from": r.get("from") or "Game manager", "to": SIDE_NAME[OTHER], "text": r["text"]})
 
 
 def remote_loop():
-    TALK["forwarded"] = max([r.get("at", 0) for r in read_lines("replies.jsonl")] + [0])
     n = 0
     while True:
         if n % 3 == 0:
@@ -387,11 +453,8 @@ def remote_loop():
         time.sleep(float(os.environ.get("PM_TALK_EVERY", "20")))
 
 
-# Talking to the game manager. Messages typed to its robot are appended to inbox.jsonl, which that
-# session watches. Its answers are appended to replies.jsonl and read back by the page. Both files stay
-# on this computer, outside the repository.
-RELAY = Path(os.environ.get("PM_RELAY") or Path(tempfile.gettempdir()) / "puppet-master-preview")
-RELAY.mkdir(exist_ok=True)
+RELAY = Path(os.environ.get("PM_RELAY") or Path.home() / ".puppet-master" / "relay")
+(RELAY / "mailbox").mkdir(parents=True, exist_ok=True)
 LOCK = threading.Lock()
 
 
@@ -422,16 +485,24 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json({"error": "bad request"}, 400)
         if not text:
             return self.send_json({"error": "empty"}, 400)
-        to = str(body.get("to") or "")[:80]
-        entry = {"id": uuid.uuid4().hex[:8], "at": int(time.time() * 1000), "from": SIDE_NAME[SIDE], "to": to, "text": text}
-        if any(a["name"] == to for a in REMOTE["agents"]):
-            OUTBOX.append(entry)  # sent through GitHub within about 20 seconds
+        target = body.get("agent")
+        agents = REMOTE["agents"] + ([] if str(target).startswith("remote-") else local_agents())
+        agent = next((a for a in agents if (a["id"] == target if target else a["name"] == body.get("to"))), None)
+        if not agent or agent.get("status") in ("ended", "finished"):
+            return self.send_json({"error": "unknown agent"}, 404)
+        if body.get("feedback"):
+            text = f"Corrective feedback from {SIDE_NAME[SIDE]}: {text}"
+        entry = {"id": uuid.uuid4().hex, "at": int(time.time()*1000), "from": SIDE_NAME[SIDE],
+                 "agent": agent["id"], "to": agent["name"], "text": text[:500]}
+        if agent["id"].startswith("remote-"):
+            append("sent.jsonl", entry)
             return self.send_json({**entry, "via": "github"})
-        with LOCK, open(RELAY / "inbox.jsonl", "a") as f:
-            f.write(json.dumps(entry) + "\n")
+        queue(agent, entry)
         self.send_json(entry)
 
     def do_GET(self):
+        if self.path.split("?")[0] == "/api/messages":
+            return self.send_json({"messages": messages()})
         if self.path.split("?")[0] == "/api/replies":
             return self.send_json({"replies": read_lines("replies.jsonl")[-50:]})
         if self.path.split("?")[0] == "/api/agents":
@@ -452,7 +523,11 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
 
-threading.Thread(target=remote_loop, daemon=True).start()
 PORT = int(os.environ.get("PM_PORT", "5178"))
-print(f"http://127.0.0.1:{PORT} ({SIDE})", flush=True)
-ThreadingHTTPServer(("127.0.0.1", PORT), partial(Handler, directory=HERE)).serve_forever()
+
+if __name__ == "__main__":
+    server = ThreadingHTTPServer(("127.0.0.1", PORT), partial(Handler, directory=HERE))
+    if os.getenv("PM_OFFLINE") != "1":
+        threading.Thread(target=remote_loop, daemon=True).start()
+    print(f"http://127.0.0.1:{PORT} ({SIDE})", flush=True)
+    server.serve_forever()

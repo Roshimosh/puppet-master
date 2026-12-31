@@ -66,6 +66,11 @@
     #line { bottom:66px }
     #prompt { bottom:168px }
   }
+#history { display:grid!important; max-height:24vh; overflow:auto }
+#talk { max-height:90vh; overflow:auto }
+#bubble,#why { position:fixed; pointer-events:none; padding:8px; background:var(--bg); border-radius:6px; color:var(--mint); }
+#bubble { transform:translate(-50%,-100%); width:min(300px,65vw); max-height:18vh; overflow:hidden; overflow-wrap:anywhere }
+#why { pointer-events:auto; z-index:3; top:20%; left:50%; transform:translateX(-50%) }
 </style>
 <body data-mode="intro">
 <p id="note">Reading the real sessions…</p>
@@ -76,7 +81,7 @@
 <button id="browse">Directory</button>
 <section id="bar" hidden><strong id="speaker"></strong>
 <div><button data-key="q">Q Previous</button><button data-key="r">R Next</button><button id="end">End stand-up</button></div>
-<div><button data-key="1">1 Progress</button><button data-key="2">2 Blockers</button><button data-key="3">3 Code review</button><button data-key="4">4 Challenge</button><button data-key="5">5 Praise</button></div></section>
+<span id="answer-count"></span><div><button data-key="1">1 Progress</button><button data-key="2">2 Blockers</button><button data-key="3">3 Code review</button><button data-key="4">4 Challenge</button><button data-key="5">5 Praise</button></div></section>
 <div id="line" role="status" hidden><div id="line-name"></div><div id="line-text"></div><small id="source"></small></div>
 <section id="directory" hidden><header><strong>Directory</strong><small>↑ ↓ Select · Enter to face</small><button id="close-dir">Esc Close</button></header><div id="people"></div><p id="empty">No active sessions listed.</p></section>
 <section id="inspect" hidden>
@@ -87,7 +92,7 @@
   <p id="i-text"></p>
   <footer><button id="prev">A ‹</button>Browse reports<button id="next">› D</button><span id="count"></span><button id="back">E Back to office</button></footer>
 </section>
-<form id="talk" hidden autocomplete="off"><label for="talk-text" id="talk-label">Tell the robot</label><div><input id="talk-text" placeholder="Type an instruction, or press the microphone"><button type="button" id="mic" aria-label="Speak">Speak</button><button id="send" class="main">Send</button></div><p id="talk-note">Robots here are real sessions. Questions are answered from what they publish. Anything else goes to them: on this computer directly, and to the other developer's agents through the talk branch on GitHub, where the repository is public. Do not type secrets.</p></form>
+<form hidden id="why"><label>F · Why? <input id="reason" maxlength="450" autocomplete="off"></label><button>Send feedback</button></form><aside hidden id="bubble"></aside><form id="talk" hidden autocomplete="off"><label for="talk-text" id="talk-label">Tell the robot</label><div><input id="talk-text" maxlength="500" placeholder="Type an instruction, or press the microphone"><button type="button" id="mic" aria-label="Speak">Speak</button><button id="send" class="main">Send</button></div><p id="talk-note">Questions show the last update and go to the agent. Idle agents receive messages on their next step. Friends use the sealed GitHub relay. Do not type secrets.</p><section id="history"></section></form>
 <section id="intro"><h1>Puppet Master</h1><p>Walk between the desks, check a robot's screen, call a meeting, or hit one and see what happens. Each occupied desk represents a real session.</p><p class="desktop">Move with WASD, look with the mouse, click to hit. Press 2 for the bat, 3 for the whip, and F to talk to a robot by voice or text.</p><div><button id="enter" class="main">Walk in</button><button id="list2">See each animation</button></div></section>
 <section id="panel" aria-label="Animations"><div id="clips"></div><div id="row"><div id="speeds" role="group" aria-label="Speed"></div><button id="mute">Sound on</button><button id="to-walk">Walk around</button></div></section>
 <button id="to-list" hidden></button>
