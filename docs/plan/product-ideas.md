@@ -1,6 +1,6 @@
 # Product ideas: why anyone would open Puppet Master every day
 
-Written by the game session manager on 1 January 2027, at the owner's request, after the owner said the product still felt unfinished and that they would not use it themselves. These are proposals, not decisions. The owner picks; picks are then recorded in owner-decisions.md.
+Written by the game session manager on 1 January 2027, at the owner's request, after the owner said the product still felt unfinished and that they would not use it themselves. The owner said "add everything", so every idea here is decided (D-G23), in the three waves at the end.
 
 ## The problem with the current idea
 
@@ -88,15 +88,13 @@ Each idea names the real signal it needs. "Hook" means data the planned connecto
 - Animations that do not come from a real event. The owner has already rejected these (RR-G01).
 - Walking around as the main way to use the product.
 
-## Proposed first release for friends
+## Build order
 
-1. Raised hand and the queue at your desk.
-2. Risky-move alarm and receipts.
-3. The floor is the codebase, with collision alerts between friends.
-4. The strip as the default view, with office sound.
-5. While you were away.
+Wave 1, the first release for friends: raised hand and the queue at your desk, risky-move alarm, receipts, the floor is the codebase, collision alerts, the strip as the default view, office sound, while you were away.
 
-Next: the end-of-day mirror, corrections become rules, handing tasks to friends, moments worth clipping. Later: achievements, cosmetics, dropping in.
+Wave 2: focus mode, scope fence, cones on files, handing a task to a friend, the shared board, main is broken, the end-of-day mirror, corrections become rules (each one confirmed by the person before it is written), what works, auto-approve suggestions, clips.
+
+Wave 3: achievements, the growing desk, nudges, dropping in, sound-only mode, phone pings (which need a free notification service and so the owner's yes for an account).
 
 ## What this asks of the backend
 
