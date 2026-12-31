@@ -63,7 +63,7 @@ function keepOut(p, r, v) { // Keep a circle out of the furniture and inside the
   const meet = p.x > BOUNDS.x, lx = meet ? BOUNDS.meetX : 99, lz = (meet ? BOUNDS.meetZ : BOUNDS.z) - r; if (p.x < -BOUNDS.x + r) { p.x = -BOUNDS.x + r; if (v) v.x *= -.4; } if (p.x > lx - r) { p.x = lx - r; if (v) v.x *= -.4; } if (Math.abs(p.z) > lz) { p.z = Math.sign(p.z) * lz; if (v) v.z *= -.4; }
 }
 function strike(r, kind, dir) {
-  const power = kind === 1;
+  const power = kind === 1; note(r, ['got punched', 'got knocked over with the bat', 'got whipped'][kind]);
   const at = r.head.getWorldPosition(V()).add(V(0, .25, 0)); me.shake = power ? 1 : .55; freeze = power ? .075 : .045; if (inspecting) inspect(null); r.path = []; r.after = null;
   if (power) { sfx.bat(at); r.rise = null; if (r.body) { r.body.v.add(dir.clone().multiplyScalar(4)).add(V(0, 2.5, 0)); r.body.w.add(V(dir.z * 8, 2, -dir.x * 8)); r.body.time = 0; } else r.knock(dir.clone().multiplyScalar(4.4).add(V(0, 3.1, 0)), V(dir.z * 7.5, (Math.random() - .5) * 8, -dir.x * 7.5)); burst(at, dir, 11); r.mode = 'down'; r.spoken = false; r.rollV.copy(dir).multiplyScalar(2.2); r.spinV = 9; }
   else { if (kind === 2) { sfx.crack(at); burst(at, dir, 2); } else { sfx.punch(at); burst(at, dir, 3); } say(r, pick(kind === 2 ? WHIPPED : OUCH)); if (r.mode === 'desk') { r.play('dazed'); r.spinV += kind === 2 ? 6 : 3.5; r.rollV.addScaledVector(dir, kind === 2 ? .4 : .7); } }
@@ -113,7 +113,7 @@ function understand(r, raw, n = 0) {
   if (/\b(go|get) back to (your )?(desk|work|seat)\b|\bback to (work|your desk)\b|\bsit down\b|\bgo sit\b/.test(q)) { home(r); if (r.state !== 'work' && r.order) r.state = 'work'; return pick(['Okay, heading back.', 'Back to my desk.', 'Going.']); }
   const task = t.match(/(?:this is |here'?s |that'?s )?(?:your|ur|a) new task(?: is)?[:,\s-]*(.+)|^new task[:,\s-]+(.+)|^(?:your task is|work on|start on|switch to)[:\s]+(.+)/i);
   if (task) { const job = (task[1] || task[2] || task[3]).trim(), title = job.length > 22 ? job.slice(0, 21).trim() + '…' : job; r.task = title[0].toUpperCase() + title.slice(1); r.rename(r.task); save('task', job); brief(r, true); r.due = 25; if (r.mode !== 'desk' && r.mode !== 'sitting') home(r); return `New task: ${lower(you(job))}. I'll get started.`; }
-  if (/\b(what('?s| are| is) (you|u) (doing|up to|working on)|status|how('?s| is) it going|progress|what are you on)\b/.test(q)) return r.order && r.state === 'work' ? `Working on what you asked: ${lower(you(r.order))}.` : { work: `Working on ${lower(r.task)}.`, stuck: `Stuck on ${lower(r.task)}. The same command keeps failing.`, sit: 'Nothing right now. Give me something.', celebrate: 'Just finished.' }[r.state];
+  if (/\?\s*$/.test(raw) || /^(what|why|how|who|where|when|is|are|was|were|do|does|did|can|could|have|has|any)\b/.test(q)) return answer(r, q);
   if (/\bare (you|u) (stuck|ok|okay|done|finished)\b/.test(q)) return r.state === 'stuck' ? 'Yes, I\'m stuck.' : r.state === 'sit' ? 'I\'m free.' : 'I\'m fine, still working.';
   if (/^(hi|hello|hey|yo|morning|good morning)\b/.test(q)) return pick(['Hi.', 'Hey. What do you need?', 'Hello.']);
   if (/\b(thanks|thank you|cheers)\b/.test(q)) return pick(['Sure.', 'Any time.', 'No problem.']);
@@ -121,12 +121,34 @@ function understand(r, raw, n = 0) {
   save('instruction', t); brief(r, true); r.due = 25; if (/^(i|we|you)\b/i.test(t)) return 'Okay. I\'ll keep that in mind.'; return `Okay, I'll ${lower(you(t))}.`;
 }
 let lastTalked = null;
+function note(r, what) { (r.events ||= []).push({ what, at: performance.now() }); if (r.events.length > 8) r.events.shift(); }
+const ago = ms => { const s = Math.round((performance.now() - ms) / 1000); return s < 5 ? 'just now' : s < 60 ? `${s} seconds ago` : `${Math.round(s / 60)} minutes ago`; };
+const WHERE = r => r.body ? 'on the floor' : r.mode === 'desk' || r.mode === 'sitting' ? 'at their desk' : r.mode === 'meet' ? 'in the meeting room' : r.mode === 'with' ? 'standing with you' : 'walking';
+const doing = (s, is) => ({ work: `${is} working on ${s.task.toLowerCase()}.`, stuck: `${is} stuck on ${s.task.toLowerCase()}.`, sit: `${is} free right now.`, celebrate: `${is} just finished ${s.task.toLowerCase()}.` })[s.state];
+/** Answer a question truthfully from what the preview knows. Questions are never saved as instructions. */
+function answer(r, q) {
+  const other = crew.find(c => c !== r && new RegExp(`\\b${c.name.toLowerCase()}\\b`).test(q)), s = other || r, me1 = s === r, name = me1 ? 'I' : s.name, is = me1 ? "I'm" : `${s.name} is`, has = me1 ? 'I' : s.name;
+  const last = s.events?.at(-1), why = s.state === 'stuck' ? 'the same command keeps failing' : null;
+  if (/\bwhat('?s| is)? ?(happened|wrong|going on|up)\b|\bwhy\b|\bwhat happened\b|\bwhat'?s the matter\b/.test(q)) {
+    if (s.body) return `${is} on the floor. ${me1 ? 'You' : 'Someone'} just hit ${me1 ? 'me' : 'them'} with the bat.`;
+    if (last && performance.now() - last.at < 120000) return `${has} ${last.what} ${ago(last.at)}.${why ? ` And ${me1 ? "I'm" : 'they are'} stuck: ${why}.` : ''}`;
+    if (why) return `${is} stuck on ${s.task.toLowerCase()}: ${why}.`;
+    return `Nothing's wrong. ${doing(s, is)}`; }
+  if (/\bwhere\b/.test(q)) return `${is} ${WHERE(s)}.`;
+  if (/\bwho('?s| is)? (stuck|free|idle|working|busy)\b/.test(q)) { const want = /stuck/.test(q) ? ['stuck'] : /free|idle/.test(q) ? ['sit'] : ['work']; const names = crew.filter(c => want.includes(c.state)).map(c => c.name); return names.length ? `${names.join(', ')}.` : 'Nobody right now.'; }
+  if (/\b(ok|okay|alright|all right|fine)\b/.test(q)) return s.state === 'stuck' ? `Not really. ${is} stuck: ${why}.` : s.body ? 'Not really.' : `Yes, fine. ${doing(s, is)}`;
+  if (/\b(stuck|done|finished|busy|free)\b/.test(q)) return s.state === 'stuck' ? `Yes, ${me1 ? "I'm" : 'they are'} stuck: ${why}.` : s.state === 'sit' ? `${is} free.` : s.state === 'celebrate' ? `${is} done.` : `No, ${me1 ? "I'm" : 'they are'} still working.`;
+  if (/\b(doing|working on|up to|task|status|progress)\b/.test(q)) return s.order && s.state === 'work' ? `${is} working on ${me1 ? 'what you asked' : 'what you asked them'}: ${lower(you(s.order))}.` : doing(s, is);
+  if (/\b(your name|who are you)\b/.test(q)) return `${r.name}. I do ${r.task.toLowerCase()}.`;
+  return "I'm not sure. Ask me what happened, what I'm doing, or where someone is.";
+}
 function openTalk(r, listen) { if (r?.body) return; if (!r) { let best = 2.6; for (const c of crew) { const d = c.root.position.distanceTo(camera.position.clone().setY(c.root.position.y)); if (!c.body && d < best) { best = d; r = c; } } } if (!r && lastTalked && !lastTalked.body && lastTalked.root.position.distanceTo(me.at) < 7) r = lastTalked; talking = r || null; document.body.dataset.talking = ''; held.clear(); if (document.pointerLockElement) document.exitPointerLock(); $('talk').hidden = false; $('talk-label').textContent = r ? `Talk to ${r.name} (${r.task})` : 'Talk: start with a name, or say "everyone"'; $('talk-note').textContent = 'Try: stop, come here, go back to your desk, this is your new task: …, what are you doing? Tasks and instructions are saved in this browser. No agent is connected.'; $('mic').hidden = !Recognition; $('talk-text').value = ''; $('talk-text').focus(); if (listen) startListening(); }
 function closeTalk() { stopListening(); delete document.body.dataset.talking; $('talk').hidden = true; if (mode === 'walk') { try { view.requestPointerLock?.()?.catch?.(() => {}); } catch { /* dragging still works */ } } }
 function sendTalk() { let text = $('talk-text').value.trim(); closeTalk(); if (!text) return;
   // "Nora, come here" or "everyone, stop" reaches robots that are not next to you.
   const named = text.match(/^(\w+)[,:\s]+(.+)$/), all = named && /^(everyone|everybody|all|guys|team)$/i.test(named[1]), who = named && crew.find(c => c.name.toLowerCase() === named[1].toLowerCase());
   let list = talking ? [talking] : []; if (all) { list = crew.filter(c => !c.body); text = named[2]; } else if (who) { list = [who]; text = named[2]; }
+  if (!list.length) { const m = crew.find(c => new RegExp(`\\b${c.name}\\b`, 'i').test(text)); if (m) list = [m]; }
   if (!list.length) return say(null, 'Start with a name, for example "Nora, come here", or "everyone, stop".');
   if (list.length === 1) lastTalked = list[0]; let n = 0; list.forEach((r, i) => { const reply = understand(r, text, n); if (r.mode === 'walk' && r.after) n++; if (i === 0) say(r, reply, true); if (inspecting === r) inspect(r); }); talking = null; }
 function startListening() { if (!Recognition || hearing) return; hearing = new Recognition(); hearing.lang = 'en-US'; hearing.interimResults = true; hearing.continuous = false; const before = $('talk-text').value; $('mic').setAttribute('aria-pressed', 'true'); $('mic').textContent = 'Listening';
@@ -184,7 +206,7 @@ function stepRobot(r, dt) {
     if (r.mode === 'with') { let turn = Math.atan2(me.at.x - r.pos.x, me.at.z - r.pos.z) - r.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); r.yaw += turn * (1 - Math.exp(-5 * dt)); }
     if (r.mode === 'meet') { let turn = -Math.PI / 2 - r.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); r.yaw += turn * (1 - Math.exp(-6 * dt)); }
     if (r.mode === 'sitting') { const h = r.hop; h.t += dt / .6; const v = Math.min(1, h.t); let turn = r.desk.yaw - h.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); r.pos.set(h.x + (r.desk.x - h.x) * v, 0, h.z + (r.desk.z - h.z) * v); r.yaw = h.yaw + turn * v; if (v >= 1) { r.mode = 'desk'; r.yaw = r.desk.yaw; } }
-    if (r.mode === 'desk') { const c = r.chair, rest = 0; r.spinV += ((rest - r.spin) * 26 - r.spinV * 5) * dt; r.pos.set(r.desk.x + r.roll.x, 0, r.desk.z + r.roll.z); r.yaw = r.desk.yaw + r.spin; if (r.clip === 'dazed' && r.t > 2.2) r.play(r.state); if (r.clip === 'celebrate' && r.t > 4.6) { r.state = 'sit'; r.play('sit'); } if (r.due > 0 && r.state === 'work') { r.due -= dt; if (r.due <= 0) { r.state = 'celebrate'; r.play('celebrate'); r.order = null; say(r, `Done: ${lower(r.task)}.`); } } }
+    if (r.mode === 'desk') { const c = r.chair, rest = 0; r.spinV += ((rest - r.spin) * 26 - r.spinV * 5) * dt; r.pos.set(r.desk.x + r.roll.x, 0, r.desk.z + r.roll.z); r.yaw = r.desk.yaw + r.spin; if (r.clip === 'dazed' && r.t > 2.2) r.play(r.state); if (r.clip === 'celebrate' && r.t > 4.6) { r.state = 'sit'; r.play('sit'); } if (r.due > 0 && r.state === 'work') { r.due -= dt; if (r.due <= 0) { r.state = 'celebrate'; r.play('celebrate'); r.order = null; note(r, `finished ${lower(r.task)}`); say(r, `Done: ${lower(r.task)}.`); } } }
     const old = r.t; r.scripted(dt); if (r.mode === 'sitting') r.root.position.y += Math.sin(Math.min(1, r.hop.t) * Math.PI) * .32;
     if (r.mode === 'desk') { const at = r.root.position; if (r === typist && r.clip === 'work' && r.t % 2 < 1.6 && Math.floor(r.t * 5) !== Math.floor(old * 5)) sfx.key(at); if (r === typist && r.clip === 'stuck') { const u = r.t % STUCK_LOOP, w = old % STUCK_LOOP; if (u < .96 && Math.floor(u / .32) !== Math.floor(w / .32)) sfx.key(at); if (u > .98 && w <= .98) sfx.error(at); } if (r.clip === 'celebrate' && r.t % 4.8 > .62 && old % 4.8 <= .62) sfx.cheer(at); }
   }
