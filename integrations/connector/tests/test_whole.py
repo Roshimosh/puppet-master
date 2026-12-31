@@ -6,11 +6,14 @@ import secrets
 import socket
 import threading
 import time
+import uuid
+from contextlib import contextmanager
 from types import SimpleNamespace
 
 import psycopg
 import pytest
 from conftest import KEY, ROOT, hook, use
+from helpers import held
 from httpx2 import Client
 from psycopg_pool import ConnectionPool
 from test_hooks import post, settle
@@ -63,13 +66,34 @@ def backend(database):
                 s.should_exit = True
                 t.join()
 
-            def agents():
-                with Client(base_url=f"http://127.0.0.1:{port}") as c:
+            @contextmanager
+            def browser():
+                with Client(base_url=f"http://127.0.0.1:{port}", headers={"origin": f"http://127.0.0.1:{port}"}) as c:
                     c.get("/signin", params={"code": signin.new_code(*who)})
+                    yield c
+
+            def agents():
+                with browser() as c:
                     return c.get("/api/v1/agents").json()["agents"]
 
+            def request(kind, **payload):
+                with browser() as c:
+                    r = c.post("/api/v1/commands", json={"schema_version": "1.0", "type": kind, "payload": payload})
+                    assert r.status_code == 200, r.text
+                    return r.json()["payload"]
+
+            def ask(kind, payload=None, session="s1"):
+                """Sends a command and returns its identifier."""
+                return request("command.send", command_id=str(uuid.uuid4()), type=kind, agent_id=agents()[0]["agent_id"], session_id=session,
+                               payload=payload or {})["command_id"]
+
+            def result(command_id):
+                with browser() as c:
+                    found = c.get(f"/api/v1/agents/{agents()[0]['agent_id']}/commands").json()["commands"]
+                return next((v["command"]["status"], v["command"]["reason"]) for v in found if v["command"]["command_id"] == command_id)
+
             start()
-            yield SimpleNamespace(start=start, stop=stop, agents=agents, admin=admin, token=token, url=f"ws://127.0.0.1:{port}")
+            yield SimpleNamespace(start=start, stop=stop, agents=agents, request=request, ask=ask, result=result, admin=admin, token=token, url=f"ws://127.0.0.1:{port}")
             if running:
                 stop()
 
@@ -161,6 +185,58 @@ def test_a_backend_that_forgot_us_learns_the_agents_again(backend, connector):
     backend.admin.execute("truncate streams, agents cascade")
     backend.start()
     until(lambda: [a[0] for a in state(backend)] == ["Shop"])
+
+
+def test_every_command_that_is_offered_really_works(backend, connector):
+    DONE, tried = ("succeeded", None), set()
+
+    def ask(kind, payload=None, session="s1", acknowledged=True):
+        tried.add(kind)
+        command_id = backend.ask(kind, payload, session)
+        if acknowledged:
+            until(lambda: backend.result(command_id)[0] != "pending")
+        return command_id
+
+    def answer(h):
+        return held(connector, h).result()
+
+    send(connector, hook("SessionStart", source="startup"), hook("UserPromptSubmit"))
+    until(lambda: state(backend) == [("Shop", "working", "turn_running")])
+
+    pause = ask("pause")
+    call = held(connector, use("PreToolUse"))
+    until(lambda: backend.agents()[0]["pause"] == "holding" and state(backend) == [("Shop", "held", "hold")])
+    resume = ask("resume")
+    assert call.result() == {}
+    until(lambda: (backend.result(pause), backend.result(resume)) == (DONE, DONE))
+
+    message = ask("message.send", {"text": "The database is back.", "remember": False})
+    [event] = backend.admin.execute("select event_id::text from events where type = 'tool.requested'").fetchone()
+    correction = ask("feedback.corrective", {"gesture": "bat", "text": None, "about": {"event_id": event}, "remember": False})
+    praise = ask("feedback.positive", {"gesture": "gold_star", "text": "Good.", "about": None, "remember": False})
+    text = answer(use("PostToolUse", tool_response={}))["hookSpecificOutput"]["additionalContext"]
+    assert "The database is back." in text and "marks this step as wrong: git push" in text and "Good." not in text
+    answer(hook("PostToolBatch"))
+    until(lambda: [backend.result(c) for c in (message, correction, praise)] == [DONE] * 3)
+
+    first = ask("task.assign", {"title": "First", "text": "", "check_kind": None, "depends_on": []}, None)
+    second = ask("task.assign", {"title": "Second", "text": "", "check_kind": None, "depends_on": [first]}, None, acknowledged=False)
+    assert "First" in str(answer(hook("Stop", background_tasks=[])))
+    answer(hook("Stop", background_tasks=[]))
+    until(lambda: backend.result(first) == DONE and state(backend) == [("Shop", "idle", "waiting_dependency")])
+    until(lambda: backend.request("task.accept", task_id=first)["task"]["title"] == "Second")
+    until(lambda: backend.result(second) == ("acknowledged", "waiting_for_agent"))
+
+    answer(hook("UserPromptSubmit", prompt_id="p2"))
+    until(lambda: state(backend) == [("Shop", "working", "turn_running")])
+    cancel = ask("cancel", {"confirmed": True})
+    assert answer(use("PreToolUse", "c2", prompt_id="p2"))["continue"] is False
+    until(lambda: backend.result(cancel) == DONE and state(backend) == [("Shop", "idle", "cancelled")])
+
+    disconnect = ask("disconnect", session=None)
+    until(lambda: backend.result(disconnect) == DONE and state(backend) == [("Shop", "unknown", "disconnected")])
+    offered = backend.agents()[0]["capabilities"]
+    assert tried == {c for c, v in offered.items() if v["level"] != "unsupported"} == set(offered)
 
 
 @pytest.mark.parametrize("url,fine", [("ws://127.0.0.1:8765", True), ("wss://example.com", True), ("ws://example.com", False), ("ws://localhost.example.com", False),
