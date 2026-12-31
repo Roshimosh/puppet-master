@@ -4,20 +4,21 @@ Kept by the backend git manager. It records pushes, merges and merge conflicts. 
 
 ## Now
 
-Last checked 2027-01-01 03:58. The git manager is Miles; names are in agents.json.
+Last checked 2027-01-01 04:05. The git manager is Miles; names are in agents.json.
 
 | Branch | Commit | Merges with main |
 |---|---|---|
-| main | 73d53aa | (current) |
-| backend | ff60bf6 | Clean |
+| main | a467dd5 | (current) |
+| backend | d07e8b6 | Clean |
 | backend-b1-foundation | b0ed038 | Clean |
 | backend-b1-intake | 23412c5 | Clean |
+| backend-b2-commands | 033c9fe | Clean |
 | backend-phase-zero | 1374d49 | Clean |
-| game/phase-zero-setup | 11877e2 | Clean |
+| game/phase-zero-setup | 857e6cd | Clean |
 | simulator/s0-planning | b87da15 | Clean |
 | talk | f91d805 | Unrelated history, left alone |
 
-- Last test: on 31198c8, 121 backend and 102 connector tests passed (Windows); main matches it in services, integrations and contracts, apart from an earlier change to ship.sh.
+- Last test: 121 backend passed on 033c9fe. One run before that failed tests/test_agents.py::test_a_working_agent (intermittent, reported to Vera).
 - Waiting for a person: Developer 1 to confirm the hold timeout rule (D-B18).
 - Waiting for the backend building session: the game note 20270101-questions-answered asks that document 05 or 09 keep a recent event history for each agent, with plain descriptions the client can read, including events the user caused such as feedback or a pause.
 - Note: ship.sh writes a fixed co-author line naming another model; Miles corrects it when running the script.
@@ -28,6 +29,7 @@ Newest first.
 
 | Time | What was merged or found | Tests | Conflicts |
 |---|---|---|---|
+| 2027-01-01 04:05 | Shipped backend-b2-commands at 033c9fe (documents only, free for friends): backend ff60bf6 to d07e8b6, main to a467dd5. | First run 120 passed, 1 failed (test_a_working_agent); it passed 3 of 3 alone and the second full run passed 121 | None; game and simulator clean |
 | 2027-01-01 03:58 | Shipped backend-b1-intake at 23412c5 (killed-session note, documents only): backend 52c03e8 to ff60bf6, main to 73d53aa. | 121 backend passed; connector not rerun, code unchanged | None; game and simulator clean |
 | 2027-01-01 03:57 | Shipped backend-b1-intake at 31198c8 (event intake, state rules, connector; migration 0002): backend a37d007 to 119667e, main d4d582c to 7bc319c. | 121 backend and 102 connector passed | None; game and simulator clean |
 | 2027-01-01 03:28 | Shipped backend-b1-foundation at 5292cd7 (contract 1.0, contracts/ added): backend cdb261b to 226377b, main to a617fb8. Ada had shipped up to 3203da6 at 03:16. Developer 2 allowed work past 70 percent until the 04:00 reset. | 57 passed on 5292cd7 | None; game and simulator clean |
