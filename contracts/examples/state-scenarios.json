@@ -1,0 +1,971 @@
+[
+  {
+    "name": "ordinary turn, with one failed tool",
+    "checks": true,
+    "steps": [
+      {
+        "at": 0,
+        "type": "session.started",
+        "payload": {
+          "start_kind": "new"
+        },
+        "expect": [
+          "idle",
+          "session_open"
+        ]
+      },
+      {
+        "at": 5,
+        "type": "turn.started",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 6,
+        "type": "tool.requested",
+        "tool_call_id": "c1",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 8,
+        "type": "tool.failed",
+        "tool_call_id": "c1",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 9,
+        "type": "turn.ended",
+        "payload": {
+          "outcome": "completed",
+          "background": {
+            "subagents": 0
+          }
+        },
+        "expect": [
+          "idle",
+          "turn_finished"
+        ]
+      },
+      {
+        "at": 10,
+        "type": "session.ended",
+        "payload": {
+          "reason": "user_exit"
+        },
+        "expect": [
+          "ended",
+          "closed"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "approval while a parallel call finishes",
+    "checks": true,
+    "steps": [
+      {
+        "at": 0,
+        "type": "turn.started",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 1,
+        "type": "tool.requested",
+        "tool_call_id": "c1",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 1,
+        "type": "tool.requested",
+        "tool_call_id": "c2",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 2,
+        "type": "approval.requested",
+        "tool_call_id": "c1",
+        "payload": {
+          "request_id": "q1",
+          "kind": "permission"
+        },
+        "expect": [
+          "waiting",
+          "permission"
+        ],
+        "also": [
+          "working"
+        ]
+      },
+      {
+        "at": 3,
+        "type": "tool.succeeded",
+        "tool_call_id": "c2",
+        "payload": {},
+        "expect": [
+          "waiting",
+          "permission"
+        ],
+        "also": [
+          "working"
+        ]
+      },
+      {
+        "at": 9,
+        "type": "approval.resolved",
+        "payload": {
+          "request_id": "q1",
+          "resolution": "approved"
+        },
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "refused permission is closed by inference",
+    "checks": true,
+    "steps": [
+      {
+        "at": 0,
+        "type": "turn.started",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 1,
+        "type": "tool.requested",
+        "tool_call_id": "c1",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 1,
+        "type": "approval.requested",
+        "tool_call_id": "c1",
+        "payload": {
+          "request_id": "q1",
+          "kind": "permission"
+        },
+        "expect": [
+          "waiting",
+          "permission"
+        ],
+        "also": [
+          "working"
+        ]
+      },
+      {
+        "at": 4,
+        "type": "tool.refused",
+        "tool_call_id": "c1",
+        "payload": {
+          "refused_by": "unknown"
+        },
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "helper outlives the turn, so stop comes twice",
+    "checks": true,
+    "steps": [
+      {
+        "at": 0,
+        "type": "turn.started",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 1,
+        "type": "subagent.started",
+        "subagent_id": "h1",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 3,
+        "type": "turn.ended",
+        "payload": {
+          "outcome": "completed",
+          "background": {
+            "subagents": 1
+          }
+        },
+        "expect": [
+          "working",
+          "helpers_running"
+        ]
+      },
+      {
+        "at": 20,
+        "type": "subagent.ended",
+        "subagent_id": "h1",
+        "payload": {},
+        "expect": [
+          "idle",
+          "turn_finished"
+        ]
+      },
+      {
+        "at": 21,
+        "type": "turn.started",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 25,
+        "type": "turn.ended",
+        "payload": {
+          "outcome": "completed",
+          "background": {
+            "subagents": 0
+          }
+        },
+        "expect": [
+          "idle",
+          "turn_finished"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "killed in the middle of work",
+    "checks": true,
+    "steps": [
+      {
+        "at": 0,
+        "type": "turn.started",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 1,
+        "type": "tool.requested",
+        "tool_call_id": "c1",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 62,
+        "type": "agent.checked",
+        "payload": {
+          "process": "gone",
+          "activity": "unknown"
+        },
+        "expect": [
+          "crashed",
+          "process_gone"
+        ]
+      },
+      {
+        "at": 90,
+        "type": "session.started",
+        "payload": {
+          "start_kind": "resumed"
+        },
+        "expect": [
+          "idle",
+          "session_open"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "terminal closed while idle, goodbye lost",
+    "checks": true,
+    "steps": [
+      {
+        "at": 0,
+        "type": "session.started",
+        "payload": {
+          "start_kind": "new"
+        },
+        "expect": [
+          "idle",
+          "session_open"
+        ]
+      },
+      {
+        "at": 61,
+        "type": "agent.checked",
+        "payload": {
+          "process": "gone",
+          "activity": "unknown"
+        },
+        "expect": [
+          "ended",
+          "process_closed"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "long quiet command, confirmed by a check, then checks stop answering",
+    "checks": true,
+    "steps": [
+      {
+        "at": 0,
+        "type": "turn.started",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 60,
+        "type": "agent.checked",
+        "payload": {
+          "process": "alive",
+          "activity": "busy"
+        },
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 170,
+        "clock": true,
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 181,
+        "clock": true,
+        "expect": [
+          "unknown",
+          "agent_silent"
+        ],
+        "last_known": "working"
+      },
+      {
+        "at": 200,
+        "type": "tool.requested",
+        "tool_call_id": "c1",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "platform without checks goes quiet",
+    "checks": false,
+    "steps": [
+      {
+        "at": 0,
+        "type": "turn.started",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 1,
+        "type": "tool.requested",
+        "tool_call_id": "c1",
+        "payload": {
+          "time_limit_ms": 300000
+        },
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 200,
+        "clock": true,
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 362,
+        "clock": true,
+        "expect": [
+          "unknown",
+          "agent_silent"
+        ],
+        "last_known": "working"
+      }
+    ]
+  },
+  {
+    "name": "missed end of turn",
+    "checks": true,
+    "steps": [
+      {
+        "at": 0,
+        "type": "turn.started",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 60,
+        "type": "agent.checked",
+        "payload": {
+          "process": "alive",
+          "activity": "idle"
+        },
+        "expect": [
+          "idle",
+          "missed_end"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "connector lost and back",
+    "checks": true,
+    "steps": [
+      {
+        "at": 0,
+        "type": "turn.started",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 20,
+        "link": "connector_silent",
+        "expect": [
+          "unknown",
+          "connector_silent"
+        ],
+        "last_known": "working"
+      },
+      {
+        "at": 50,
+        "link": "catching_up",
+        "expect": [
+          "unknown",
+          "catching_up"
+        ],
+        "last_known": "working"
+      },
+      {
+        "at": 50,
+        "type": "turn.ended",
+        "payload": {
+          "outcome": "completed",
+          "background": {
+            "subagents": 0
+          }
+        },
+        "expect": [
+          "unknown",
+          "catching_up"
+        ],
+        "last_known": "working"
+      },
+      {
+        "at": 51,
+        "link": "live",
+        "expect": [
+          "idle",
+          "turn_finished"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "events lost while work was open",
+    "checks": true,
+    "steps": [
+      {
+        "at": 0,
+        "type": "turn.started",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 5,
+        "type": "events.lost",
+        "payload": {
+          "reason": "buffer_full",
+          "first_lost_sequence": 2,
+          "lost_count": 12
+        },
+        "expect": [
+          "working",
+          "turn_running"
+        ],
+        "possibly_incomplete": true
+      },
+      {
+        "at": 6,
+        "type": "tool.succeeded",
+        "tool_call_id": "c0",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ],
+        "possibly_incomplete": true
+      },
+      {
+        "at": 7,
+        "type": "agent.checked",
+        "payload": {
+          "process": "alive",
+          "activity": "idle"
+        },
+        "expect": [
+          "idle",
+          "missed_end"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "hold catches a call while another waits for approval",
+    "checks": true,
+    "steps": [
+      {
+        "at": 0,
+        "type": "turn.started",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 1,
+        "type": "tool.requested",
+        "tool_call_id": "c1",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 2,
+        "type": "approval.requested",
+        "tool_call_id": "c1",
+        "payload": {
+          "request_id": "q1",
+          "kind": "permission"
+        },
+        "expect": [
+          "waiting",
+          "permission"
+        ],
+        "also": [
+          "working"
+        ]
+      },
+      {
+        "at": 3,
+        "type": "hold.engaged",
+        "tool_call_id": "c2",
+        "payload": {},
+        "expect": [
+          "held",
+          "hold"
+        ],
+        "also": [
+          "waiting",
+          "working"
+        ]
+      },
+      {
+        "at": 400,
+        "clock": true,
+        "expect": [
+          "held",
+          "hold"
+        ],
+        "also": [
+          "waiting",
+          "working"
+        ]
+      },
+      {
+        "at": 401,
+        "type": "approval.resolved",
+        "payload": {
+          "request_id": "q1",
+          "resolution": "denied"
+        },
+        "expect": [
+          "held",
+          "hold"
+        ],
+        "also": [
+          "working"
+        ]
+      },
+      {
+        "at": 402,
+        "type": "hold.ended",
+        "payload": {
+          "reason": "resumed"
+        },
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "a check during a hold proves only that the process is alive",
+    "checks": true,
+    "steps": [
+      {
+        "at": 0,
+        "type": "turn.started",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 1,
+        "type": "hold.engaged",
+        "tool_call_id": "c1",
+        "payload": {},
+        "expect": [
+          "held",
+          "hold"
+        ],
+        "also": [
+          "working"
+        ]
+      },
+      {
+        "at": 61,
+        "type": "agent.checked",
+        "payload": {
+          "process": "alive",
+          "activity": "busy"
+        },
+        "expect": [
+          "held",
+          "hold"
+        ],
+        "also": [
+          "working"
+        ]
+      },
+      {
+        "at": 62,
+        "type": "agent.checked",
+        "payload": {
+          "process": "gone",
+          "activity": "unknown"
+        },
+        "expect": [
+          "crashed",
+          "process_gone"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "hold lapses, so only the waiting call is refused",
+    "checks": true,
+    "steps": [
+      {
+        "at": 0,
+        "type": "turn.started",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 1,
+        "type": "tool.requested",
+        "tool_call_id": "c1",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 1,
+        "type": "hold.engaged",
+        "tool_call_id": "c1",
+        "payload": {},
+        "expect": [
+          "held",
+          "hold"
+        ],
+        "also": [
+          "working"
+        ]
+      },
+      {
+        "at": 541,
+        "type": "hold.ended",
+        "payload": {
+          "reason": "lapsed"
+        },
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 541,
+        "type": "tool.refused",
+        "tool_call_id": "c1",
+        "payload": {
+          "refused_by": "puppet_master"
+        },
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 543,
+        "type": "tool.requested",
+        "tool_call_id": "c2",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 560,
+        "type": "turn.ended",
+        "payload": {
+          "outcome": "completed",
+          "background": {
+            "subagents": 0
+          }
+        },
+        "expect": [
+          "idle",
+          "turn_finished"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "cancelled from the classroom",
+    "checks": true,
+    "steps": [
+      {
+        "at": 0,
+        "type": "turn.started",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 4,
+        "type": "turn.ended",
+        "payload": {
+          "outcome": "cancelled",
+          "background": {
+            "subagents": 0
+          }
+        },
+        "expect": [
+          "idle",
+          "cancelled"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "usage limit, then work continues and the session closes",
+    "checks": true,
+    "steps": [
+      {
+        "at": 0,
+        "type": "turn.started",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 4,
+        "type": "turn.ended",
+        "payload": {
+          "outcome": "failed",
+          "error_kind": "rate_limit",
+          "background": {
+            "subagents": 0
+          }
+        },
+        "expect": [
+          "failed",
+          "rate_limit"
+        ]
+      },
+      {
+        "at": 30,
+        "type": "turn.started",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 33,
+        "type": "session.ended",
+        "payload": {
+          "reason": "other"
+        },
+        "expect": [
+          "ended",
+          "closed_mid_work"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "compaction is not a new session, and a late tool result changes nothing",
+    "checks": true,
+    "steps": [
+      {
+        "at": 0,
+        "type": "turn.started",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 3,
+        "type": "context.compacted",
+        "payload": {
+          "trigger": "automatic"
+        },
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 5,
+        "type": "turn.ended",
+        "payload": {
+          "outcome": "interrupted",
+          "interrupted_by": "user",
+          "background": {
+            "subagents": 0
+          }
+        },
+        "expect": [
+          "idle",
+          "interrupted"
+        ]
+      },
+      {
+        "at": 6,
+        "type": "tool.succeeded",
+        "tool_call_id": "c1",
+        "payload": {},
+        "expect": [
+          "idle",
+          "interrupted"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "disconnected on purpose",
+    "checks": true,
+    "steps": [
+      {
+        "at": 0,
+        "type": "turn.started",
+        "payload": {},
+        "expect": [
+          "working",
+          "turn_running"
+        ]
+      },
+      {
+        "at": 3,
+        "link": "disconnected",
+        "expect": [
+          "unknown",
+          "disconnected"
+        ],
+        "last_known": "working"
+      }
+    ]
+  }
+]

@@ -1,6 +1,6 @@
 # 07 Behavioural intelligence
 
-Version 0.3-draft, 2027-01-01. Lead: Developer 2.
+Version 1.0, 2027-01-01. Lead: Developer 2.
 
 ## The answer in short
 
@@ -200,7 +200,7 @@ This is synthetic.
 
 ```json
 {
-  "schema_version": "0.3-draft", "type": "signal.raised", "rev": 58, "sent_at": "2027-01-05T09:09:30.100Z", "synthetic": true,
+  "schema_version": "1.0", "type": "signal.raised", "rev": 58, "sent_at": "2027-01-05T09:09:30.100Z", "synthetic": true,
   "payload": {
     "signal_id": "51900000-0000-4000-8000-000000000001", "kind": "repetitive_tool_use", "status": "open",
     "agent_id": "a9e10000-0000-4000-8000-000000000001", "other_agent_id": null, "session_id": "s-1", "task_id": null,

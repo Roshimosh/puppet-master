@@ -1,0 +1,272 @@
+[
+  {
+    "schema_version": "1.0",
+    "event_id": "0b6f0a51-0000-4000-8000-000000000000",
+    "type": "connector.connected",
+    "stream_id": "5c1d7e90-0000-4000-8000-00000000000a",
+    "occurred_at": "2027-01-05T09:00:00.000Z",
+    "time_source": "connector",
+    "evidence": "observed",
+    "source": {
+      "mechanism": "connector",
+      "name": "connected"
+    },
+    "synthetic": true,
+    "synthetic_run_id": "r-01",
+    "payload": {
+      "connector_version": "0.1.0",
+      "first_sequence": 1,
+      "last_sequence": 0
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "event_id": "0b6f0a51-0000-4000-8000-000000000001",
+    "type": "agent.registered",
+    "stream_id": "5c1d7e90-0000-4000-8000-00000000000a",
+    "sequence": 1,
+    "occurred_at": "2027-01-05T09:00:02.000Z",
+    "time_source": "connector",
+    "evidence": "observed",
+    "source": {
+      "mechanism": "connector",
+      "name": "register"
+    },
+    "synthetic": true,
+    "synthetic_run_id": "r-01",
+    "agent_id": "a9e10000-0000-4000-8000-000000000001",
+    "platform": "claude_code",
+    "payload": {
+      "name": "SIM sample-shop",
+      "project_ref": "k1:77ab",
+      "reports": {
+        "approvals": true,
+        "usage": true,
+        "helpers": true,
+        "checks": true,
+        "steps": false,
+        "wake": false
+      }
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "event_id": "0b6f0a51-0000-4000-8000-000000000002",
+    "type": "session.started",
+    "stream_id": "5c1d7e90-0000-4000-8000-00000000000a",
+    "sequence": 2,
+    "occurred_at": "2027-01-05T09:00:02.100Z",
+    "time_source": "connector",
+    "evidence": "observed",
+    "source": {
+      "mechanism": "hook",
+      "name": "SessionStart"
+    },
+    "synthetic": true,
+    "synthetic_run_id": "r-01",
+    "agent_id": "a9e10000-0000-4000-8000-000000000001",
+    "session_id": "s-1",
+    "platform": "claude_code",
+    "payload": {
+      "start_kind": "new",
+      "title": null,
+      "model": null,
+      "previous_session_id": null
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "event_id": "0b6f0a51-0000-4000-8000-000000000003",
+    "type": "turn.started",
+    "stream_id": "5c1d7e90-0000-4000-8000-00000000000a",
+    "sequence": 3,
+    "occurred_at": "2027-01-05T09:00:10.000Z",
+    "time_source": "connector",
+    "evidence": "observed",
+    "source": {
+      "mechanism": "hook",
+      "name": "UserPromptSubmit"
+    },
+    "synthetic": true,
+    "synthetic_run_id": "r-01",
+    "agent_id": "a9e10000-0000-4000-8000-000000000001",
+    "session_id": "s-1",
+    "turn_id": "t-1",
+    "platform": "claude_code",
+    "payload": {
+      "trigger": "prompt"
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "event_id": "0b6f0a51-0000-4000-8000-000000000004",
+    "type": "tool.requested",
+    "stream_id": "5c1d7e90-0000-4000-8000-00000000000a",
+    "sequence": 4,
+    "occurred_at": "2027-01-05T09:00:14.300Z",
+    "time_source": "connector",
+    "evidence": "observed",
+    "source": {
+      "mechanism": "hook",
+      "name": "PreToolUse"
+    },
+    "synthetic": true,
+    "synthetic_run_id": "r-01",
+    "agent_id": "a9e10000-0000-4000-8000-000000000001",
+    "session_id": "s-1",
+    "turn_id": "t-1",
+    "tool_call_id": "c-1",
+    "platform": "claude_code",
+    "payload": {
+      "tool_name": "Bash",
+      "tool_kind": "execute",
+      "targets": [],
+      "input_digest": "k1:91fe",
+      "summary": "git push",
+      "effects": [
+        "publishes"
+      ],
+      "check_kind": null,
+      "rule_hits": [],
+      "message_to_agent_id": null,
+      "time_limit_ms": 120000
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "event_id": "0b6f0a51-0000-4000-8000-000000000005",
+    "type": "approval.requested",
+    "stream_id": "5c1d7e90-0000-4000-8000-00000000000a",
+    "sequence": 5,
+    "occurred_at": "2027-01-05T09:00:14.400Z",
+    "time_source": "connector",
+    "evidence": "observed",
+    "source": {
+      "mechanism": "hook",
+      "name": "PermissionRequest"
+    },
+    "synthetic": true,
+    "synthetic_run_id": "r-01",
+    "agent_id": "a9e10000-0000-4000-8000-000000000001",
+    "session_id": "s-1",
+    "turn_id": "t-1",
+    "tool_call_id": "c-1",
+    "platform": "claude_code",
+    "caused_by": "0b6f0a51-0000-4000-8000-000000000004",
+    "payload": {
+      "request_id": "q-1",
+      "kind": "permission",
+      "summary": "git push"
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "event_id": "0b6f0a51-0000-4000-8000-000000000006",
+    "type": "approval.resolved",
+    "stream_id": "5c1d7e90-0000-4000-8000-00000000000a",
+    "sequence": 6,
+    "occurred_at": "2027-01-05T09:00:31.000Z",
+    "time_source": "platform",
+    "evidence": "observed",
+    "source": {
+      "mechanism": "telemetry",
+      "name": "tool_decision"
+    },
+    "synthetic": true,
+    "synthetic_run_id": "r-01",
+    "agent_id": "a9e10000-0000-4000-8000-000000000001",
+    "session_id": "s-1",
+    "turn_id": "t-1",
+    "tool_call_id": "c-1",
+    "platform": "claude_code",
+    "payload": {
+      "request_id": "q-1",
+      "resolution": "approved"
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "event_id": "0b6f0a51-0000-4000-8000-000000000007",
+    "type": "tool.succeeded",
+    "stream_id": "5c1d7e90-0000-4000-8000-00000000000a",
+    "sequence": 7,
+    "occurred_at": "2027-01-05T09:00:31.900Z",
+    "time_source": "connector",
+    "evidence": "observed",
+    "source": {
+      "mechanism": "hook",
+      "name": "PostToolUse"
+    },
+    "synthetic": true,
+    "synthetic_run_id": "r-01",
+    "agent_id": "a9e10000-0000-4000-8000-000000000001",
+    "session_id": "s-1",
+    "turn_id": "t-1",
+    "tool_call_id": "c-1",
+    "platform": "claude_code",
+    "payload": {
+      "exit_code": 0,
+      "result_digest": "k1:e3b0",
+      "changed_files": [],
+      "duration_ms": 610
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "event_id": "0b6f0a51-0000-4000-8000-000000000008",
+    "type": "usage.reported",
+    "stream_id": "5c1d7e90-0000-4000-8000-00000000000a",
+    "sequence": 8,
+    "occurred_at": "2027-01-05T09:00:33.000Z",
+    "time_source": "platform",
+    "evidence": "observed",
+    "source": {
+      "mechanism": "telemetry",
+      "name": "api_request"
+    },
+    "synthetic": true,
+    "synthetic_run_id": "r-01",
+    "agent_id": "a9e10000-0000-4000-8000-000000000001",
+    "session_id": "s-1",
+    "turn_id": "t-1",
+    "platform": "claude_code",
+    "payload": {
+      "input_tokens": 1200,
+      "output_tokens": 180,
+      "cache_read_tokens": 9000,
+      "cache_write_tokens": null,
+      "cost_usd": 0.01,
+      "model": null
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "event_id": "0b6f0a51-0000-4000-8000-000000000009",
+    "type": "turn.ended",
+    "stream_id": "5c1d7e90-0000-4000-8000-00000000000a",
+    "sequence": 9,
+    "occurred_at": "2027-01-05T09:00:36.000Z",
+    "time_source": "connector",
+    "evidence": "observed",
+    "source": {
+      "mechanism": "hook",
+      "name": "Stop"
+    },
+    "synthetic": true,
+    "synthetic_run_id": "r-01",
+    "agent_id": "a9e10000-0000-4000-8000-000000000001",
+    "session_id": "s-1",
+    "turn_id": "t-1",
+    "platform": "claude_code",
+    "payload": {
+      "outcome": "completed",
+      "error_kind": null,
+      "interrupted_by": null,
+      "background": {
+        "subagents": 0,
+        "commands": 0,
+        "other": 0
+      }
+    }
+  }
+]

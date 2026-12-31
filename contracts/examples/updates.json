@@ -1,0 +1,82 @@
+[
+  {
+    "schema_version": "1.0",
+    "type": "agent.state_changed",
+    "rev": 42,
+    "sent_at": "2027-01-05T09:00:14.450Z",
+    "synthetic": true,
+    "payload": {
+      "agent_id": "a9e10000-0000-4000-8000-000000000001",
+      "session_id": "s-1",
+      "name": "SIM sample-shop",
+      "platform": "claude_code",
+      "state": "waiting",
+      "previous_state": "working",
+      "reason": "permission",
+      "last_known_state": null,
+      "also": [
+        "working"
+      ],
+      "possibly_incomplete": false,
+      "since": "2027-01-05T09:00:14.400Z",
+      "last_evidence_at": "2027-01-05T09:00:14.400Z",
+      "evidence": "observed",
+      "caused_by": "0b6f0a51-0000-4000-8000-000000000005",
+      "pause": "none",
+      "hold_ends_at": null,
+      "helpers_running": 0,
+      "waiting_for": {
+        "kind": "permission",
+        "summary": "git push"
+      },
+      "task": null,
+      "capabilities": {
+        "feedback.corrective": {
+          "level": "supported",
+          "why": "Reaches the agent after its next tool call."
+        },
+        "feedback.positive": {
+          "level": "supported",
+          "why": "Saved to its record."
+        },
+        "task.assign": {
+          "level": "partial",
+          "why": "Starts when a turn ends. Waking an idle agent is switched off."
+        },
+        "message.send": {
+          "level": "partial",
+          "why": "Arrives after the next tool call. Waking an idle agent is switched off."
+        },
+        "pause": {
+          "level": "partial",
+          "why": "Holds the next tool call. It cannot stop a reply or a command that is already running."
+        },
+        "resume": {
+          "level": "supported",
+          "why": "Lets the held call run."
+        },
+        "disconnect": {
+          "level": "supported",
+          "why": "Stops sharing. The agent keeps running."
+        },
+        "cancel": {
+          "level": "partial",
+          "why": "Ends the turn at the next tool call. The session stays open."
+        }
+      }
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "type": "task.finished",
+    "rev": 57,
+    "sent_at": "2027-01-05T09:05:00.100Z",
+    "synthetic": true,
+    "payload": {
+      "task_id": "3d5a0000-0000-4000-8000-000000000001",
+      "agent_id": "a9e10000-0000-4000-8000-000000000001",
+      "basis": "check_passed",
+      "at": "2027-01-05T09:05:00.000Z"
+    }
+  }
+]

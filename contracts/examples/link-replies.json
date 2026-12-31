@@ -1,0 +1,35 @@
+[
+  {
+    "schema_version": "1.0",
+    "type": "connection.accepted",
+    "payload": {
+      "confirmed_sequence": 0,
+      "heartbeat_ms": 5000
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "type": "events.resend",
+    "payload": {
+      "from_sequence": 6,
+      "to_sequence": 7
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "type": "events.confirmed",
+    "payload": {
+      "sequence": 9
+    }
+  },
+  {
+    "schema_version": "1.0",
+    "type": "event.rejected",
+    "payload": {
+      "event_id": "0b6f0a51-0000-4000-8000-00000000000a",
+      "sequence": 10,
+      "code": "unknown_field",
+      "field": "payload.prompt"
+    }
+  }
+]
