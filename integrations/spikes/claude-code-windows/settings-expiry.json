@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "http", "if": "Bash(echo expire-default)", "url": "http://127.0.0.1:47831/hook", "timeout": 5, "headers": { "Authorization": "Bearer $PM_SPIKE_TOKEN" }, "allowedEnvVars": ["PM_SPIKE_TOKEN"] },
+          { "type": "http", "if": "Bash(echo expire-block)", "url": "http://127.0.0.1:47831/hook", "timeout": 5, "onFailure": "block", "headers": { "Authorization": "Bearer $PM_SPIKE_TOKEN" }, "allowedEnvVars": ["PM_SPIKE_TOKEN"] }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      { "hooks": [{ "type": "http", "url": "http://127.0.0.1:47831/hook", "timeout": 10, "headers": { "Authorization": "Bearer $PM_SPIKE_TOKEN" }, "allowedEnvVars": ["PM_SPIKE_TOKEN"] }] }
+    ]
+  }
+}
