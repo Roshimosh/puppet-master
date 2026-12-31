@@ -1,0 +1,31 @@
+# Backend journal
+
+The game side owns docs/PROJECT_JOURNAL.md, so the backend side keeps its own record here.
+
+## 2027-01-01: a brief that was not the brief
+
+The backend manager's instructions had a placeholder where the path to the brief should have been, and no brief was on Developer 2's computer. Developer 2 asked for a draft, and one was written, with its proposals marked.
+
+When Developer 2 named the GitHub repository, it turned out that Developer 1's side had already published the real brief, planning files, integration research, spikes and a competitors document. The backend draft was withdrawn and the real brief adopted unchanged. The two sides had also started from unrelated histories, so the backend work was moved onto the shared first commit before anything was pushed. The planning files with clashing names moved to docs/plan/backend/, as the game side had proposed.
+
+The workers were already writing from the withdrawn draft. They were told what had changed and pointed to the game side's evidence, so that the same tests are not run twice.
+
+## 2027-01-01: sessions that would not start
+
+Developer 2 asked for several sessions at once. The desktop app did not start them, because the repository had not been opened by the user, and the computer had about 0.2 GB of memory free. The manager first reported them as running without checking, and corrected that. The work now runs as background workers inside the manager's session.
+
+## 2027-01-01: the backend role and phase B0
+
+Developer 2 made this session the backend architect and engineer and set phases B0 to B6, starting with B0 only. B0 matches the backend half of phase zero, so the work already running was kept.
+
+The inspection found a third workstream, a simulator, which had published a provisional contract while the backend was writing its own. The worker on documents 05 and 06 was told to start from that contract and answer each part, so that only one results.
+
+Worker D's documents needed one correction round. The manager had doubted a quotation from Anthropic's usage policy because a search did not find it. The worker showed the exact sentence, and a second check confirmed it. The mistake was in the manager's search.
+
+The simulator then aligned its contract with seven state names it found in the backend's work brief. Those names came from the withdrawn draft and should have been removed when the real brief was adopted. They were withdrawn, and the simulator was told before anything was built on them. The lesson is to delete withdrawn text and not only add a warning above it.
+
+## 2027-01-01: architecture, data, security and cost accepted
+
+Worker C's four documents passed their checks. The manager confirmed the memory figures for Neo4j and Docker, the hook limits, the directory rules and the model prices at their sources, and recalculated the cost table.
+
+The most important result came from a small test. Patterns that search for secrets missed 2 of 20 made-up ones, so the design collects only a short list of fields and discards everything else, instead of relying on redaction.
