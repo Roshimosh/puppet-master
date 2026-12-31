@@ -31,6 +31,8 @@ Each phase starts only after Developer 2 approves it, and ends with a handoff no
 
 B4 does not depend on B3, so they can be exchanged if the web client needs more time.
 
+Puppet Master is free and meant for friends who work on the same projects (D-B22). The shared classroom therefore comes directly after B3, before B4. Its steps are written down when B3 is nearly finished.
+
 ## B1 in small steps
 
 Each step is a separate branch with its own tests, and can be shown on its own.
@@ -61,7 +63,8 @@ The order depends on what users ask for. Each technology returns when its condit
 
 1. Sessions that Puppet Master starts, which can be stopped at once.
 2. Codex, then Grok Build and custom agents, after a test of each.
-3. Hosting, accounts, teams and payments. This needs the work listed under "Before SaaS" in document 10.
+
+Payments, plans and customer accounts are dropped (D-B22).
 
 ## Largest risks to this plan
 

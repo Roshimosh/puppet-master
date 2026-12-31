@@ -215,7 +215,7 @@ The connector stays on the user's computer and the backend, web client and datab
 
 ### A classroom shared between computers
 
-Developer 1's owner wants one classroom to show the sessions of both developers. That is team collaboration (R-82), and it is not in the first release. It would need a backend that both computers can reach, an account for each person, membership of one classroom with rights for each member, and an agreement from each person that the others may see their activity. The connector would not change, because it already names its own computer and carries its own credential. The tables already separate tenants and allow several members. Until then, the names and roles of the other side's agents can be read from docs/plan/backend/agents.json, which does not show live activity.
+Developer 1's owner wants one classroom to show the sessions of both developers. Both developers have since agreed that this is the main use, and that it follows B3 (D-B22). It is requirement R-82. It would need a backend that both computers can reach, an account for each person, membership of one classroom with rights for each member, and an agreement from each person that the others may see their activity. The connector would not change, because it already names its own computer and carries its own credential. The tables already separate tenants and allow several members. Until then, the names and roles of the other side's agents can be read from docs/plan/backend/agents.json, which does not show live activity.
 
 ## Decisions for Developer 2
 
