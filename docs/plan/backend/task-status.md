@@ -42,3 +42,14 @@ Phase B1 is under way (D-B16). Steps 1 and 2 are built and tested. Step 3, the c
 ## Usage
 
 All sessions stop at 70 percent of whichever plan limit gets there first.
+
+## Where work stopped
+
+On 1 January 2027 at 03:08 IST the five-hour plan limit reached 70 percent, so every session was stopped. The limit resets at 04:00 IST.
+
+| Work | Where it stands | Next step |
+|---|---|---|
+| Approval | D-B16 rests on the word "approved". The rule asks for the exact phrase, and the game side has asked for it. | Developer 2 types the exact phrase. No more code is written before that. |
+| Contract | The game side agrees to 0.3-draft with five changes, in its note 20270101-contract-answer.md. It has not yet seen the change of 03:07 about holds that run out. | Answer the five changes, then write contracts/ as version 1.0 |
+| Code | Steps 1 and 2 of B1 are finished, with 37 tests passing. They are already in main. | Step 3 |
+| Restarted P0 sessions | Two of them committed small corrections on branches beginning claude/backend-p0-. Nobody has reviewed them. | Compare them with the present documents before taking anything |
