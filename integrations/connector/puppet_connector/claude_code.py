@@ -81,7 +81,8 @@ class ClaudeCode:
         for agent in self.store.agents():
             self.register(*agent, at)
 
-    def handle(self, hook, at: float) -> None:
+    def handle(self, hook, at: float, note: str | None = None) -> None:
+        """note says how the hook was answered, when that changes what it means: with goes_on, a Stop does not end the turn."""
         if not isinstance(hook, dict):
             return
         name, session_id = hook.get("hook_event_name"), identifier(hook.get("session_id"))
@@ -105,7 +106,8 @@ class ClaudeCode:
                                         turn_id=identifier(hook.get("prompt_id")), subagent_id=helper, tool_call_id=call)
 
         given = hook.get("tool_input") if isinstance(hook.get("tool_input"), dict) else {}
-        handler(self, s, hook, send, helper, identifier(hook.get("tool_use_id")), given, cwd or s.project.folder)
+        if note != "goes_on":
+            handler(self, s, hook, send, helper, identifier(hook.get("tool_use_id")), given, cwd or s.project.folder)
         s.started = source
         if name == "SessionEnd":
             self.open.pop(session_id, None)

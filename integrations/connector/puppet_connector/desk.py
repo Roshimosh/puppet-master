@@ -17,6 +17,10 @@ from .hooks import HOOK_LIMIT
 from .store import Store, time_text
 
 HOLD_SECONDS = HOOK_LIMIT - 60  # after its limit Claude Code would let the call run
+MAX_TEXT = 9_500  # Claude Code hides whatever is above 10,000 characters
+SAYS = {"message.send": "Message from the user, sent through Puppet Master: ", "feedback.corrective": "Correction from the user, sent through Puppet Master: "}
+ROUTES = {"PostToolUse": "after_tool", "PostToolUseFailure": "after_tool", "UserPromptSubmit": "next_prompt", "Stop": "turn_end"}
+TURN_ENDS = ("Stop", "StopFailure", "Interrupt", "SessionEnd")
 LAPSED = ("The user paused this session through Puppet Master, and the pause reached its time limit. This action was refused and did not run."
           " Do not retry it. You can carry on with other work.")
 
@@ -33,6 +37,7 @@ class Item:
     payload: dict
     expires: float
     stage: str = "waiting"  # then handed. A pause is over once it holds.
+    answered: float | None = None  # when the answer that carries it was sent. None while that is not certain.
 
 
 @dataclass
@@ -146,7 +151,10 @@ class Desk:
             return "not_held"
         self._finish(item, "succeeded", None, now)
 
-    _acts = {"pause": _pause, "resume": _resume}
+    def _keep(self, item: Item, now: float) -> None:
+        """It waits for a hook."""
+
+    _acts = {"pause": _pause, "resume": _resume, "message.send": _keep, "feedback.corrective": _keep}
 
     def tick(self, now: float) -> None:
         with self._lock:
@@ -167,7 +175,7 @@ class Desk:
         if name in ("UserPromptSubmit", "PreToolUse") and main:
             self._turns[session] = True
         if session is None or not (self._items or self._holds):
-            if name in ("Stop", "StopFailure", "Interrupt", "SessionEnd"):
+            if name in TURN_ENDS:
                 self._turns[session] = False
             forward()
             return {}
@@ -175,10 +183,14 @@ class Desk:
             forward()
             return {}
         try:
+            if main and name not in ("StopFailure", "Interrupt", "SessionEnd"):
+                self._confirm(session, at)
             if name == "PreToolUse":
                 return self._call(hook, session, at, can_hold, forward, gone)
+            if main and name in ROUTES and hook.get("is_interrupt") is not True and (given := self._texts(session, at)):
+                return self._hand(name, session, given, at, forward)
             forward()
-            if name in ("Stop", "StopFailure", "Interrupt", "SessionEnd"):
+            if name in TURN_ENDS:
                 self._turn_over(session, at)
             if name == "SessionEnd":
                 self._session_over(session, at)
@@ -216,6 +228,43 @@ class Desk:
             self._submit(lambda: self._claude.refused(session, call, now))
             return refusal(LAPSED)
         return {}
+
+    def _texts(self, session: str, at: float) -> list[Item]:
+        """What fits into one answer, the oldest first."""
+        given, room = [], MAX_TEXT
+        for item in self._waiting(session, *SAYS):
+            if not self._expired(item, at):
+                room -= len(SAYS[item.kind] + item.payload["text"]) + 2
+                if room < 0:
+                    break
+                given.append(item)
+        return given
+
+    def _hand(self, name: str, session: str, given: list[Item], at: float, forward) -> dict:
+        for item in given:
+            self._store.set_command(item.command_id, "handed")
+            item.stage = "handed"
+        forward(*(["goes_on"] if name == "Stop" else []))
+        for item in given:
+            self._say("command.handed_over", {"route": ROUTES[name]}, at, item, command_id=item.command_id)
+        return {"hookSpecificOutput": {"hookEventName": name, "additionalContext": "\n\n".join(SAYS[i.kind] + i.payload["text"] for i in given)}}
+
+    def written(self, hook: dict, since: float) -> None:
+        """The answer to this hook has been written completely. since is when that began."""
+        with self._lock:
+            for item in self._items.values():
+                if item.stage == "handed" and item.answered is None and item.session_id == hook.get("session_id"):
+                    item.answered = since
+            self._lock.notify_all()
+
+    def _confirm(self, session: str, at: float) -> None:
+        """Another hook after our complete answer shows that Claude Code carried on past it."""
+        handed = [i for i in self._items.values() if i.stage == "handed" and i.session_id == session]
+        if handed:  # the next hook can be faster than the thread that wrote the answer
+            self._lock.wait_for(lambda: all(i.answered for i in handed), 0.2)
+        for item in handed:
+            if item.answered and item.answered <= at and item.command_id in self._items:
+                self._finish(item, "succeeded", None, at)
 
     def _end_hold(self, session: str, reason: str, at: float) -> None:
         hold = self._holds.pop(session)

@@ -47,7 +47,8 @@ class Server:
     answer(hook, at, can_hold, forward, gone) decides what to say. Without it nothing is ever said.
     """
 
-    def __init__(self, port: int, token: str, handle: Callable[..., None], max_jobs: int = 1000, answer: Callable[..., dict] | None = None):
+    def __init__(self, port: int, token: str, handle: Callable[..., None], max_jobs: int = 1000, answer: Callable[..., dict] | None = None,
+                 written: Callable[[dict, float], None] = lambda hook, since: None):
         self.jobs: queue.Queue = queue.Queue(max_jobs)
         self.dropped = 0  # hooks that came faster than they could be handled
         self._handle = handle
@@ -83,7 +84,10 @@ class Server:
                     log.warning("A hook could not be handled: %s", type(e).__name__)
                     if hook is not None:
                         forward()
+                since = time.time()
                 self._answer(200, json.dumps(said).encode())
+                if said:
+                    written(hook, since)
 
             def _gone(self) -> bool:
                 """Whether Claude Code has stopped waiting for the answer."""

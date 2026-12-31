@@ -37,7 +37,8 @@ class Connector:
         self.store, self._list_sessions = store, list_sessions
         self.claude = ClaudeCode(store, key)
         self.claude.restarted(time.time())
-        self.server = Server(port, hook_token, self._hook, answer=lambda *hook: self.desk.answer(*hook))
+        self.server = Server(port, hook_token, self._hook, answer=lambda *hook: self.desk.answer(*hook),
+                             written=lambda *hook: self.desk.written(*hook))
         self.desk = Desk(store, self.claude, self.server.submit, hold_seconds)
         self.desk.restarted(time.time())
         self.claude.on_over = self.desk.checked
