@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Classroom preview</title>
+<title>Puppet Master</title>
 <link rel="icon" href="data:,">
 <style>
   :root { --bg:#1b2a33; --ink:#eef0ea; --soft:#b8c6c8; --mint:#8ce0bb; --gold:#d8a24a; --cream:#f4ecd8 }
@@ -21,20 +21,73 @@
   #panel { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); width:min(900px,calc(100% - 24px)); background:var(--bg); border-radius:8px; padding:12px; display:grid; gap:8px } #clips { display:grid; grid-template-columns:repeat(8,1fr); gap:6px } #clips button { padding:0 6px; line-height:1.15 } #row { display:flex; gap:6px; justify-content:space-between } #speeds { display:flex; gap:6px }
   body:not([data-mode=walk]) :is(#keys,#dot,#prompt), body:not([data-mode=list]) #panel, body:not([data-mode=intro]) #intro, body[data-mode=intro] :is(#note,#line) { display:none !important } body[data-mode=list] #line { bottom:auto; top:64px }
   #talk { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); width:min(640px,calc(100% - 32px)); background:var(--bg); border-radius:6px; padding:14px 16px; display:grid; gap:8px; z-index:2 } #talk label { color:var(--gold); font-size:14px } #talk div { display:flex; gap:8px } #talk input { flex:1; min-width:0; font:inherit; font-size:18px; color:var(--ink); background:#0f1a20; border:1px solid #3d5561; border-radius:6px; padding:0 12px; min-height:44px } #talk p { margin:0; font-size:13px; color:var(--soft) } #mic[aria-pressed=true] { background:#f08a70; color:#3a0f06 }
-  #i-notes-wrap { padding:12px 18px 16px } #i-notes-wrap h2 { font-size:14px; font-weight:600; color:var(--soft); margin:0 0 6px } #i-notes { margin:0; padding-left:20px; display:grid; gap:4px } #i-notes:empty::before { content:"Nothing yet. Press F near this robot to give it an instruction."; color:var(--soft); margin-left:-20px; font-size:14px } #i-notes small { color:var(--soft); margin-left:8px }
   body[data-talking] #prompt, body[data-talking] #line { display:none !important }
   @media (max-width:640px) { #intro { top:auto; width:100%; padding:24px 20px 28px } h1 { font-size:28px } #clips { grid-template-columns:repeat(2,1fr) } #row button { padding:0 11px } #i-main { grid-template-columns:1fr } }
-  @media (hover:none) { #enter, #to-walk, #intro .desktop { display:none } }
+  @media (hover:none) { #intro .desktop { display:none } }
+
+  #directory,#inspect,#bar,#prompt,#line,#talk { overflow-wrap:anywhere }
+  #directory,#inspect { z-index:4; max-height:92dvh; overflow:auto; box-shadow:0 0 0 100vmax #051019a6; border-top:3px solid var(--mint) }
+  #directory { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:var(--bg); padding:16px; width:min(650px,94%); border-radius:6px }
+  #people { display:grid; gap:6px; margin-top:12px }
+  #people button { text-align:left; padding:12px }
+  #directory header,footer,#bar div { display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:space-between }
+  #i-main > * { min-width:0 }
+  #activity:empty { display:none }
+  #i-screen { height:auto; align-self:center }
+  #tag { padding:10px 16px; font-weight:800; color:#132931 }
+  #i-state { background:none; color:var(--mint); font-size:21px }
+  #i-state[data-state=wait] { color:#ffc967 }
+  #i-title,#i-src { min-width:0 }
+  #i-src,small,#count { color:var(--soft); font-size:13px }
+  footer { padding:10px; font-size:14px }
+  #bar { position:fixed; width:min(800px,96%); bottom:12px; left:50%; transform:translateX(-50%); padding:10px; background:var(--bg); border-top:2px solid var(--mint); border-radius:5px; font-size:14px }
+  #bar div { margin-top:6px }
+  #bar button { padding:0 10px; flex:auto }
+  #bar:not([hidden]) ~ #line { bottom:var(--bar-clearance,150px) }
+  body:has(#bar:not([hidden])) #prompt, body:not([data-mode=walk]) #browse { display:none }
+  #browse { position:fixed; right:16px; top:216px }
+  #prompt { width:max-content; max-width:94% }
+  #line { max-height:44dvh; overflow:auto }
+  @media(max-width:700px) {
+    #keys { display:none }
+    #browse { top:10px }
+    #row { flex-wrap:wrap }
+    #i-side { padding-bottom:8px }
+    #i-side p { margin-top:4px }
+
+    footer button { padding:0 9px }
+    #line-text,#i-text { font-size:16px }
+  }
+  #touch { display:none }
+  @media(hover:none) {
+    body[data-mode=walk]:has(#bar[hidden]):not([data-talking]) #touch { display:flex; position:fixed; bottom:10px; width:100%; gap:5px; justify-content:center; touch-action:none }
+    #touch button { padding:0 12px }
+    #line { bottom:66px }
+    #prompt { bottom:168px }
+  }
 </style>
 <body data-mode="intro">
 <p id="note">Reading the real sessions…</p>
-<dl id="keys"><dt>WASD</dt><dd>Walk, Shift to run</dd><dt>Click</dt><dd>Hit</dd><dt>1 / 2 / 3</dt><dd>Fists / Bat / Whip</dd><dt>F</dt><dd>Talk: type or speak</dd><dt>M</dt><dd>Sound</dd><dt>L</dt><dd>Animation list</dd></dl>
+<dl id="keys"><dt>Tab</dt><dd>Directory</dd><dt>WASD</dt><dd>Walk, Shift to run</dd><dt>Click</dt><dd>Hit</dd><dt>1 / 2 / 3</dt><dd>Fists / Bat / Whip</dd><dt>F</dt><dd>Talk: type or speak</dd><dt>M</dt><dd>Sound</dd><dt>L</dt><dd>Animation list</dd></dl>
 <i id="dot"></i>
 <div id="prompt" hidden><div id="p-name"></div><div id="p-keys"></div></div>
-<div id="line" role="status" hidden><div id="line-name"></div><div id="line-text"></div></div>
-<section id="inspect" hidden><header><span id="i-title"></span><span id="i-src">Live</span></header><div id="i-main"><canvas id="i-screen" width="500" height="288"></canvas><div id="i-side"><div id="i-state"></div><p>Press E to close.</p></div></div><p id="i-text"></p><div id="i-notes-wrap"><h2>Instructions you gave (saved here, not sent)</h2><ol id="i-notes"></ol></div></section>
+<div id="touch"><button data-key="w">Walk</button><button data-key="e">Use</button><button data-key="f">Talk</button><button data-key="c">Invite</button></div>
+<button id="browse">Directory</button>
+<section id="bar" hidden><strong id="speaker"></strong>
+<div><button data-key="q">Q Previous</button><button data-key="r">R Next</button><button id="end">End stand-up</button></div>
+<div><button data-key="1">1 Progress</button><button data-key="2">2 Blockers</button><button data-key="3">3 Code review</button><button data-key="4">4 Challenge</button><button data-key="5">5 Praise</button></div></section>
+<div id="line" role="status" hidden><div id="line-name"></div><div id="line-text"></div><small id="source"></small></div>
+<section id="directory" hidden><header><strong>Directory</strong><small>↑ ↓ Select · Enter to face</small><button id="close-dir">Esc Close</button></header><div id="people"></div><p id="empty">No active sessions listed.</p></section>
+<section id="inspect" hidden>
+  <header><strong id="i-title"></strong><span id="i-src"></span></header>
+  <div id="i-main"><canvas id="i-screen" width="500" height="288"></canvas>
+    <div id="i-side"><div id="tag"></div><p>Current status</p><div id="i-state"></div><p id="time"></p><p id="activity"></p></div>
+  </div>
+  <p id="i-text"></p>
+  <footer><button id="prev">A ‹</button>Browse reports<button id="next">› D</button><span id="count"></span><button id="back">E Back to office</button></footer>
+</section>
 <form id="talk" hidden autocomplete="off"><label for="talk-text" id="talk-label">Tell the robot</label><div><input id="talk-text" placeholder="Type an instruction, or press the microphone"><button type="button" id="mic" aria-label="Speak">Speak</button><button id="send" class="main">Send</button></div><p id="talk-note">Robots here are real sessions. Questions are answered from what they publish. Anything else goes to them: on this computer directly, and to the other developer's agents through the talk branch on GitHub, where the repository is public. Do not type secrets.</p></form>
-<section id="intro"><h1>Classroom preview</h1><p>Walk between the desks, check a robot's screen, call a meeting, or hit one and see what happens. These are sample robots, and no agent is connected.</p><p class="desktop">Move with WASD, look with the mouse, click to hit. Press 2 for the bat, 3 for the whip, and F to talk to a robot by voice or text.</p><div><button id="enter" class="main">Walk in</button><button id="list2">See each animation</button></div></section>
+<section id="intro"><h1>Puppet Master</h1><p>Walk between the desks, check a robot's screen, call a meeting, or hit one and see what happens. Each occupied desk represents a real session.</p><p class="desktop">Move with WASD, look with the mouse, click to hit. Press 2 for the bat, 3 for the whip, and F to talk to a robot by voice or text.</p><div><button id="enter" class="main">Walk in</button><button id="list2">See each animation</button></div></section>
 <section id="panel" aria-label="Animations"><div id="clips"></div><div id="row"><div id="speeds" role="group" aria-label="Speed"></div><button id="mute">Sound on</button><button id="to-walk">Walk around</button></div></section>
 <button id="to-list" hidden></button>
 <script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>

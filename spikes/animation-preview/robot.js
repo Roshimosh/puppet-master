@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { M, add, box, cyl, ball } from './world.js';
 import { SCRIPTED, STAND, REST, blend } from './clips.js';
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), HIP = .74, LIMB = .33;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), HIP = .74, LIMB = .35;
 export const TINTS = ['#f0b02c', '#e9e4d6', '#e5714a', '#58b795', '#7f8fd8', '#c9a0c9', '#8fc3d6', '#b9c25a'].map(c => { const m = M.shell.clone(); m.color.set(c); return m; });
 const CORNERS = [V(.3, 1.02, .2), V(-.3, 1.02, .2), V(.3, 1.02, -.2), V(-.3, 1.02, -.2), V(.24, .04, .17), V(-.24, .04, .17), V(.24, .04, -.17), V(-.24, .04, -.17), V(.34, .82, 0), V(-.34, .82, 0)], COM = V(0, .52, 0);
 
@@ -22,12 +22,72 @@ export class Robot {
     this.ends = [0, 1, 2, 3].map(n => { const g = new THREE.Group(); r.add(g); if (n < 2) add(g, ball(.08), M.light).scale.set(1, .85, 1.1); else add(g, box(.17, .11, .27, .05), M.red, 0, -.01, .05); return g; });
     this.clip = 'sit'; this.t = i * 1.37; this.pose = { ...REST }; this.from = null; this.since = 9; this.pos = V(); this.yaw = 0; this.body = null;
   }
-  play(clip, at = 0) { this.from = { ...this.pose }; this.since = 0; this.clip = clip; this.t = at; }
+  play(clip, at = 0, hit = {}) {
+    const upright = name => name === 'stand' || name === 'walk';
+    this.reachBack = clip === "wait" || this.clip === "wait";
+    this.transfer = upright(clip) - upright(this.clip);
+    this.duration = clip === 'dazed' ? .055 : this.transfer ? .6 :
+      clip === 'wait' || this.clip === 'wait' ? .72 : clip === 'walk' ? .18 : .36;
+    if (clip === 'walk' && this.clip !== clip) {
+      this.distance = 0;
+      this.lastPos = this.pos.clone();
+    }
+    this.hit = hit;
+    this.from = { ...this.pose }; this.since = 0; this.clip = clip; this.t = at;
+  }
+  aim(p, face, dt) {
+    const target = this.clip === 'stand' && this.lookTarget || this.clip === 'walk' && this.path?.[0];
+    let yaw = 0, pitch = 0;
+    if (target) {
+      const x = target.x-this.pos.x, z = target.z-this.pos.z;
+      const angle = Math.atan2(x,z)-this.yaw;
+      yaw = Math.max(-.8, Math.min(.8, Math.atan2(Math.sin(angle),Math.cos(angle))));
+      if (this.clip === 'stand') pitch = Math.max(-.32,Math.min(.32,Math.atan2(1.53-target.y,Math.hypot(x,z))));
+      face.look = yaw - (this.gaze || 0);
+      p.hy = p.hp = 0;
+    }
+    const follow = 1-Math.exp(-dt*7);
+    this.gaze = (this.gaze || 0)*(1-follow)+yaw*follow;
+    this.gazePitch = (this.gazePitch || 0)*(1-follow)+pitch*follow;
+    p.hy += this.gaze; p.hp += this.gazePitch;
+  }
   sockets(p) { return [V(.29, .42, 0), V(-.29, .42, 0)].map(v => v.applyMatrix4(this.torso.matrix)).concat(V(.13, .03, .03), V(-.13, .03, .03)); }
   scripted(dt) {
-    const c = SCRIPTED[this.clip]; this.t += dt; this.since += dt; const t = this.t % c.length, s = c.at(t), lag = c.at(Math.max(0, t - .09)).p; let p = s.p;
-    if (this.from && this.since < .35) { const v = this.since / .35; p = blend(this.from, p, v * v * (3 - 2 * v)); } this.pose = p; this.sample = s;
-    this.root.position.set(this.pos.x, HIP + p.y, this.pos.z); this.root.rotation.set(0, this.yaw + p.yaw, 0);
+    this.t += dt; this.since += dt;
+    const t = this.t, lag = this.pose;
+    if (this.clip === 'walk') {
+      this.distance += this.pos.distanceTo(this.lastPos);
+      this.lastPos.copy(this.pos);
+    }
+    const s = SCRIPTED[this.clip].at(t, this.i, this.clip === 'walk' ? this.distance : this.hit);
+    let p = s.p;
+    this.aim(p, s.face, dt);
+    if (this.from && this.since < this.duration) {
+      const u = this.since / this.duration;
+      const ease = a => a*a*(3-2*a);
+      const v = ease(u);
+      p = blend(this.from,p,v);
+      if (this.reachBack) {
+        // Take the hands around the shell on the way to the backrest.
+        const arc = .23*Math.sin(Math.PI*v);
+        p.lhx += arc; p.rhx -= arc;
+      }
+      if (this.transfer) {
+        // Fold over the support foot, compress the knees, then straighten.
+        const load = Math.sin(Math.PI*u)**2;
+        p.lean += .32*load;
+        p.hp -= .17*Math.sin(Math.PI*u*u)**2;
+        p.y -= .076*load;
+        p.lfy += .076*load; p.rfy += .076*load;
+        p.lhx += .09*load; p.rhx -= .09*load;
+        p.lhy += .12*load; p.rhy += .12*load;
+      }
+    }
+    this.pose = p; this.sample = s;
+    this.root.position.set(this.pos.x, HIP + p.y, this.pos.z);
+    this.root.rotation.set(0, this.yaw + p.yaw, 0);
+    this.root.translateX(p.x); this.root.translateZ(p.z);
+    this.ends[2].rotation.x = p.lp; this.ends[3].rotation.x = p.rp;
     this.torso.rotation.set(p.lean, 0, p.side); const w = 1 / Math.sqrt(p.sq); this.torso.scale.set(w, p.sq, w); this.head.position.y = .58 - p.hd; this.head.rotation.set(p.hp, p.hy, p.hr); this.torso.updateMatrix();
     const lim = v => Math.max(-.9, Math.min(.9, v)); this.antenna.rotation.set(lim((lag.hp + lag.lean - p.hp - p.lean) * 2), 0, lim((lag.hr + lag.side - p.hr - p.side) * 2 + (lag.hy - p.hy) * .7));
     this.limbsTo([V(p.lhx, p.lhy, p.lhz), V(p.rhx, p.rhy, p.rhz), V(p.lfx, p.lfy, p.lfz), V(p.rfx, p.rfy, p.rfz)]); this.draw(s.face, t); this.root.updateMatrixWorld(true);
@@ -39,6 +99,7 @@ export class Robot {
   }
   /** Knock the robot over. The push carries through the body and the limbs trail behind. */
   knock(push, spin) {
+    this.ends[2].rotation.x = this.ends[3].rotation.x = 0;
     const q = this.root.quaternion.clone(), at = COM.clone().applyQuaternion(q).add(this.root.position), pts = this.ends.map(e => { const p = e.getWorldPosition(V()); return { p, v: push.clone().multiplyScalar(.35) }; });
     this.torso.rotation.set(0, 0, 0); this.torso.scale.set(1, 1, 1); this.torso.updateMatrix(); this.body = { q, at, v: push.clone(), w: spin.clone(), pts, time: 0, nod: V(), nodV: V(-push.z, 0, push.x).multiplyScalar(1.6) };
   }
@@ -58,13 +119,50 @@ export class Robot {
   }
   /** Stop the physics and stand up, starting from wherever the body came to rest. */
   recover() {
-    const b = this.body, face = V(0, 0, 1).applyQuaternion(b.q); this.pos.set(b.at.x, 0, b.at.z); this.yaw = Math.atan2(face.x, face.z); this.body = null; this.rise = { t: 0, q: this.root.quaternion.clone(), p: this.root.position.clone() }; this.pose = { ...STAND, lean: 0 }; this.play('stand');
+    const axis = UP.clone().applyQuaternion(this.body.q);
+    this.pos.set(this.body.at.x,0,this.body.at.z);
+    this.yaw = Math.atan2(axis.x,axis.z);
+    this.body = null;
+    this.rise = { t:0, q:this.root.quaternion.clone(), p:this.root.position.clone(),
+      ends:this.ends.map(e=>e.position.clone()) };
+    this.pose = {...STAND}; this.play('stand');
   }
-  rising(dt) { const r = this.rise; r.t += dt / .75; this.scripted(dt); const v = Math.min(1, r.t), e = v * v * (3 - 2 * v), q = this.root.quaternion.clone(), p = this.root.position.clone(); this.root.quaternion.slerpQuaternions(r.q, q, e); this.root.position.lerpVectors(r.p, p, e); this.root.position.y += Math.sin(e * Math.PI) * .22; this.root.updateMatrixWorld(true); if (v >= 1) this.rise = null; }
-  draw({ eyes, mouth, look = 0, blink }, t) {
-    const key = [eyes, mouth, look.toFixed(1), blink, eyes === 'dizzy' ? Math.floor(t * 20) : 0].join(); if (key === this.key) return; this.key = key;
+  rising(dt) {
+    const r = this.rise; r.t += dt;
+    const ease = (a,b) => {
+      const u = Math.min(1,Math.max(0,(r.t-a)/(b-a)));
+      return u*u*(3-2*u);
+    };
+    // Roll onto palms, draw feet underneath, press through arms, then extend legs.
+    const plant = ease(0,.55), tuck = ease(.46,.97), press = ease(.87,1.32), extend = ease(1.2,1.85);
+    const height = .29+.045*tuck+.134*press+.215*extend;
+    const pitch = 1.42-.38*tuck-.57*press-.47*extend;
+    const yaw = new THREE.Quaternion().setFromAxisAngle(UP,this.yaw);
+    const q = yaw.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(1),pitch));
+    const center = V(0,height,-.25*(1-tuck)).applyQuaternion(yaw).add(this.pos);
+    this.root.position.lerpVectors(r.p,center,plant);
+    this.root.quaternion.slerpQuaternions(r.q,q,plant);
+    this.root.updateMatrixWorld(true);
+    this.head.rotation.set(-.24*plant*(1-extend),0,0);
+    this.antenna.rotation.x = .13*(press-extend);
+    this.antenna.rotation.z = 0;
+    this.limbsTo(r.ends.map((start,n)=>{
+      const sign = n%2 ? -1 : 1;
+      const goal = n<2 ? V(.36*sign,.08,.43) : V(.14*sign,.065,.02);
+      goal.applyQuaternion(yaw).add(this.pos);
+      this.root.worldToLocal(goal);
+      if (n<2) goal.lerp(V(.38*sign,-.15,.06),ease(1.02,1.65));
+      else this.ends[n].rotation.x = -pitch*plant;
+      return start.clone().lerp(goal,n<2 ? plant : ease(.18,.97));
+    }));
+    this.draw({eyes:r.t<.52?'squeeze':'open',mouth:'flat'},r.t);
+    if (extend === 1) this.rise = null;
+  }
+  draw({ eyes, mouth, look = 0, down = 0, blink }, t) {
+    const key = [eyes, mouth, look.toFixed(1), down.toFixed(1), blink, eyes === 'dizzy' ? Math.floor(t * 20) : 0].join(); if (key === this.key) return; this.key = key;
     const g = this.canvas.getContext('2d'); g.setTransform(.5, 0, 0, .5, 0, 0); g.clearRect(0, 0, 512, 340); g.strokeStyle = g.fillStyle = '#c9fff0'; g.lineWidth = 19; g.lineCap = g.lineJoin = 'round'; const path = f => { g.beginPath(); f(); g.stroke(); };
-    [-1, 1].forEach(s => { const x = 256 + s * 108 + look * 45, y = 140; if (blink && eyes !== 'squeeze') return path(() => { g.moveTo(x - 32, y); g.lineTo(x + 32, y); });
+    [-1, 1].forEach(s => { const x = 256 + s * 108 + look * 45, y = 140 + down*38; if (blink && eyes !== 'squeeze') return path(() => { g.moveTo(x - 32, y); g.lineTo(x + 32, y); });
+      if (eyes === 'bored') { g.beginPath(); g.roundRect(x-32,y,64,28,12); g.fill(); path(()=>{g.moveTo(x-36,y-15);g.lineTo(x+36,y-15);}); }
       if (eyes === 'open') { g.beginPath(); g.ellipse(x, y, 31, 45, 0, 0, 7); g.fill(); }
       if (eyes === 'focus') { g.beginPath(); g.roundRect(x - 32, y - 8, 64, 42, 18); g.fill(); path(() => { g.moveTo(x - 36, y - 34 + s * -7); g.lineTo(x + 36, y - 34 + s * 7); }); }
       if (eyes === 'confused') { g.beginPath(); g.arc(x, y + 5, s < 0 ? 42 : 22, 0, 7); g.fill(); path(() => { g.moveTo(x - 34, y - 62 + (s < 0 ? 8 : 26)); g.lineTo(x + 34, y - 62 + (s < 0 ? -6 : 14)); }); }
