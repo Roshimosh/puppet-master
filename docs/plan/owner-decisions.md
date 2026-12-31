@@ -32,6 +32,7 @@ This file records what the owner has decided, and the rules drawn from anything 
 | D-G18 | 2027-01-01 | Q5 settled by the monitor: corrective gestures are fist, bat and whip, sent as gesture values on feedback.corrective. Praise is a gold star. The tagline stays "Spank the Bot" from the brief, since "Bonk the Bot" was withdrawn. Kissing is not built. |
 | D-G19 | 2027-01-01 | The game side accepts the backend's rule on holds that run out (D-B18): only the waiting action is refused and the turn goes on. |
 | D-G20 | 2027-01-01 | The owner wants both sides' agents live in the preview, also when nobody commits. With no public server, each side's preview server publishes who is busy, idle or waiting to the talk branch within about 20 seconds of a change, and at least every five minutes. Only states and commit messages are published, never transcript text, because the repository is public. True real time would need a hosted relay, which needs an account and a public deployment. |
+| D-G21 | 2027-01-01 | The owner said: "no money, this is just for fun for friends working on same projects". The commercial model is dropped and a classroom shared by friends becomes the main use (brief deltas BD-01 and BD-02). Because nothing may cost money, a shared classroom must run on free means: the talk branch on GitHub, which already works with a delay of about a minute, or a free hosted relay, which needs an account and a public deployment and so needs the owner's yes. |
 
 ## Waiting for the owner
 
