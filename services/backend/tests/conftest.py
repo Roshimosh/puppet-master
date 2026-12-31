@@ -110,8 +110,8 @@ def message(kind, sequence=None, payload=None, **fields):
     return {k: v for k, v in (m | fields).items() if v is not None}
 
 
-def connected(last=0, first=1, **fields):
-    return message("connector.connected", payload={"connector_version": "0.1.0", "first_sequence": first, "last_sequence": last}, **fields)
+def connected(last=0, first=1, version="0.1.0", **fields):
+    return message("connector.connected", payload={"connector_version": version, "first_sequence": first, "last_sequence": last}, **fields)
 
 
 def registered(sequence=1, name="Shop", reports=REPORTS, **fields):

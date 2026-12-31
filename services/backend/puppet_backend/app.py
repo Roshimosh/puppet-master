@@ -12,18 +12,20 @@ from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
-from . import intake
+from . import commands, intake
 from .agents import agent_views
-from .contract import AgentView
+from .contract import VERSION, AgentView
 from .db import tenant_tx
 from .intake import Connector
 from .signin import SESSION_SECONDS, SignIn
 
 COOKIE = "puppet_session"
+STATUS = {"unknown_agent": 404, "not_allowed": 403, "id_conflict": 409, "too_late": 409, "too_large": 413}  # of a rejected request. Otherwise 400.
 
 
 class Member(NamedTuple):
     tenant_id: UUID
+    user_id: UUID
     user: str
     tenant: str
     role: str
@@ -61,7 +63,7 @@ def create_app(pool: ConnectionPool, origin: str, signin: SignIn, test_mode: boo
             ).fetchone()
         if row is None:
             raise HTTPException(401)
-        return Member(who.tenant_id, *row)
+        return Member(who.tenant_id, who.user_id, *row)
 
     def owner(who: Annotated[Member, Depends(member)]) -> Member:
         if who.role != "owner":
@@ -142,7 +144,28 @@ def create_app(pool: ConnectionPool, origin: str, signin: SignIn, test_mode: boo
     @app.get("/api/v1/agents")
     def list_agents(who: Annotated[Member, Depends(member)]) -> dict[str, list[AgentView]]:
         with tenant_tx(pool, who.tenant_id) as conn:
-            return {"agents": agent_views(conn, datetime.now(timezone.utc))}
+            now = datetime.now(timezone.utc)
+            commands.expire(conn, now)
+            return {"agents": agent_views(conn, now)}
+
+    async def body(request: Request) -> bytes:
+        return await request.body()
+
+    @app.post("/api/v1/commands")
+    def ask(who: Annotated[Member, Depends(member)], request: Annotated[bytes, Depends(body)]):
+        """Takes the messages of requests.schema.json. Phase B3 moves them to the web client's own connection."""
+        with tenant_tx(pool, who.tenant_id) as conn:
+            kind, payload = commands.handle(conn, commands.Asker(who.tenant_id, who.user_id, who.role), request, datetime.now(timezone.utc))
+        status = STATUS.get(payload.code, 400) if kind == "request.rejected" else 200
+        return JSONResponse({"schema_version": VERSION, "type": kind, "payload": payload.model_dump(mode="json")}, status)
+
+    @app.get("/api/v1/agents/{agent_id}/commands")
+    def list_commands(agent_id: UUID, who: Annotated[Member, Depends(member)]):
+        with tenant_tx(pool, who.tenant_id) as conn:
+            found = commands.history(conn, agent_id, datetime.now(timezone.utc))
+        if found is None:
+            raise HTTPException(404)
+        return {"commands": found}
 
     @app.get("/api/v1/connector/self")
     def connector_self(who: Annotated[Connector, Depends(connector)]):

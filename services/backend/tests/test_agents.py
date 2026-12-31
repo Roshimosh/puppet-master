@@ -32,13 +32,12 @@ def test_it_needs_a_signed_in_member(client):
 
 
 def test_a_working_agent(link, new_token, seen, two_tenants):
-    turn = turn_started(2)
-    send(link, new_token(two_tenants[0]), registered(1), turn)
+    first, turn = registered(1), turn_started(2)
+    send(link, new_token(two_tenants[0]), first, turn)
     [a] = seen(two_tenants[0])
     assert (a["agent_id"], a["name"], a["platform"], a["session_id"]) == (AGENT, "Shop", "claude_code", "s1")
     assert (a["state"], a["reason"], a["previous_state"], a["caused_by"]) == ("working", "turn_running", "idle", turn["event_id"])
     assert (a["since"], a["last_evidence_at"], a["task"]) == (turn["occurred_at"], turn["occurred_at"], None)
-    assert {c["level"] for c in a["capabilities"].values()} == {"unsupported"} and len(a["capabilities"]) == 8
 
 
 def test_each_tenant_sees_only_its_own_agents_even_with_the_same_identifiers(link, new_token, seen, new_client, two_tenants):

@@ -4,13 +4,17 @@ Every function works in a transaction that is limited to one tenant, and is give
 """
 
 from datetime import datetime, timedelta, timezone
+from typing import NamedTuple
 from uuid import UUID
 
 import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
+from pydantic import ValidationError
+from pydantic_core import from_json
 
-from .contract import REASONS, CommandView
+from .agents import agent_views
+from .contract import MAX_EVENT_BYTES, REASONS, VERSION, AgentView, CommandView, RequestRejected, Strict, parse_request
 
 UNCONFIRMED_AFTER = timedelta(minutes=2)  # after the handing over
 ANSWER_LATE_BY = timedelta(seconds=10)  # after the expiry, so that the connector's own answer can arrive first
@@ -82,3 +86,178 @@ def expire(conn: psycopg.Connection, now: datetime) -> None:
     """Closes what nobody has answered for too long. We then do not know whether it arrived."""
     conn.execute(f"update commands set status = 'timed_out', reason = 'no_confirmation', outcome_known = false, finished_at = %s"
                  f" where {OPEN} and coalesce(handed_over_at + %s, expires_at + %s) <= %s", [now, UNCONFIRMED_AFTER, ANSWER_LATE_BY, now])
+
+
+# What the user may ask
+
+RUNNING_LIMIT, IDLE_LIMIT, AT_ONCE_LIMIT = timedelta(minutes=10), timedelta(hours=24), timedelta(seconds=15)
+WITHOUT_SESSION = {"task.assign", "feedback.positive", "disconnect"}
+MESSAGES = {
+    "invalid_request": "This request could not be read.",
+    "unknown_agent": "This agent is not in your classroom.",
+    "not_allowed": "This is not allowed.",
+    "id_conflict": "This command was already sent with different content.",
+    "too_large": "This text is too long.",
+    "unsupported_version": "This page is out of date. Load it again.",
+    "too_late": "This command can no longer be withdrawn.",
+}
+
+
+class Asker(NamedTuple):
+    tenant_id: UUID
+    user_id: UUID
+    role: str
+
+
+class Rejected(Exception):
+    def __init__(self, code: str, field: str | None = None, message: str | None = None):
+        self.code, self.field, self.message = code, field, message or MESSAGES[code]
+
+
+def handle(conn: psycopg.Connection, who: Asker, request: bytes, now: datetime) -> tuple[str, Strict]:
+    """Answers one request of the web client with the type and payload of one message."""
+    raw = _raw(request)
+    asked = raw.get("payload") if isinstance(raw.get("payload"), dict) else {}
+    try:
+        if who.role == "viewer":
+            raise Rejected("not_allowed", message="You can watch this classroom, but not send anything to its agents.")
+        message = _parse(request, raw)
+        expire(conn, now)
+        return "command.updated", _view(_ANSWERS[message.type](conn, who, message.payload, now))
+    except Rejected as r:
+        if asked.get("type") == "cancel":
+            conn.execute("insert into audit (tenant_id, audit_id, actor_kind, actor_id, action, target_kind, target_id, command_id, outcome, hash)"
+                         " values (%s, 0, 'user', %s, 'cancel', 'agent', %s, %s, 'rejected', '')",
+                         [who.tenant_id, str(who.user_id), str(_uuid(asked.get("agent_id")) or ""), _uuid(asked.get("command_id"))])
+        return "request.rejected", RequestRejected(code=r.code, message=r.message, field=r.field, command_id=_uuid(asked.get("command_id")), can_retry=False)
+
+
+def _raw(request: bytes) -> dict:
+    try:
+        raw = from_json(request) if len(request) <= MAX_EVENT_BYTES else None
+    except ValueError:
+        raw = None
+    return raw if isinstance(raw, dict) else {}
+
+
+def _uuid(value) -> UUID | None:
+    try:
+        return UUID(value)
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
+def _parse(request: bytes, raw: dict):
+    if len(request) > MAX_EVENT_BYTES:
+        raise Rejected("too_large")
+    if isinstance(raw.get("schema_version"), str) and raw["schema_version"] != VERSION:
+        raise Rejected("unsupported_version", "schema_version")
+    try:
+        return parse_request(request)
+    except ValidationError as e:
+        error = e.errors(include_url=False, include_context=False, include_input=False)[0]
+        # The place starts with the type of the request, and for command.send the type of the command follows its payload.
+        place = [str(part) for part in error["loc"]][1:]
+        if place[:1] == ["payload"]:
+            place = place[2 if raw.get("type") == "command.send" else 1:]
+        names = []
+        for part in place:
+            if not part.replace("_", "").isalnum() or part != part.lower():
+                break  # the name of a class, or something odd that was sent
+            names.append(part)
+        field = "type" if error["type"].startswith("union_tag") else ".".join(names)[:200]
+        raise Rejected("too_large" if error["type"] == "string_too_long" else "invalid_request", field or None) from None
+
+
+def _send(conn: psycopg.Connection, who: Asker, p, now: datetime) -> dict:
+    agent = next((a for a in agent_views(conn, now) if a.agent_id == p.agent_id), None)
+    if agent is None:
+        raise Rejected("unknown_agent", "agent_id")
+    body = p.payload.model_dump(mode="json")
+    if known := _row(conn, p.command_id):
+        if (known["type"], known["agent_id"], known["session_id"], known["body"]) != (p.type, p.agent_id, p.session_id, body):
+            raise Rejected("id_conflict", "command_id")
+        return known
+    if body.get("remember"):  # open decision Q-B07
+        raise Rejected("not_allowed", "payload.remember", "Instructions for later sessions are not available yet.")
+    if body.get("confirmed") is False:
+        raise Rejected("invalid_request", "payload.confirmed", "Stopping the work needs your confirmation.")
+    if p.session_id is None and p.type not in WITHOUT_SESSION:
+        raise Rejected("invalid_request", "session_id")
+    if (about := body.get("about")) and not conn.execute("select 1 from events where event_id = %s and agent_id = %s", [about.get("event_id"), p.agent_id]).fetchone():
+        raise Rejected("invalid_request", "payload.about", "This event does not belong to this agent.")  # signals follow with phase B4
+
+    state = agent.last_known_state or agent.state
+    running = state in ("working", "waiting", "held")
+    outcome = _known_at_once(agent, p.type, p.session_id, body, state, running)
+    reason = "waiting_for_agent" if not running and p.type in ("message.send", "feedback.corrective", "task.assign") else None
+    limit = (AT_ONCE_LIMIT if p.type in ("resume", "disconnect", "feedback.positive") else IDLE_LIMIT if p.type == "task.assign" else
+             RUNNING_LIMIT if running or p.type in ("pause", "cancel") else IDLE_LIMIT)
+    if not insert(conn, who.tenant_id, who.user_id, p.command_id, p.agent_id, p.session_id, p.type, body, now, now + limit, outcome, reason):
+        return _send(conn, who, p, now)  # the same request arrived twice at the same time
+    return _row(conn, p.command_id)
+
+
+def _known_at_once(agent: AgentView, kind: str, session_id: str | None, body: dict, state: str, running: bool) -> tuple[str, str | None] | None:
+    """The result, when there is no need to ask the connector."""
+    if agent.capabilities[kind].level == "unsupported":
+        return "unsupported", "not_supported"
+    if kind == "feedback.positive":
+        return "succeeded", None  # recording it is all there is to do
+    if kind == "task.assign":
+        return None
+    if agent.reason == "disconnected":
+        return "failed", "disconnected"
+    if session_id is not None and session_id != agent.session_id:
+        return "failed", "session_changed"
+    if session_id is not None and state in ("ended", "crashed"):
+        return "failed", "session_ended"
+    if kind == "feedback.corrective" and body["text"] is None and body["about"] is None:
+        return "failed", "nothing_to_deliver"
+    if kind == "pause" and agent.pause != "none":
+        return "failed", "already_held"
+    if agent.state == "unknown":
+        return None  # the connector knows better
+    if kind in ("pause", "cancel") and not running:
+        return "failed", "nothing_to_hold" if kind == "pause" else "nothing_running"
+    if kind == "resume" and agent.pause == "none":
+        return "failed", "not_held"
+    return None
+
+
+def _known(conn: psycopg.Connection, command_id: UUID) -> dict:
+    c = _row(conn, command_id)
+    if c is None:
+        raise Rejected("invalid_request", "command_id", "This command does not exist.")
+    return c
+
+
+def _withdraw(conn: psycopg.Connection, who: Asker, p, now: datetime) -> dict:
+    c = _known(conn, p.command_id)
+    if c["reason"] != "withdrawn":
+        if c["finished_at"] or c["handed_over_at"]:
+            raise Rejected("too_late", "command_id")
+        if c["sent_to"] is None:
+            finish(conn, p.command_id, "failed", "withdrawn", now)
+        else:  # only the connector can say whether it was in time
+            conn.execute("update commands set withdraw_requested = true where command_id = %s", [p.command_id])
+    return _row(conn, p.command_id)
+
+
+def _mark_effect(conn: psycopg.Connection, who: Asker, p, now: datetime) -> dict:
+    if _known(conn, p.command_id)["delivered_at"] is None:
+        raise Rejected("not_allowed", "command_id", "This command did not reach the agent.")
+    conn.execute("update commands set acted_on = %s where command_id = %s", [p.verdict, p.command_id])
+    return _row(conn, p.command_id)
+
+
+_ANSWERS = {"command.send": _send, "command.withdraw": _withdraw, "command.mark_effect": _mark_effect}
+
+
+def history(conn: psycopg.Connection, agent_id: UUID, now: datetime) -> list[dict] | None:
+    """Everything the user asked of an agent, the newest first, with the text. None when there is no such agent."""
+    if not conn.execute("select 1 from agents where agent_id = %s", [agent_id]).fetchone():
+        return None
+    expire(conn, now)
+    rows = conn.cursor(row_factory=dict_row).execute("select * from commands where agent_id = %s order by number desc limit 200", [agent_id])
+    return [{"command": _view(c), "payload": c["body"]} for c in rows]

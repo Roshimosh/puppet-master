@@ -1,5 +1,6 @@
 """The agents of one tenant as the web client sees them (AgentView in document 05), worked out from the stored events."""
 
+import re
 from datetime import datetime, timezone
 
 import psycopg
@@ -8,8 +9,27 @@ from psycopg.rows import dict_row
 from .contract import AgentView
 from .state import CONNECTOR_SILENT, AgentState
 
-COMMANDS = ("feedback.corrective", "feedback.positive", "task.assign", "message.send", "pause", "resume", "disconnect", "cancel")
-WATCH_ONLY = {c: {"level": "unsupported", "why": "This version only watches the agent."} for c in COMMANDS}
+SAVED = {"level": "supported", "why": "Saved to its record. The agent is not told."}
+WHAT_WORKS = {
+    "feedback.corrective": {"level": "supported", "why": "Reaches the agent after its next tool call."},
+    "feedback.positive": SAVED,
+    "task.assign": {"level": "partial", "why": "Starts when a turn ends. Waking an idle agent is switched off."},
+    "message.send": {"level": "partial", "why": "Arrives after the next tool call. Waking an idle agent is switched off."},
+    "pause": {"level": "partial", "why": "Holds the next tool call. It cannot stop a reply or a command that is already running."},
+    "resume": {"level": "supported", "why": "Lets the held call run."},
+    "disconnect": {"level": "supported", "why": "Stops sharing. The agent keeps running."},
+    "cancel": {"level": "partial", "why": "Ends the turn at the next tool call. The session stays open."},
+}
+
+
+def capabilities(platform: str | None, version: str | None) -> dict:
+    if platform != "claude_code":
+        why = "This platform cannot receive it yet."
+    elif not re.fullmatch(r"\d+\.\d+\.\d+", version or "") or tuple(map(int, version.split("."))) < (0, 2, 0):
+        why = "This version of the connector only watches the agent."
+    else:
+        return WHAT_WORKS
+    return {c: {"level": "unsupported", "why": why} for c in WHAT_WORKS} | {"feedback.positive": SAVED}
 
 
 def agent_views(conn: psycopg.Connection, now: datetime) -> list[AgentView]:
@@ -43,12 +63,15 @@ def agent_views(conn: psycopg.Connection, now: datetime) -> list[AgentView]:
             if link["link"] == "catching_up" and state.link == "live" and e["stream_id"] == link["stream_id"] and e["sequence"] > link["catch_from"]:
                 state.set_link("catching_up", link["since"])
             state.apply(e, e["at"])
+    pausing = {i for (i,) in conn.execute("select agent_id from commands where type = 'pause' and status in ('pending', 'acknowledged')")}
     views = []
     for agent_id, a in agents.items():
         link = links[a["connector_id"]]
         states[agent_id].set_link(link["link"], link["since"])
         view = states[agent_id].view(now)
-        views.append(AgentView(agent_id=agent_id, name=a["name"], platform=a["platform"], task=None, capabilities=WATCH_ONLY,
+        if view["pause"] == "none" and agent_id in pausing:
+            view["pause"] = "requested"
+        views.append(AgentView(agent_id=agent_id, name=a["name"], platform=a["platform"], task=None, capabilities=capabilities(a["platform"], link["version"]),
                                **view | {"since": _text(view["since"]), "last_evidence_at": _text(view["last_evidence_at"])}))
     return views
 
