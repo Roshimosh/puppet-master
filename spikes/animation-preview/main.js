@@ -14,9 +14,9 @@ const camera = new THREE.PerspectiveCamera(68, 1, .04, 60); camera.rotation.orde
 scene.add(new THREE.HemisphereLight('#f3f5ff', '#4a4a86', 1.25)); const lamp = new THREE.DirectionalLight('#fff6e6', 2); lamp.position.set(1, 12, 2.5); lamp.target.position.set(3, 0, 0); scene.add(lamp, lamp.target); lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.radius = 6; lamp.shadow.bias = -.0005; lamp.shadow.normalBias = .03; Object.assign(lamp.shadow.camera, { left: -11.5, right: 11.5, top: 7, bottom: -7, far: 20 });
 buildRoom(scene);
 
-const PEOPLE = [['Nora', 'Login tests', 'work'], ['Otis', 'Search page', 'stuck'], ['Mabel', 'Data import', 'work'], ['Felix', 'Release notes', 'sit'], ['Ingrid', 'Error logs', 'work'], ['Hugo', 'Payment form', 'sit'], ['Priya', 'Image upload', 'celebrate'], ['Sol', 'Settings page', 'work']];
-const LABEL = { work: 'Working', stuck: 'Stuck', sit: 'Idle', celebrate: 'Finished', dazed: 'Dazed', walk: 'Walking', stand: 'In a meeting' };
-const DETAIL = { work: 'Writing the next test. Two of five are done.', stuck: 'The same command has failed four times in a row.', sit: 'Waiting for a task.', celebrate: 'All five tests pass.' };
+const PEOPLE = [['Nora', 'Login tests', 'work'], ['Otis', 'Search page', 'stuck'], ['Mabel', 'Data import', 'work'], ['Felix', 'Release notes', 'sit'], ['Ingrid', 'Error logs', 'work'], ['Hugo', 'Payment form', 'sit'], ['Priya', 'Image upload', 'sit'], ['Sol', 'Settings page', 'work']];
+const LABEL = { work: 'Working', stuck: 'Stuck', sit: 'Idle', celebrate: 'Finished', dazed: 'Dazed', walk: 'Walking', stand: 'In a meeting', with: 'With you' };
+const DETAIL = { work: 'Writing the next test. Two of five are done.', stuck: 'The same command has failed four times in a row.', sit: 'Waiting for a task.', celebrate: 'Just finished.' };
 const OUCH = ['Ow! That is going in my log!', 'Hey! I was mid-thought!', 'Rude. I am opening a ticket about you.', 'My warranty does not cover this!', 'I just calibrated that!'];
 const WHIPPED = ['Ow! That stings!', 'Hey! I felt that through the casing!', 'Was that a whip? Seriously?', 'Okay, okay, I am typing faster!'];
 const DOWN = ['I can see the ceiling from here.', 'Telling the other robots about this.', 'That is my good antenna!', 'Restarting. Thanks for that.'];
@@ -70,8 +70,21 @@ function strike(r, kind, dir) {
 }
 function walk(r, points, after) { r.path = points.map(([x, z]) => V(x, 0, z)); r.after = after; r.mode = 'walk'; r.play('walk'); }
 const aisle = r => Math.sign(r.desk.z) * 2.35;
-function home(r) { const inside = r.pos.x > BOUNDS.x, s = Math.sign(r.pos.z) || 1, z = aisle(r); walk(r, [...(inside ? [[r.pos.x, s * 2.85], [8.2, s * 2.85], [8.2, 0], [6.7, 0], [6.7, z], [r.desk.x, z]] : Math.abs(r.pos.x - r.desk.x) > 1.4 ? [[r.pos.x, z], [r.desk.x, z]] : []), [r.desk.x, r.desk.z + Math.sign(r.desk.z) * .3]], () => { r.mode = 'sitting'; r.hop = { t: 0, x: r.pos.x, z: r.pos.z, yaw: r.yaw }; r.play(r.state); }); }
+/** Waypoints from one floor point to another that go round the desk block and through the meeting-room door. */
+function route(from, to) {
+  const pts = [], side = p => Math.abs(p.z) < .95 && Math.abs(p.x) > .95 && p.x < BOUNDS.x ? Math.sign(p.z) || 1 : Math.sign(p.z) || 1, inMeet = p => p.x > BOUNDS.x;
+  let cur = from.clone();
+  if (inMeet(cur) && !inMeet(to)) { const s = Math.sign(cur.z) || 1; if (Math.abs(cur.z) < 2.6) pts.push([cur.x, Math.abs(cur.z) < .6 ? cur.z : s * 2.85]); pts.push([8.2, Math.abs(cur.z) < .6 ? 0 : s * 2.85], [8.2, 0], [6.7, 0]); cur = V(6.7, 0, 0); }
+  if (!inMeet(cur) && inMeet(to)) { const z = 2.35 * side(cur); if (Math.abs(cur.z) < .95 && Math.abs(cur.x) > .95) pts.push([cur.x, z]); pts.push([6.7, Math.abs(cur.z) < .95 && Math.abs(cur.x) > .95 ? z : cur.z], [6.7, 0], [8.2, 0]); const s = Math.sign(to.z) || 1; if (Math.abs(to.z) > .6) pts.push([8.2, s * 2.85], [to.x, s * 2.85]); pts.push([to.x, to.z]); return pts; }
+  if (!inMeet(to)) { const a = side(cur), b = side(to), blockX = p => Math.abs(p.x) > .95 && Math.abs(p.x) < 6.3;
+    if (a !== b && (blockX(cur) || blockX(to))) { pts.push([cur.x, a * 2.35], [0, a * 2.35], [0, b * 2.35], [to.x, b * 2.35]); }
+    else if (Math.abs(cur.z) < 2 || Math.abs(to.z) < 2) { const z = a * 2.35; pts.push([cur.x, z], [to.x, z]); } }
+  pts.push([to.x, to.z]); return pts;
+}
+function home(r) { walk(r, route(r.pos, V(r.desk.x, 0, r.desk.z + Math.sign(r.desk.z) * .3)), () => { r.mode = 'sitting'; r.hop = { t: 0, x: r.pos.x, z: r.pos.z, yaw: r.yaw }; r.play(r.state); }); }
 const SPOTS = [-1.65, -.55, .55, 1.65];
+function comeHere(r, n = 0) { const f = facing(), side = V(-f.z, 0, f.x), to = me.at.clone().addScaledVector(f, 1.3).addScaledVector(side, (n % 2 ? 1 : -1) * Math.ceil(n / 2) * .8); keepOut(to, .35); r.spot = null; walk(r, route(r.pos, to), () => { r.mode = 'with'; r.play('stand'); }); }
+function stopHere(r) { if (r.mode === 'walk' || r.mode === 'with' || r.mode === 'meet') { r.path = []; r.after = null; r.mode = 'with'; r.play('stand'); } else if (r.mode === 'desk' && r.clip !== r.state) r.play(r.state); else if (r.mode === 'desk' && ['celebrate', 'stuck'].includes(r.state)) { r.state = 'sit'; r.play('sit'); } }
 function toMeeting(r) { const used = crew.filter(o => o.spot != null).map(o => o.spot), spot = [0, 1, 2, 3].find(s => !used.includes(s)); if (spot == null) return false; r.spot = spot; const z = aisle(r), q = SPOTS[spot], s = Math.sign(q); walk(r, [[r.desk.x, z], [6.7, z], [6.7, 0], [8.2, 0], [8.2, s * 2.85], [11.95, s * 2.85], [11.95, q]], () => { r.mode = 'meet'; r.play('stand'); }); return true; }
 function callMeeting() {
   if (meeting) { crew.filter(r => r.spot != null).forEach((r, i) => { r.spot = null; if (r.mode === 'meet' || r.mode === 'walk') setTimeout(() => home(r), i * 350); }); meeting = null; return say(null, 'Back to your desks.'); }
@@ -88,10 +101,34 @@ function brief(r, fresh) { // Show the newest instruction on the robot's screen 
     for (let i = 0; i < 3; i++) { g.fillStyle = ['#58b795', '#dfe7e6', '#e6a75c'][i]; g.fillRect(20, 222 + i * 18, 90 + i * 60, 8); } });
   if (fresh && r.mode === 'desk') { r.state = 'work'; r.play('work'); }
 }
-const acknowledge = text => { let t = text.trim().replace(/^(please|pls|hey|ok|okay)[,\s]+/i, '').replace(/[.!]+$/, ''); if (!t) return 'Got it.'; if (/^(i|we|you)\b/i.test(t)) return `Got it: ${t}. Saved.`; t = t[0].toLowerCase() + t.slice(1); t = t.replace(/\b(my|me)\b/gi, w => w.toLowerCase() === 'my' ? 'your' : 'you'); return `Got it, I'll ${t}. It's saved in my instructions.`; };
-function openTalk(r, listen) { if (!r || r.body) return; talking = r; document.body.dataset.talking = ''; held.clear(); if (document.pointerLockElement) document.exitPointerLock(); $('talk').hidden = false; $('talk-label').textContent = `Tell ${r.name} (${r.task})`; $('talk-note').textContent = `Saved as ${r.name}'s instructions in this browser. No agent is connected, so nothing is sent anywhere.`; $('mic').hidden = !Recognition; $('talk-text').value = ''; $('talk-text').focus(); if (listen) startListening(); }
-function closeTalk() { stopListening(); talking = null; delete document.body.dataset.talking; $('talk').hidden = true; if (mode === 'walk') { try { view.requestPointerLock?.()?.catch?.(() => {}); } catch { /* dragging still works */ } } }
-function sendTalk() { const text = $('talk-text').value.trim(), r = talking; if (!text || !r) return closeTalk(); r.notes.push({ text, at: new Date().toISOString() }); store[r.name] = r.notes; localStorage.setItem(SAVED, JSON.stringify(store)); brief(r, true); closeTalk(); say(r, acknowledge(text), true); if (inspecting === r) inspect(r); }
+const clean = t => t.trim().replace(/^(please|pls|hey|ok|okay|so)[,\s]+/i, '').replace(/[.!?]+$/, '');
+const you = t => t.replace(/\b(my|me|i'm|i am)\b/gi, w => ({ my: 'your', me: 'you', "i'm": "you're", 'i am': 'you are' })[w.toLowerCase()]);
+const lower = t => t ? t[0].toLowerCase() + t.slice(1) : t;
+/** Understand everyday commands and questions. Anything else is kept as an instruction. Returns the reply. */
+function understand(r, raw, n = 0) {
+  const t = clean(raw), q = t.toLowerCase(), save = (kind, text) => { r.notes.push({ text, kind, at: new Date().toISOString() }); store[r.name] = r.notes; localStorage.setItem(SAVED, JSON.stringify(store)); };
+  if (!q) return 'Yes?';
+  if (/^(stop|freeze|wait|hold on|enough|calm down|quit it)\b|\bstop (dancing|running|walking|moving|that|it)\b/.test(q)) { stopHere(r); return pick(['Okay, stopping.', 'Sure, I\'ll stop.', 'Stopped.']); }
+  if (/\b(come|get) (back )?(here|over here|to me)\b|^come( on| back)?$|\bfollow me\b/.test(q)) { comeHere(r, n); return pick(['Coming.', 'On my way.', 'Be right there.']); }
+  if (/\b(go|get) back to (your )?(desk|work|seat)\b|\bback to (work|your desk)\b|\bsit down\b|\bgo sit\b/.test(q)) { home(r); if (r.state !== 'work' && r.order) r.state = 'work'; return pick(['Okay, heading back.', 'Back to my desk.', 'Going.']); }
+  const task = t.match(/(?:this is |here'?s |that'?s )?(?:your|ur|a) new task(?: is)?[:,\s-]*(.+)|^new task[:,\s-]+(.+)|^(?:your task is|work on|start on|switch to)[:\s]+(.+)/i);
+  if (task) { const job = (task[1] || task[2] || task[3]).trim(), title = job.length > 22 ? job.slice(0, 21).trim() + '…' : job; r.task = title[0].toUpperCase() + title.slice(1); r.rename(r.task); save('task', job); brief(r, true); r.due = 25; if (r.mode !== 'desk' && r.mode !== 'sitting') home(r); return `New task: ${lower(you(job))}. I'll get started.`; }
+  if (/\b(what('?s| are| is) (you|u) (doing|up to|working on)|status|how('?s| is) it going|progress|what are you on)\b/.test(q)) return r.order && r.state === 'work' ? `Working on what you asked: ${lower(you(r.order))}.` : { work: `Working on ${lower(r.task)}.`, stuck: `Stuck on ${lower(r.task)}. The same command keeps failing.`, sit: 'Nothing right now. Give me something.', celebrate: 'Just finished.' }[r.state];
+  if (/\bare (you|u) (stuck|ok|okay|done|finished)\b/.test(q)) return r.state === 'stuck' ? 'Yes, I\'m stuck.' : r.state === 'sit' ? 'I\'m free.' : 'I\'m fine, still working.';
+  if (/^(hi|hello|hey|yo|morning|good morning)\b/.test(q)) return pick(['Hi.', 'Hey. What do you need?', 'Hello.']);
+  if (/\b(thanks|thank you|cheers)\b/.test(q)) return pick(['Sure.', 'Any time.', 'No problem.']);
+  if (/\b(good job|well done|nice work|great work|good work|nice one)\b/.test(q)) { save('praise', t); return pick(['Thanks.', 'Thank you.', 'Appreciate it.']); }
+  save('instruction', t); brief(r, true); r.due = 25; if (/^(i|we|you)\b/i.test(t)) return 'Okay. I\'ll keep that in mind.'; return `Okay, I'll ${lower(you(t))}.`;
+}
+let lastTalked = null;
+function openTalk(r, listen) { if (r?.body) return; if (!r) { let best = 2.6; for (const c of crew) { const d = c.root.position.distanceTo(camera.position.clone().setY(c.root.position.y)); if (!c.body && d < best) { best = d; r = c; } } } if (!r && lastTalked && !lastTalked.body && lastTalked.root.position.distanceTo(me.at) < 7) r = lastTalked; talking = r || null; document.body.dataset.talking = ''; held.clear(); if (document.pointerLockElement) document.exitPointerLock(); $('talk').hidden = false; $('talk-label').textContent = r ? `Talk to ${r.name} (${r.task})` : 'Talk: start with a name, or say "everyone"'; $('talk-note').textContent = 'Try: stop, come here, go back to your desk, this is your new task: …, what are you doing? Tasks and instructions are saved in this browser. No agent is connected.'; $('mic').hidden = !Recognition; $('talk-text').value = ''; $('talk-text').focus(); if (listen) startListening(); }
+function closeTalk() { stopListening(); delete document.body.dataset.talking; $('talk').hidden = true; if (mode === 'walk') { try { view.requestPointerLock?.()?.catch?.(() => {}); } catch { /* dragging still works */ } } }
+function sendTalk() { let text = $('talk-text').value.trim(); closeTalk(); if (!text) return;
+  // "Nora, come here" or "everyone, stop" reaches robots that are not next to you.
+  const named = text.match(/^(\w+)[,:\s]+(.+)$/), all = named && /^(everyone|everybody|all|guys|team)$/i.test(named[1]), who = named && crew.find(c => c.name.toLowerCase() === named[1].toLowerCase());
+  let list = talking ? [talking] : []; if (all) { list = crew.filter(c => !c.body); text = named[2]; } else if (who) { list = [who]; text = named[2]; }
+  if (!list.length) return say(null, 'Start with a name, for example "Nora, come here", or "everyone, stop".');
+  if (list.length === 1) lastTalked = list[0]; let n = 0; list.forEach((r, i) => { const reply = understand(r, text, n); if (r.mode === 'walk' && r.after) n++; if (i === 0) say(r, reply, true); if (inspecting === r) inspect(r); }); talking = null; }
 function startListening() { if (!Recognition || hearing) return; hearing = new Recognition(); hearing.lang = 'en-US'; hearing.interimResults = true; hearing.continuous = false; const before = $('talk-text').value; $('mic').setAttribute('aria-pressed', 'true'); $('mic').textContent = 'Listening';
   hearing.onresult = e => { const said = [...e.results].map(x => x[0].transcript).join(''); $('talk-text').value = (before ? before + ' ' : '') + said; if (e.results[e.results.length - 1].isFinal) { stopListening(); sendTalk(); } };
   hearing.onerror = e => { $('talk-note').textContent = e.error === 'not-allowed' ? 'The browser blocked the microphone. Allow it for this page, or type instead.' : `Could not hear that (${e.error}). Type instead, or try again.`; stopListening(); }; hearing.onend = () => stopListening(); try { hearing.start(); } catch { stopListening(); } }
@@ -120,7 +157,7 @@ const facing = () => V(-Math.sin(me.yaw), 0, -Math.cos(me.yaw));
 function nearest(reach, cone) { const f = facing(); let best = null, score = reach; for (const r of crew) { const p = r.root.position, d = V(p.x - me.at.x, 0, p.z - me.at.z), l = d.length(); if (l < score && d.divideScalar(l || 1).dot(f) > cone) { best = r; score = l; } } return best; }
 const atPodium = () => Math.hypot(me.at.x - 8.9, me.at.z) < 2.4;
 addEventListener('keydown', e => { if (mode !== 'walk' || talking || e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key.toLowerCase(); held.add(k); if (k.startsWith('arrow') || k === ' ') e.preventDefault(); if (e.repeat) return; if (k === '1') me.weapon = 0; if (k === '2') me.weapon = 1; if (k === '3') me.weapon = 2; if (k === 'm') $('mute').click(); if (k === 'l') setMode('list');
-  if (k === 'e') { if (inspecting) inspect(null); else if (atPodium()) callMeeting(); else if (target && LABEL[target.state]) inspect(target); } if (k === 'f' && target && !target.body) { e.preventDefault(); openTalk(target, false); } if (k === 'v' && target && !target.body) { e.preventDefault(); openTalk(target, true); } if (k === 'c' && target?.mode === 'desk') { if (toMeeting(target)) { meeting ??= { asked: false, turn: 0, next: 0 }; say(target, 'On my way.'); } } });
+  if (k === 'e') { if (inspecting) inspect(null); else if (atPodium()) callMeeting(); else if (target && LABEL[target.state]) inspect(target); } if (k === 'f') { e.preventDefault(); openTalk(target && !target.body ? target : null, false); } if (k === 'v') { e.preventDefault(); openTalk(target && !target.body ? target : null, true); } if (k === 'c' && target?.mode === 'desk') { if (toMeeting(target)) { meeting ??= { asked: false, turn: 0, next: 0 }; say(target, 'On my way.'); } } });
 addEventListener('keyup', e => held.delete(e.key.toLowerCase())); addEventListener('blur', () => held.clear());
 
 function stepPlayer(dt) {
@@ -136,7 +173,7 @@ function stepPlayer(dt) {
     else { const h = me.side > 0 ? right : left, wind = seg(0, .2) - seg(.2, .42), hit = seg(.2, .42) * (1 - seg(.5, 1)); h.position.z += .1 * wind - .36 * hit; h.position.x -= me.side * .2 * hit; h.position.y += .15 * hit; h.rotation.x -= .35 * hit; camera.rotation.z += me.side * .02 * hit; }
     if (!me.struck && u > (me.weapon === 2 ? .56 : .42)) { me.struck = true; if (me.weapon === 2) sfx.crack(); const r = nearest([2.1, 2.5, 3.4][me.weapon], .72); if (r) strike(r, me.weapon, r.root.position.clone().sub(me.at).setY(0).normalize().lerp(V(-f.z, 0, f.x).multiplyScalar(-1), me.weapon ? .35 : 0).normalize()); } }
   hands.updateMatrixWorld(true); stepLash(dt);
-  target = nearest(2.7, .8); const podium = atPodium(), p = $('prompt'); p.hidden = !!inspecting || !(podium || target); if (podium) { $('p-name').textContent = meeting ? 'The meeting is running' : 'Call a meeting'; $('p-keys').textContent = meeting ? 'E  Send everyone back' : 'E  Call four robots in'; } else if (target) { $('p-name').textContent = `${target.name} / ${target.task} · ${target.body ? 'Down' : LABEL[target.mode === 'desk' ? target.clip : target.mode === 'meet' ? 'stand' : 'walk']}`; $('p-keys').textContent = `E  Inspect    F  Type    V  Speak${target.mode === 'desk' ? '    C  Invite to meeting' : ''}`; }
+  target = nearest(2.7, .8); const podium = atPodium(), p = $('prompt'); p.hidden = !!inspecting || !(podium || target); if (podium) { $('p-name').textContent = meeting ? 'The meeting is running' : 'Call a meeting'; $('p-keys').textContent = meeting ? 'E  Send everyone back' : 'E  Call four robots in'; } else if (target) { $('p-name').textContent = `${target.name} / ${target.task} · ${target.body ? 'Down' : LABEL[target.mode === 'desk' ? target.clip : target.mode === 'meet' ? 'stand' : target.mode === 'with' ? 'with' : 'walk']}`; $('p-keys').textContent = `E  Inspect    F  Type    V  Speak${target.mode === 'desk' ? '    C  Invite to meeting' : ''}`; }
 }
 let typist = null;
 function stepRobot(r, dt) {
@@ -144,9 +181,10 @@ function stepRobot(r, dt) {
   else if (r.rise) { r.rising(dt); if (!r.rise) { r.spot = null; home(r); } }
   else {
     if (r.mode === 'walk') { const p = r.path[0]; if (!p) { const f = r.after; r.after = null; if (f) f(); } else { const d = p.clone().sub(r.pos), l = d.length(), go = 1.55 * dt; let turn = Math.atan2(d.x, d.z) - r.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); r.yaw += turn * (1 - Math.exp(-9 * dt)); if (l <= go) { r.pos.copy(p); r.path.shift(); } else r.pos.addScaledVector(d, go / l); } }
+    if (r.mode === 'with') { let turn = Math.atan2(me.at.x - r.pos.x, me.at.z - r.pos.z) - r.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); r.yaw += turn * (1 - Math.exp(-5 * dt)); }
     if (r.mode === 'meet') { let turn = -Math.PI / 2 - r.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); r.yaw += turn * (1 - Math.exp(-6 * dt)); }
     if (r.mode === 'sitting') { const h = r.hop; h.t += dt / .6; const v = Math.min(1, h.t); let turn = r.desk.yaw - h.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); r.pos.set(h.x + (r.desk.x - h.x) * v, 0, h.z + (r.desk.z - h.z) * v); r.yaw = h.yaw + turn * v; if (v >= 1) { r.mode = 'desk'; r.yaw = r.desk.yaw; } }
-    if (r.mode === 'desk') { const c = r.chair, rest = r.state === 'sit' ? 1.15 * (r.i % 2 ? 1 : -1) : r.state === 'celebrate' ? .7 : 0; r.spinV += ((rest - r.spin) * 26 - r.spinV * 5) * dt; r.pos.set(r.desk.x + r.roll.x, 0, r.desk.z + r.roll.z); r.yaw = r.desk.yaw + r.spin; if (r.clip === 'dazed' && r.t > 2.2) r.play(r.state); }
+    if (r.mode === 'desk') { const c = r.chair, rest = 0; r.spinV += ((rest - r.spin) * 26 - r.spinV * 5) * dt; r.pos.set(r.desk.x + r.roll.x, 0, r.desk.z + r.roll.z); r.yaw = r.desk.yaw + r.spin; if (r.clip === 'dazed' && r.t > 2.2) r.play(r.state); if (r.clip === 'celebrate' && r.t > 4.6) { r.state = 'sit'; r.play('sit'); } if (r.due > 0 && r.state === 'work') { r.due -= dt; if (r.due <= 0) { r.state = 'celebrate'; r.play('celebrate'); r.order = null; say(r, `Done: ${lower(r.task)}.`); } } }
     const old = r.t; r.scripted(dt); if (r.mode === 'sitting') r.root.position.y += Math.sin(Math.min(1, r.hop.t) * Math.PI) * .32;
     if (r.mode === 'desk') { const at = r.root.position; if (r === typist && r.clip === 'work' && r.t % 2 < 1.6 && Math.floor(r.t * 5) !== Math.floor(old * 5)) sfx.key(at); if (r === typist && r.clip === 'stuck') { const u = r.t % STUCK_LOOP, w = old % STUCK_LOOP; if (u < .96 && Math.floor(u / .32) !== Math.floor(w / .32)) sfx.key(at); if (u > .98 && w <= .98) sfx.error(at); } if (r.clip === 'celebrate' && r.t % 4.8 > .62 && old % 4.8 <= .62) sfx.cheer(at); }
   }

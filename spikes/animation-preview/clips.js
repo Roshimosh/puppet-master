@@ -23,11 +23,11 @@ const blinkAt = (t, times) => times.some(b => t > b && t < b + .13) ? 1 : 0;
 const breathe = t => 1 + .012 * sin(t * PI * 2 / 3);
 
 function sit(t) {
-  const look = k(t, [[0,0],[1.2,0],[1.6,.5],[2.7,.5],[3.2,-.42],[4.3,-.42],[4.8,0],[6,0]]);
+  const look = k(t, [[0,0],[1.2,0],[1.8,.3],[2.9,.3],[3.5,-.22],[4.4,-.22],[5,0],[6,0]]);
   const swing = t * PI * 2 / 1.5;
   return { p: { ...REST, sq: breathe(t), hy: look, hr: look * -.16, hp: .03 * sin(t * PI * 2 / 3),
-      side: look * -.05, lfz: .3 + .09 * sin(swing), rfz: .3 - .09 * sin(swing),
-      lfy: -.55 + .02 * cos(swing), rfy: -.55 - .02 * cos(swing) },
+      side: look * -.05, lfz: .3 + .025 * sin(swing), rfz: .3 - .025 * sin(swing),
+      lfy: -.55, rfy: -.55 },
     face: { eyes:'open', mouth:'smile', look: look * .6, blink: blinkAt(t, [.8, 2.1, 3.0, 5.2]) }, };
 }
 
