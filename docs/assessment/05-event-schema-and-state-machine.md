@@ -130,7 +130,7 @@ When the user asks for a pause, the state does not change. The field pause becom
 
 During a hold the check says busy, as it does for ordinary work (W). A check can therefore never end a hold. While a hold lasts, a check proves only that the process is alive, or that it has gone.
 
-When a hold reaches its limit, the connector refuses the waiting call. Developer 2 has decided this. Without the refusal the call would run once the hook's own time limit passed, and the pause would be lost without a sign (W). The refusal also ends the turn, so that the agent does not look for another way round. The student is then idle with the reason hold_lapsed. If the connector itself fails during a hold, the call goes ahead and the agent carries on.
+When a hold reaches its limit, the connector refuses the waiting call. Developer 2 has decided this. Without the refusal the call would run once the hook's own time limit passed, and the pause would be lost without a sign (W). Only that call is refused. The turn goes on, so the student is working again, and the agent may do other things (D-B18). The user must therefore be told that the hold has run out. hold.ended with the reason lapsed carries that. If the connector itself fails during a hold, the call goes ahead and the agent carries on.
 
 ### How unknown is entered when events simply stop
 
@@ -223,7 +223,7 @@ Need says yes for always present and null for always present but possibly null. 
 | turn.started | trigger | string | yes | prompt or unknown. It never claims that a person typed. |
 | turn.ended | outcome | string | yes | completed, failed, interrupted, cancelled or unknown |
 | turn.ended | error_kind | string | null | rate_limit, authentication, billing, server, output_limit, request or unknown |
-| turn.ended | interrupted_by | string | null | user, another_agent, hold_lapsed or system |
+| turn.ended | interrupted_by | string | null | user, another_agent or system |
 | turn.ended | background | object | yes | Work still running: a number each for subagents, commands and other |
 | task.step_observed | step_ref | string | yes | The number of an item on the agent's own list, without its text |
 | task.step_observed | status | string | yes | added or completed |
@@ -294,7 +294,7 @@ Token use may be missing. It comes from telemetry, which the installer adds only
 | Elicitation, ElicitationResult | approval.requested, approval.resolved | An MCP server asks the user |
 | Stop | turn.ended: completed | Can fire more than once in a session (D1). background_tasks fills the background field. |
 | StopFailure | turn.ended: failed | |
-| Our own refusal with continue set to false | turn.ended: cancelled, or interrupted with hold_lapsed | No Stop hook follows (W), so the connector sends this itself, with the mechanism connector |
+| Our own refusal with continue set to false, used only for cancel | turn.ended: cancelled | No Stop hook follows (W), so the connector sends this itself, with the mechanism connector |
 | Interrupt | turn.ended: interrupted | Seen in W. Needs version 2.1.335. Does not fire while Claude Code is exiting, or when queued messages interrupt the turn. |
 | SubagentStart, SubagentStop | subagent.started, subagent.ended | A stop without a known start is ignored, because internal helpers also fire it |
 | TaskCreated, TaskCompleted | task.step_observed | Items on the agent's own list, only where the task tools are available |
@@ -375,7 +375,7 @@ Every message has schema_version, type, rev, sent_at, synthetic and payload. Rev
 | task | object or null | task_id, title, blocked_by, steps_done and steps_known of the current task |
 | capabilities | object | For each command: level (supported, partial or unsupported) and why, a sentence for the user |
 
-The reasons are: session_open, turn_finished, interrupted, cancelled, hold_lapsed, missed_end, waiting_dependency (idle); turn_running, helpers_running (working); permission, question, plan_approval, form, other (waiting); hold (held); the error_kind values of turn.ended (failed); closed, closed_mid_work, process_closed (ended); process_gone (crashed); and the five in section 1 (unknown).
+The reasons are: session_open, turn_finished, interrupted, cancelled, missed_end, waiting_dependency (idle); turn_running, helpers_running (working); permission, question, plan_approval, form, other (waiting); hold (held); the error_kind values of turn.ended (failed); closed, closed_mid_work, process_closed (ended); process_gone (crashed); and the five in section 1 (unknown).
 
 All text in an update is untrusted. The interface shows it as plain text.
 
@@ -519,13 +519,14 @@ The scenarios below test the state rules. Each step gives a time in seconds, the
     {"at":1,"type":"hold.engaged","tool_call_id":"c1","payload":{},"expect":["held","hold"],"also":["working"]},
     {"at":61,"type":"agent.checked","payload":{"process":"alive","activity":"busy"},"expect":["held","hold"],"also":["working"]},
     {"at":62,"type":"agent.checked","payload":{"process":"gone","activity":"unknown"},"expect":["crashed","process_gone"]}]},
-  {"name":"hold lapses, so the turn is ended","checks":true,"steps":[
+  {"name":"hold lapses, so only the waiting call is refused","checks":true,"steps":[
     {"at":0,"type":"turn.started","payload":{},"expect":["working","turn_running"]},
     {"at":1,"type":"tool.requested","tool_call_id":"c1","payload":{},"expect":["working","turn_running"]},
     {"at":1,"type":"hold.engaged","tool_call_id":"c1","payload":{},"expect":["held","hold"],"also":["working"]},
     {"at":541,"type":"hold.ended","payload":{"reason":"lapsed"},"expect":["working","turn_running"]},
     {"at":541,"type":"tool.refused","tool_call_id":"c1","payload":{"refused_by":"puppet_master"},"expect":["working","turn_running"]},
-    {"at":542,"type":"turn.ended","payload":{"outcome":"interrupted","interrupted_by":"hold_lapsed","background":{"subagents":0}},"expect":["idle","hold_lapsed"]}]},
+    {"at":543,"type":"tool.requested","tool_call_id":"c2","payload":{},"expect":["working","turn_running"]},
+    {"at":560,"type":"turn.ended","payload":{"outcome":"completed","background":{"subagents":0}},"expect":["idle","turn_finished"]}]},
   {"name":"cancelled from the classroom","checks":true,"steps":[
     {"at":0,"type":"turn.started","payload":{},"expect":["working","turn_running"]},
     {"at":4,"type":"turn.ended","payload":{"outcome":"cancelled","background":{"subagents":0}},"expect":["idle","cancelled"]}]},
@@ -596,7 +597,7 @@ The state names in 0.2-provisional came from a work brief that has been withdraw
 | A clean disconnect differs from silence | Accepted | Same state, different reason. See section 1. |
 | task.step_observed | Accepted | It fits the agent's own task list on Claude Code |
 | A pause can lapse | Accepted, with hold.engaged and hold.ended added | No raw event reported a lapse |
-| After a lapse the agent works on (C04) | Changed. The call is refused and the turn ends, so the result is idle with hold_lapsed. | Someone who pressed pause and walked away does not want the command to run by itself |
+| After a lapse the agent works on (C04) | Accepted, with one addition: the waiting call is refused | Someone who pressed pause and walked away does not want that command to run by itself. Developer 2 decided that the turn goes on (D-B18). |
 | A lower sequence never changes the state | Changed. Late events are applied in order. | It contradicts scenario F02. If turn.started arrives after a later event, the agent would stay idle while it works. |
 | A gap marks the state as possibly incomplete, and later events apply | Accepted | |
 | agent.state_changed, signal.raised, signal.cleared, command.updated, feedback.effect_observed | Accepted | |

@@ -86,7 +86,7 @@ Waking is off by default, and the user switches it on. It starts a turn and uses
 |---|---|---|
 | message.send | Wakes it with the message | Waits, and is added beside the user's next prompt in the terminal. After 24 hours it is timed_out, and nothing happened. |
 | task.assign | Wakes it with the task | Waits until the user's next turn in the terminal has ended, and then starts. After 24 hours it is timed_out, and the task is still on the list. |
-| resume after a hold has lapsed | Wakes it with the words that the user has resumed. The refused call does not come back by itself, so continuing depends on the model. | Fails at once with not_held. The user continues in the terminal. |
+| resume after a hold has lapsed | Fails at once with not_held. The refused call does not come back, and talk can ask for it again. | The same |
 | feedback.corrective | Waits for the next turn, as in the next column. A correction alone is no reason to spend the user's plan. | Waits, and is added beside the user's next prompt |
 | pause, cancel | Fails at once, because nothing is running | The same |
 
@@ -129,7 +129,7 @@ A pause has two steps: requested, and holding. It catches the next tool call, no
 
 If nothing is running, it fails at once with nothing_to_hold. If the turn ends first, it fails with turn_ended, and does not catch a later turn by surprise. A call that was already waiting for the user's approval has passed our hook and is not held.
 
-A hold has a limit, because Claude Code stops waiting for a hook after 600 seconds by default and then lets the call run (S1, W). When the limit is near, the connector refuses the waiting call. This is decided. We propose to do it one minute before the hook's own limit, so that a hold lasts at most 9 minutes. The refusal also ends the turn, and the agent becomes idle with hold_lapsed. The time is given in hold_ends_at. Holds longer than 90 seconds have not been tested.
+A hold has a limit, because Claude Code stops waiting for a hook after 600 seconds by default and then lets the call run (S1, W). When the limit is near, the connector refuses the waiting call. This is decided. We propose to do it one minute before the hook's own limit, so that a hold lasts at most 9 minutes. Only that call is refused. The agent is told not to retry it, and carries on with its turn (D-B18). It may try to reach the same result in another way, so the user must be told when a hold has run out. The time is given in hold_ends_at. Holds longer than 90 seconds have not been tested.
 
 If the connector dies during a hold, the call goes ahead, because Puppet Master must never stop the user's agent by failing. The state becomes unknown, and later the timeline shows that the hold was lost. A pause is a convenience and not a safety barrier.
 
@@ -189,7 +189,7 @@ These checks apply to every command: the sign-in is valid, the agent belongs to 
 | Homework | title, text, check_kind or null, depends_on (a list of tasks) | Title up to 120 characters, text up to 2,000. No circle of dependencies. |
 | Talk | text, remember | Text of 1 to 2,000 characters. Remember as above. |
 | Timeout | None | A turn is running and nothing is held already |
-| Resume | None | A call is held, a pause is requested, or a hold has lapsed and the agent can be woken |
+| Resume | None | A call is held, or a pause is requested |
 | Dismiss: disconnect | None | None |
 | Dismiss: cancel | confirmed | Confirmed is true, and a turn is running |
 | Inspect | GET /api/agents/{agent_id}, with an optional section: task, activity, performance, feedback or instructions | The agent belongs to this classroom |
@@ -357,7 +357,7 @@ The scenarios below test the life of a command as the backend records it. Each s
     {"at":0,"event":"recorded","expect":["pending",null,true]},
     {"at":1,"event":"command.acknowledged","expect":["acknowledged",null,true]},
     {"at":9,"event":"command.finished","status":"failed","reason":"turn_ended","expect":["failed","turn_ended",true]}]},
-  {"name":"resume after a lapsed hold, waking off","type":"resume","expires":15,"steps":[
+  {"name":"resume after a lapsed hold","type":"resume","expires":15,"steps":[
     {"at":0,"event":"recorded","expect":["pending",null,true]},
     {"at":1,"event":"command.finished","status":"failed","reason":"not_held","expect":["failed","not_held",true]}]},
   {"name":"success is refused without an acknowledgement","type":"pause","expires":600,"steps":[
@@ -393,7 +393,7 @@ Because events are applied in order, a success without an acknowledgement can on
 | task.assign succeeds when the turn has started | Accepted | |
 | feedback.positive succeeds when saved | Accepted | The one command that needs no acknowledgement |
 | Pause with no further tool call is timed_out (C03) | Changed to failed with turn_ended | We know at once that it cannot work. Waiting could catch a later, unrelated turn. |
-| Pause that lapses goes back to working (C04) | Changed. The call is refused, and the turn ends. | Developer 2 decided on the refusal |
+| Pause that lapses goes back to working (C04) | Accepted. The waiting call is refused, and the agent works on. | Developer 2 decided both (D-B11, D-B18) |
 | Command to a disconnected agent waits (C08) | Kept for a silent connector. Fails at once after a deliberate disconnect or the end of a session. | There is nothing to wait for |
 | Synthetic commands | Added | A command to a synthetic agent is marked synthetic in every update, and reaches only the connector of that classroom, because the tenant is separate |
 

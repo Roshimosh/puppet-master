@@ -1,0 +1,13 @@
+{
+  "updated_at": "2027-01-01T03:16:00+05:30",
+  "live": false,
+  "note": "Written by hand by the backend side. It gives names and roles, not live states.",
+  "agents": [
+    {"name": "Ada", "role": "Backend manager and builder", "status": "active", "branch": "backend-b1-foundation", "formerly": "Backend manager"},
+    {"name": "Miles", "role": "Git manager: tests, merges, conflicts and the merge log", "status": "active", "branch": "backend-merge-log", "formerly": "Git manager"},
+    {"name": "Iris", "role": "Integrations and the Windows spike", "status": "finished", "branch": null, "formerly": "Worker A"},
+    {"name": "Theo", "role": "Contracts, states and detections", "status": "finished", "branch": null, "formerly": "Worker B"},
+    {"name": "Clara", "role": "Architecture, data, security and cost", "status": "finished", "branch": null, "formerly": "Worker C"},
+    {"name": "Jonah", "role": "Market and risks", "status": "finished", "branch": null, "formerly": "Worker D"}
+  ]
+}
