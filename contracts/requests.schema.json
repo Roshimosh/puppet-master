@@ -1,0 +1,853 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "AboutEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event_id"
+      ],
+      "title": "AboutEvent",
+      "type": "object"
+    },
+    "AboutSignal": {
+      "additionalProperties": false,
+      "properties": {
+        "signal_id": {
+          "format": "uuid",
+          "title": "Signal Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "signal_id"
+      ],
+      "title": "AboutSignal",
+      "type": "object"
+    },
+    "Cancel": {
+      "additionalProperties": false,
+      "properties": {
+        "confirmed": {
+          "title": "Confirmed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "confirmed"
+      ],
+      "title": "Cancel",
+      "type": "object"
+    },
+    "CommandMarkEffect": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        },
+        "verdict": {
+          "enum": [
+            "yes",
+            "no"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        }
+      },
+      "required": [
+        "command_id",
+        "verdict"
+      ],
+      "title": "CommandMarkEffect",
+      "type": "object"
+    },
+    "CommandMarkEffectMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "command.mark_effect",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/CommandMarkEffect"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload"
+      ],
+      "title": "CommandMarkEffectMessage",
+      "type": "object"
+    },
+    "CommandSendMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "command.send",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "discriminator": {
+            "mapping": {
+              "cancel": "#/$defs/SendCancel",
+              "disconnect": "#/$defs/SendDisconnect",
+              "feedback.corrective": "#/$defs/SendFeedbackCorrective",
+              "feedback.positive": "#/$defs/SendFeedbackPositive",
+              "message.send": "#/$defs/SendMessageSend",
+              "pause": "#/$defs/SendPause",
+              "resume": "#/$defs/SendResume",
+              "task.assign": "#/$defs/SendTaskAssign"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/SendFeedbackCorrective"
+            },
+            {
+              "$ref": "#/$defs/SendFeedbackPositive"
+            },
+            {
+              "$ref": "#/$defs/SendTaskAssign"
+            },
+            {
+              "$ref": "#/$defs/SendMessageSend"
+            },
+            {
+              "$ref": "#/$defs/SendPause"
+            },
+            {
+              "$ref": "#/$defs/SendResume"
+            },
+            {
+              "$ref": "#/$defs/SendDisconnect"
+            },
+            {
+              "$ref": "#/$defs/SendCancel"
+            }
+          ],
+          "title": "Payload"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload"
+      ],
+      "title": "CommandSendMessage",
+      "type": "object"
+    },
+    "CommandWithdraw": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "command_id"
+      ],
+      "title": "CommandWithdraw",
+      "type": "object"
+    },
+    "CommandWithdrawMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "command.withdraw",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/CommandWithdraw"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload"
+      ],
+      "title": "CommandWithdrawMessage",
+      "type": "object"
+    },
+    "Disconnect": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "Disconnect",
+      "type": "object"
+    },
+    "FeedbackCorrective": {
+      "additionalProperties": false,
+      "properties": {
+        "gesture": {
+          "pattern": "^[a-z_]{1,32}$",
+          "title": "Gesture",
+          "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Text"
+        },
+        "about": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AboutEvent"
+            },
+            {
+              "$ref": "#/$defs/AboutSignal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "About"
+        },
+        "remember": {
+          "title": "Remember",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "gesture",
+        "text",
+        "about",
+        "remember"
+      ],
+      "title": "FeedbackCorrective",
+      "type": "object"
+    },
+    "FeedbackPositive": {
+      "additionalProperties": false,
+      "properties": {
+        "gesture": {
+          "pattern": "^[a-z_]{1,32}$",
+          "title": "Gesture",
+          "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Text"
+        },
+        "about": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AboutEvent"
+            },
+            {
+              "$ref": "#/$defs/AboutSignal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "About"
+        },
+        "remember": {
+          "title": "Remember",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "gesture",
+        "text",
+        "about",
+        "remember"
+      ],
+      "title": "FeedbackPositive",
+      "type": "object"
+    },
+    "MessageSend": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "remember": {
+          "title": "Remember",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "text",
+        "remember"
+      ],
+      "title": "MessageSend",
+      "type": "object"
+    },
+    "Pause": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "Pause",
+      "type": "object"
+    },
+    "Resume": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "Resume",
+      "type": "object"
+    },
+    "SendCancel": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "cancel",
+          "title": "Type",
+          "type": "string"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/Cancel"
+        }
+      },
+      "required": [
+        "command_id",
+        "type",
+        "agent_id",
+        "session_id",
+        "payload"
+      ],
+      "title": "SendCancel",
+      "type": "object"
+    },
+    "SendDisconnect": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "disconnect",
+          "title": "Type",
+          "type": "string"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/Disconnect"
+        }
+      },
+      "required": [
+        "command_id",
+        "type",
+        "agent_id",
+        "session_id",
+        "payload"
+      ],
+      "title": "SendDisconnect",
+      "type": "object"
+    },
+    "SendFeedbackCorrective": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "feedback.corrective",
+          "title": "Type",
+          "type": "string"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/FeedbackCorrective"
+        }
+      },
+      "required": [
+        "command_id",
+        "type",
+        "agent_id",
+        "session_id",
+        "payload"
+      ],
+      "title": "SendFeedbackCorrective",
+      "type": "object"
+    },
+    "SendFeedbackPositive": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "feedback.positive",
+          "title": "Type",
+          "type": "string"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/FeedbackPositive"
+        }
+      },
+      "required": [
+        "command_id",
+        "type",
+        "agent_id",
+        "session_id",
+        "payload"
+      ],
+      "title": "SendFeedbackPositive",
+      "type": "object"
+    },
+    "SendMessageSend": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "message.send",
+          "title": "Type",
+          "type": "string"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/MessageSend"
+        }
+      },
+      "required": [
+        "command_id",
+        "type",
+        "agent_id",
+        "session_id",
+        "payload"
+      ],
+      "title": "SendMessageSend",
+      "type": "object"
+    },
+    "SendPause": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "pause",
+          "title": "Type",
+          "type": "string"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/Pause"
+        }
+      },
+      "required": [
+        "command_id",
+        "type",
+        "agent_id",
+        "session_id",
+        "payload"
+      ],
+      "title": "SendPause",
+      "type": "object"
+    },
+    "SendResume": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "resume",
+          "title": "Type",
+          "type": "string"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/Resume"
+        }
+      },
+      "required": [
+        "command_id",
+        "type",
+        "agent_id",
+        "session_id",
+        "payload"
+      ],
+      "title": "SendResume",
+      "type": "object"
+    },
+    "SendTaskAssign": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "task.assign",
+          "title": "Type",
+          "type": "string"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/TaskAssign"
+        }
+      },
+      "required": [
+        "command_id",
+        "type",
+        "agent_id",
+        "session_id",
+        "payload"
+      ],
+      "title": "SendTaskAssign",
+      "type": "object"
+    },
+    "TaskAccept": {
+      "additionalProperties": false,
+      "properties": {
+        "task_id": {
+          "format": "uuid",
+          "title": "Task Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id"
+      ],
+      "title": "TaskAccept",
+      "type": "object"
+    },
+    "TaskAcceptMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "task.accept",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/TaskAccept"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload"
+      ],
+      "title": "TaskAcceptMessage",
+      "type": "object"
+    },
+    "TaskAssign": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 2000,
+          "title": "Text",
+          "type": "string"
+        },
+        "check_kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "test",
+                "build",
+                "lint",
+                "typecheck"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Check Kind"
+        },
+        "depends_on": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Depends On",
+          "type": "array"
+        }
+      },
+      "required": [
+        "title",
+        "text",
+        "check_kind",
+        "depends_on"
+      ],
+      "title": "TaskAssign",
+      "type": "object"
+    },
+    "TaskReopen": {
+      "additionalProperties": false,
+      "properties": {
+        "task_id": {
+          "format": "uuid",
+          "title": "Task Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id"
+      ],
+      "title": "TaskReopen",
+      "type": "object"
+    },
+    "TaskReopenMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "task.reopen",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/TaskReopen"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload"
+      ],
+      "title": "TaskReopenMessage",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "command.mark_effect": "#/$defs/CommandMarkEffectMessage",
+      "command.send": "#/$defs/CommandSendMessage",
+      "command.withdraw": "#/$defs/CommandWithdrawMessage",
+      "task.accept": "#/$defs/TaskAcceptMessage",
+      "task.reopen": "#/$defs/TaskReopenMessage"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/CommandSendMessage"
+    },
+    {
+      "$ref": "#/$defs/CommandWithdrawMessage"
+    },
+    {
+      "$ref": "#/$defs/CommandMarkEffectMessage"
+    },
+    {
+      "$ref": "#/$defs/TaskAcceptMessage"
+    },
+    {
+      "$ref": "#/$defs/TaskReopenMessage"
+    }
+  ]
+}

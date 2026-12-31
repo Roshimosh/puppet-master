@@ -355,6 +355,283 @@
       "title": "Capability",
       "type": "object"
     },
+    "CommandView": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "feedback.corrective",
+            "feedback.positive",
+            "task.assign",
+            "message.send",
+            "pause",
+            "resume",
+            "disconnect",
+            "cancel"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "gesture": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z_]{1,32}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Gesture"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "acknowledged",
+            "succeeded",
+            "failed",
+            "unsupported",
+            "timed_out"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "waiting_for_agent",
+                "waiting_dependency",
+                "nothing_to_hold",
+                "already_held",
+                "not_held",
+                "turn_ended",
+                "nothing_running",
+                "session_changed",
+                "session_ended",
+                "disconnected",
+                "dependency_cancelled",
+                "nothing_to_deliver",
+                "withdrawn",
+                "expired",
+                "no_confirmation",
+                "not_supported",
+                "connector_error"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        },
+        "outcome_known": {
+          "title": "Outcome Known",
+          "type": "boolean"
+        },
+        "issued_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Issued At",
+          "type": "string"
+        },
+        "expires_at": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Expires At"
+        },
+        "acknowledged_at": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Acknowledged At"
+        },
+        "handed_over_at": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Handed Over At"
+        },
+        "delivered_at": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Delivered At"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Finished At"
+        },
+        "confirmed_by": {
+          "anyOf": [
+            {
+              "enum": [
+                "platform",
+                "connector"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confirmed By"
+        },
+        "acted_on": {
+          "anyOf": [
+            {
+              "enum": [
+                "yes",
+                "no",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Acted On"
+        },
+        "late_result": {
+          "anyOf": [
+            {
+              "enum": [
+                "succeeded",
+                "failed",
+                "unsupported",
+                "timed_out"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Late Result"
+        }
+      },
+      "required": [
+        "command_id",
+        "type",
+        "gesture",
+        "agent_id",
+        "session_id",
+        "status",
+        "reason",
+        "outcome_known",
+        "issued_at",
+        "expires_at",
+        "acknowledged_at",
+        "handed_over_at",
+        "delivered_at",
+        "finished_at",
+        "confirmed_by",
+        "acted_on",
+        "late_result"
+      ],
+      "title": "CommandView",
+      "type": "object"
+    },
+    "CommandViewMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "command.updated",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/CommandView"
+        },
+        "rev": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Rev",
+          "type": "integer"
+        },
+        "sent_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload",
+        "rev",
+        "sent_at",
+        "synthetic"
+      ],
+      "title": "CommandViewMessage",
+      "type": "object"
+    },
     "CurrentTask": {
       "additionalProperties": false,
       "properties": {
@@ -401,6 +678,107 @@
         "steps_known"
       ],
       "title": "CurrentTask",
+      "type": "object"
+    },
+    "FeedbackEffectObserved": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "verdict": {
+          "enum": [
+            "yes",
+            "no",
+            "unknown"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        },
+        "basis": {
+          "enum": [
+            "signal_raised_again",
+            "call_repeated",
+            "not_repeated",
+            "user_marked",
+            "cannot_tell"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "evidence_event_ids": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Evidence Event Ids",
+          "type": "array"
+        },
+        "at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "command_id",
+        "agent_id",
+        "verdict",
+        "basis",
+        "evidence_event_ids",
+        "at"
+      ],
+      "title": "FeedbackEffectObserved",
+      "type": "object"
+    },
+    "FeedbackEffectObservedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "feedback.effect_observed",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/FeedbackEffectObserved"
+        },
+        "rev": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Rev",
+          "type": "integer"
+        },
+        "sent_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload",
+        "rev",
+        "sent_at",
+        "synthetic"
+      ],
+      "title": "FeedbackEffectObservedMessage",
       "type": "object"
     },
     "Ping": {
@@ -450,6 +828,111 @@
         "synthetic"
       ],
       "title": "PingMessage",
+      "type": "object"
+    },
+    "RequestRejected": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "invalid_request",
+            "unknown_agent",
+            "not_allowed",
+            "id_conflict",
+            "too_large",
+            "too_many_requests",
+            "unsupported_version",
+            "too_late",
+            "server_error"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 4000,
+          "title": "Message",
+          "type": "string"
+        },
+        "field": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Field"
+        },
+        "command_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Command Id"
+        },
+        "can_retry": {
+          "title": "Can Retry",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "field",
+        "command_id",
+        "can_retry"
+      ],
+      "title": "RequestRejected",
+      "type": "object"
+    },
+    "RequestRejectedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "request.rejected",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/RequestRejected"
+        },
+        "rev": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Rev",
+          "type": "integer"
+        },
+        "sent_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Sent At",
+          "type": "string"
+        },
+        "synthetic": {
+          "title": "Synthetic",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload",
+        "rev",
+        "sent_at",
+        "synthetic"
+      ],
+      "title": "RequestRejectedMessage",
       "type": "object"
     },
     "TaskFinished": {
@@ -698,7 +1181,10 @@
     "mapping": {
       "agent.removed": "#/$defs/AgentRemovedMessage",
       "agent.state_changed": "#/$defs/AgentViewMessage",
+      "command.updated": "#/$defs/CommandViewMessage",
+      "feedback.effect_observed": "#/$defs/FeedbackEffectObservedMessage",
       "ping": "#/$defs/PingMessage",
+      "request.rejected": "#/$defs/RequestRejectedMessage",
       "task.finished": "#/$defs/TaskFinishedMessage",
       "timeline.added": "#/$defs/TimelineAddedMessage"
     },
@@ -716,6 +1202,15 @@
     },
     {
       "$ref": "#/$defs/TimelineAddedMessage"
+    },
+    {
+      "$ref": "#/$defs/CommandViewMessage"
+    },
+    {
+      "$ref": "#/$defs/RequestRejectedMessage"
+    },
+    {
+      "$ref": "#/$defs/FeedbackEffectObservedMessage"
     },
     {
       "$ref": "#/$defs/PingMessage"

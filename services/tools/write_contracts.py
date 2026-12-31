@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).parents[2]
 sys.path.insert(0, str(ROOT / "services/backend"))
-from puppet_backend.contract import EVENTS, REPLIES, UPDATES  # noqa: E402
+from puppet_backend.contract import EVENTS, REPLIES, REQUESTS, UPDATES  # noqa: E402
 
 
 def _dump(value) -> str:
@@ -22,7 +22,7 @@ def files() -> dict[str, str]:
 
     events, updates, states, replies = blocks("05-*.md")
     out = {f"{name}.schema.json": _dump({"$schema": "https://json-schema.org/draft/2020-12/schema", **adapter.json_schema()})
-           for name, adapter in {"events": EVENTS, "link-replies": REPLIES, "updates": UPDATES}.items()}
+           for name, adapter in {"events": EVENTS, "link-replies": REPLIES, "requests": REQUESTS, "updates": UPDATES}.items()}
     out |= {f"examples/{name}.json": _dump(value) for name, value in
             {"events": events, "updates": updates, "state-scenarios": states, "link-replies": replies}.items()}
     messages, *rest = blocks("06-*.md")

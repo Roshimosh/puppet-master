@@ -1,7 +1,7 @@
-"""The event contract, version 1.0 (docs/assessment/05). Anything not listed here is refused, because the list is a privacy protection."""
+"""The contract for events and commands, version 1.0 (docs/assessment/05 and 06). Anything not listed here is refused, because the list is a privacy protection."""
 
 from datetime import datetime
-from typing import Annotated, Any, Literal, Union
+from typing import Annotated, Any, Literal, Union, get_args
 from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, TypeAdapter, create_model, model_validator
@@ -154,8 +154,8 @@ class LostEvent(Event):
     agent_id: UUID = None
 
 
-def _union(models: dict[str, type[BaseModel]], base) -> TypeAdapter:
-    made = [create_model(f"{model.__name__}Message", __base__=base(kind), type=(Literal[kind], ...), payload=(model, ...)) for kind, model in models.items()]
+def _union(models: dict[str, Any], base) -> TypeAdapter:
+    made = [create_model(f"{model.__name__ if isinstance(model, type) else _payload(kind).__name__}Message", __base__=base(kind), type=(Literal[kind], ...), payload=(model, ...)) for kind, model in models.items()]
     return TypeAdapter(Annotated[Union[tuple(made)], Field(discriminator="type")])
 
 
@@ -168,6 +168,66 @@ class Reply(Strict):
     payload: Strict
 
 
+# Commands. A field that is not listed is refused here too.
+Typed = Annotated[str, StringConstraints(max_length=2000), AfterValidator(_no_nul)]
+Gesture = Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,32}$")]  # chosen by the web client and never interpreted
+CheckKind = Literal["test", "build", "lint", "typecheck"]
+FinalStatus = Literal["succeeded", "failed", "unsupported", "timed_out"]
+Reason = Literal["waiting_for_agent", "waiting_dependency", "nothing_to_hold", "already_held", "not_held", "turn_ended", "nothing_running",
+                 "session_changed", "session_ended", "disconnected", "dependency_cancelled", "nothing_to_deliver", "withdrawn", "expired",
+                 "no_confirmation", "not_supported", "connector_error"]
+REASONS = get_args(Reason)
+
+
+class AboutEvent(Strict):
+    event_id: UUID
+
+
+class AboutSignal(Strict):
+    signal_id: UUID
+
+
+_FEEDBACK = dict(gesture=Gesture, text=Typed | None, about=AboutEvent | AboutSignal | None, remember=bool)
+COMMANDS: dict[str, type[Strict]] = {kind: _payload(kind, **fields) for kind, fields in {
+    "feedback.corrective": _FEEDBACK,
+    "feedback.positive": _FEEDBACK,
+    "task.assign": dict(title=Annotated[str, StringConstraints(min_length=1, max_length=120), AfterValidator(_no_nul)], text=Typed,
+                        check_kind=CheckKind | None, depends_on=list[UUID]),
+    "message.send": dict(text=Annotated[Typed, StringConstraints(min_length=1)], remember=bool),
+    "pause": {},
+    "resume": {},
+    "disconnect": {},
+    "cancel": dict(confirmed=bool),
+}.items()}
+
+
+class Command(Strict):
+    command_id: UUID
+    type: str
+    agent_id: UUID
+    session_id: Id | None
+    payload: Strict
+
+
+class IssuedCommand(Command):
+    issued_at: Time
+    expires_at: Time
+
+
+def _commands(base: type[Command], prefix: str) -> Any:
+    made = [create_model(prefix + model.__name__, __base__=base, type=(Literal[kind], ...), payload=(model, ...)) for kind, model in COMMANDS.items()]
+    return Annotated[Union[tuple(made)], Field(discriminator="type")]
+
+
+# What the web client may ask. signal.mark and classroom.get follow with phases B4 and B3.
+REQUESTS = _union({
+    "command.send": _commands(Command, "Send"),
+    "command.withdraw": _payload("command.withdraw", command_id=UUID),
+    "command.mark_effect": _payload("command.mark_effect", command_id=UUID, verdict=Literal["yes", "no"]),
+    "task.accept": _payload("task.accept", task_id=UUID),
+    "task.reopen": _payload("task.reopen", task_id=UUID),
+}, lambda kind: Reply)
+
 REPLIES = _union({kind: _payload(kind, **fields) for kind, fields in {
     "connection.accepted": dict(confirmed_sequence=Count, heartbeat_ms=Count),
     "connection.refused": dict(code=Literal["not_allowed", "revoked", "unsupported_version", "test_mode_off"]),
@@ -175,7 +235,8 @@ REPLIES = _union({kind: _payload(kind, **fields) for kind, fields in {
     "events.resend": dict(from_sequence=Sequence, to_sequence=Sequence),
     "event.rejected": dict(event_id=UUID | None, sequence=Sequence | None, field=Text | None,
                            code=Literal["invalid", "unknown_field", "unknown_type", "unknown_agent", "synthetic_mismatch", "id_reused", "too_large"]),
-}.items()}, lambda kind: Reply)
+    "command.withdraw": dict(command_id=UUID),
+}.items()} | {"command.send": _commands(IssuedCommand, "Issued")}, lambda kind: Reply)
 
 
 class WaitingFor(Strict):
@@ -232,6 +293,35 @@ class TimelineEntry(Strict):
     summary: Annotated[str, StringConstraints(min_length=1, max_length=200)]
 
 
+class CommandView(Strict):
+    command_id: UUID
+    type: Literal[tuple(COMMANDS)]
+    gesture: Gesture | None
+    agent_id: UUID
+    session_id: Id | None
+    status: Literal["pending", "acknowledged", "succeeded", "failed", "unsupported", "timed_out"]
+    reason: Reason | None
+    outcome_known: bool
+    issued_at: Time
+    expires_at: Time | None
+    acknowledged_at: Time | None
+    handed_over_at: Time | None
+    delivered_at: Time | None
+    finished_at: Time | None
+    confirmed_by: Literal["platform", "connector"] | None
+    acted_on: Literal["yes", "no", "unknown"] | None
+    late_result: FinalStatus | None
+
+
+class RequestRejected(Strict):
+    code: Literal["invalid_request", "unknown_agent", "not_allowed", "id_conflict", "too_large", "too_many_requests", "unsupported_version", "too_late",
+                  "server_error"]
+    message: Text
+    field: Text | None
+    command_id: UUID | None
+    can_retry: bool
+
+
 class Update(Reply):
     rev: Count
     sent_at: Time
@@ -243,9 +333,15 @@ UPDATES = _union({
     "agent.removed": _payload("agent.removed", agent_id=UUID),
     "task.finished": _payload("task.finished", task_id=UUID, agent_id=UUID, basis=Literal["agent_reported", "check_passed", "user_accepted"], at=Time),
     "timeline.added": _payload("timeline.added", agent_id=UUID, replayed=bool, entries=list[TimelineEntry]),
+    "command.updated": CommandView,
+    "request.rejected": RequestRejected,
+    "feedback.effect_observed": _payload(
+        "feedback.effect_observed", command_id=UUID, agent_id=UUID, verdict=Literal["yes", "no", "unknown"],
+        basis=Literal["signal_raised_again", "call_repeated", "not_repeated", "user_marked", "cannot_tell"], evidence_event_ids=list[UUID], at=Time),
     "ping": _payload("ping"),
 }, lambda kind: Update)
 
 parse_event = EVENTS.validate_json
 parse_link_reply = REPLIES.validate_json
+parse_request = REQUESTS.validate_json
 parse_update = UPDATES.validate_json

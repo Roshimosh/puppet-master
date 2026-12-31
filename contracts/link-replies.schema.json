@@ -1,6 +1,154 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "AboutEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event_id"
+      ],
+      "title": "AboutEvent",
+      "type": "object"
+    },
+    "AboutSignal": {
+      "additionalProperties": false,
+      "properties": {
+        "signal_id": {
+          "format": "uuid",
+          "title": "Signal Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "signal_id"
+      ],
+      "title": "AboutSignal",
+      "type": "object"
+    },
+    "Cancel": {
+      "additionalProperties": false,
+      "properties": {
+        "confirmed": {
+          "title": "Confirmed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "confirmed"
+      ],
+      "title": "Cancel",
+      "type": "object"
+    },
+    "CommandSendMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "command.send",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "discriminator": {
+            "mapping": {
+              "cancel": "#/$defs/IssuedCancel",
+              "disconnect": "#/$defs/IssuedDisconnect",
+              "feedback.corrective": "#/$defs/IssuedFeedbackCorrective",
+              "feedback.positive": "#/$defs/IssuedFeedbackPositive",
+              "message.send": "#/$defs/IssuedMessageSend",
+              "pause": "#/$defs/IssuedPause",
+              "resume": "#/$defs/IssuedResume",
+              "task.assign": "#/$defs/IssuedTaskAssign"
+            },
+            "propertyName": "type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/IssuedFeedbackCorrective"
+            },
+            {
+              "$ref": "#/$defs/IssuedFeedbackPositive"
+            },
+            {
+              "$ref": "#/$defs/IssuedTaskAssign"
+            },
+            {
+              "$ref": "#/$defs/IssuedMessageSend"
+            },
+            {
+              "$ref": "#/$defs/IssuedPause"
+            },
+            {
+              "$ref": "#/$defs/IssuedResume"
+            },
+            {
+              "$ref": "#/$defs/IssuedDisconnect"
+            },
+            {
+              "$ref": "#/$defs/IssuedCancel"
+            }
+          ],
+          "title": "Payload"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload"
+      ],
+      "title": "CommandSendMessage",
+      "type": "object"
+    },
+    "CommandWithdraw": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "command_id"
+      ],
+      "title": "CommandWithdraw",
+      "type": "object"
+    },
+    "CommandWithdrawMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "command.withdraw",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/CommandWithdraw"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload"
+      ],
+      "title": "CommandWithdrawMessage",
+      "type": "object"
+    },
     "ConnectionAccepted": {
       "additionalProperties": false,
       "properties": {
@@ -92,6 +240,12 @@
         "payload"
       ],
       "title": "ConnectionRefusedMessage",
+      "type": "object"
+    },
+    "Disconnect": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "Disconnect",
       "type": "object"
     },
     "EventRejected": {
@@ -270,10 +424,646 @@
       ],
       "title": "EventsResendMessage",
       "type": "object"
+    },
+    "FeedbackCorrective": {
+      "additionalProperties": false,
+      "properties": {
+        "gesture": {
+          "pattern": "^[a-z_]{1,32}$",
+          "title": "Gesture",
+          "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Text"
+        },
+        "about": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AboutEvent"
+            },
+            {
+              "$ref": "#/$defs/AboutSignal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "About"
+        },
+        "remember": {
+          "title": "Remember",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "gesture",
+        "text",
+        "about",
+        "remember"
+      ],
+      "title": "FeedbackCorrective",
+      "type": "object"
+    },
+    "FeedbackPositive": {
+      "additionalProperties": false,
+      "properties": {
+        "gesture": {
+          "pattern": "^[a-z_]{1,32}$",
+          "title": "Gesture",
+          "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Text"
+        },
+        "about": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AboutEvent"
+            },
+            {
+              "$ref": "#/$defs/AboutSignal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "About"
+        },
+        "remember": {
+          "title": "Remember",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "gesture",
+        "text",
+        "about",
+        "remember"
+      ],
+      "title": "FeedbackPositive",
+      "type": "object"
+    },
+    "IssuedCancel": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "cancel",
+          "title": "Type",
+          "type": "string"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/Cancel"
+        },
+        "issued_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Issued At",
+          "type": "string"
+        },
+        "expires_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Expires At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "command_id",
+        "type",
+        "agent_id",
+        "session_id",
+        "payload",
+        "issued_at",
+        "expires_at"
+      ],
+      "title": "IssuedCancel",
+      "type": "object"
+    },
+    "IssuedDisconnect": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "disconnect",
+          "title": "Type",
+          "type": "string"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/Disconnect"
+        },
+        "issued_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Issued At",
+          "type": "string"
+        },
+        "expires_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Expires At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "command_id",
+        "type",
+        "agent_id",
+        "session_id",
+        "payload",
+        "issued_at",
+        "expires_at"
+      ],
+      "title": "IssuedDisconnect",
+      "type": "object"
+    },
+    "IssuedFeedbackCorrective": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "feedback.corrective",
+          "title": "Type",
+          "type": "string"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/FeedbackCorrective"
+        },
+        "issued_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Issued At",
+          "type": "string"
+        },
+        "expires_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Expires At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "command_id",
+        "type",
+        "agent_id",
+        "session_id",
+        "payload",
+        "issued_at",
+        "expires_at"
+      ],
+      "title": "IssuedFeedbackCorrective",
+      "type": "object"
+    },
+    "IssuedFeedbackPositive": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "feedback.positive",
+          "title": "Type",
+          "type": "string"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/FeedbackPositive"
+        },
+        "issued_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Issued At",
+          "type": "string"
+        },
+        "expires_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Expires At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "command_id",
+        "type",
+        "agent_id",
+        "session_id",
+        "payload",
+        "issued_at",
+        "expires_at"
+      ],
+      "title": "IssuedFeedbackPositive",
+      "type": "object"
+    },
+    "IssuedMessageSend": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "message.send",
+          "title": "Type",
+          "type": "string"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/MessageSend"
+        },
+        "issued_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Issued At",
+          "type": "string"
+        },
+        "expires_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Expires At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "command_id",
+        "type",
+        "agent_id",
+        "session_id",
+        "payload",
+        "issued_at",
+        "expires_at"
+      ],
+      "title": "IssuedMessageSend",
+      "type": "object"
+    },
+    "IssuedPause": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "pause",
+          "title": "Type",
+          "type": "string"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/Pause"
+        },
+        "issued_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Issued At",
+          "type": "string"
+        },
+        "expires_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Expires At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "command_id",
+        "type",
+        "agent_id",
+        "session_id",
+        "payload",
+        "issued_at",
+        "expires_at"
+      ],
+      "title": "IssuedPause",
+      "type": "object"
+    },
+    "IssuedResume": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "resume",
+          "title": "Type",
+          "type": "string"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/Resume"
+        },
+        "issued_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Issued At",
+          "type": "string"
+        },
+        "expires_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Expires At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "command_id",
+        "type",
+        "agent_id",
+        "session_id",
+        "payload",
+        "issued_at",
+        "expires_at"
+      ],
+      "title": "IssuedResume",
+      "type": "object"
+    },
+    "IssuedTaskAssign": {
+      "additionalProperties": false,
+      "properties": {
+        "command_id": {
+          "format": "uuid",
+          "title": "Command Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "task.assign",
+          "title": "Type",
+          "type": "string"
+        },
+        "agent_id": {
+          "format": "uuid",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Session Id"
+        },
+        "payload": {
+          "$ref": "#/$defs/TaskAssign"
+        },
+        "issued_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Issued At",
+          "type": "string"
+        },
+        "expires_at": {
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$",
+          "title": "Expires At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "command_id",
+        "type",
+        "agent_id",
+        "session_id",
+        "payload",
+        "issued_at",
+        "expires_at"
+      ],
+      "title": "IssuedTaskAssign",
+      "type": "object"
+    },
+    "MessageSend": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "remember": {
+          "title": "Remember",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "text",
+        "remember"
+      ],
+      "title": "MessageSend",
+      "type": "object"
+    },
+    "Pause": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "Pause",
+      "type": "object"
+    },
+    "Resume": {
+      "additionalProperties": false,
+      "properties": {},
+      "title": "Resume",
+      "type": "object"
+    },
+    "TaskAssign": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 2000,
+          "title": "Text",
+          "type": "string"
+        },
+        "check_kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "test",
+                "build",
+                "lint",
+                "typecheck"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Check Kind"
+        },
+        "depends_on": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Depends On",
+          "type": "array"
+        }
+      },
+      "required": [
+        "title",
+        "text",
+        "check_kind",
+        "depends_on"
+      ],
+      "title": "TaskAssign",
+      "type": "object"
     }
   },
   "discriminator": {
     "mapping": {
+      "command.send": "#/$defs/CommandSendMessage",
+      "command.withdraw": "#/$defs/CommandWithdrawMessage",
       "connection.accepted": "#/$defs/ConnectionAcceptedMessage",
       "connection.refused": "#/$defs/ConnectionRefusedMessage",
       "event.rejected": "#/$defs/EventRejectedMessage",
@@ -297,6 +1087,12 @@
     },
     {
       "$ref": "#/$defs/EventRejectedMessage"
+    },
+    {
+      "$ref": "#/$defs/CommandWithdrawMessage"
+    },
+    {
+      "$ref": "#/$defs/CommandSendMessage"
     }
   ]
 }
