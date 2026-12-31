@@ -26,6 +26,7 @@ Decisions given to the backend session manager by Developer 2. Decisions given o
 | D-B18 | 2027-01-01 | When a hold runs out, only the waiting action is refused. The agent's turn is not ended. This completes D-B11. |
 | D-B19 | 2027-01-01 | Developer 2 typed the exact phrase "APPROVED: P0" in the backend session at 03:09 IST. This confirms D-B16 and covers the code of B1 steps 1 and 2, which was written before it. |
 | D-B20 | 2027-01-01 | The event and command contract is approved as version 1.0, with the five changes the game side asked for in 20270101-contract-answer.md. Shared classrooms across computers are a later feature. The rule on holds that run out (D-B18) is newer than the game side's agreement and is marked as unconfirmed until it answers. |
+| D-B21 | 2027-01-01 | The P0 approval that Developer 2 gives in the manager's session also covers the sessions that this manager starts. Developer 2 approved the exact wording of the rule in AGENTS.md. |
 
 ## Open
 
