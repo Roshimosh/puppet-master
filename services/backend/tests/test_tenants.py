@@ -5,13 +5,19 @@ import uuid
 
 import psycopg
 import pytest
+from conftest import connected, registered, turn_started
 
 from puppet_backend.db import tenant_tx
 
 
-def test_a_tenant_sees_only_its_own_rows(pool, two_tenants):
+def test_a_tenant_sees_only_its_own_rows(pool, two_tenants, link, new_token):
     a, b = two_tenants
-    for table in ("tenants", "memberships", "connectors"):
+    for who in (a, b):
+        with link(new_token(who), connected()) as ws:
+            ws.send(registered(1), "x", turn_started(2, agent_id="a9e10000-0000-4000-8000-00000000000f"))
+            for _ in range(4):
+                ws.reply()
+    for table in ("tenants", "memberships", "connectors", "agents", "streams", "events", "event_gaps"):
         with tenant_tx(pool, a.tenant_id) as conn:
             found = {r[0] for r in conn.execute(f"select tenant_id from {table}")}
         assert found == {a.tenant_id}, table

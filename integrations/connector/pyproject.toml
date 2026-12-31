@@ -1,0 +1,17 @@
+[project]
+name = "puppet-connector"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["websockets"]
+
+[dependency-groups]
+# Everything after pytest is for the backend, which the tests start.
+dev = ["pytest", "fastapi", "uvicorn", "psycopg[binary,pool]", "httpx2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "../../services/backend"]
+filterwarnings = ["error"]
+
+[tool.uv]
+package = false

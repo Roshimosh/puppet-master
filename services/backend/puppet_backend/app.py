@@ -1,16 +1,22 @@
+import asyncio
 import hashlib
 import secrets
+from datetime import datetime, timezone
 from typing import Annotated, NamedTuple
 from urllib.parse import urlsplit
 from uuid import UUID
 
 import psycopg
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
+from . import intake
+from .agents import agent_views
+from .contract import AgentView
 from .db import tenant_tx
+from .intake import Connector
 from .signin import SESSION_SECONDS, SignIn
 
 COOKIE = "puppet_session"
@@ -23,19 +29,13 @@ class Member(NamedTuple):
     role: str
 
 
-class Connector(NamedTuple):
-    tenant_id: UUID
-    connector_id: UUID
-    status: str
-
-
 class NewConnector(BaseModel):
     model_config = ConfigDict(extra="forbid")  # a tenant named in a request is an error, not ignored
     label: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 
-def create_app(pool: ConnectionPool, origin: str, signin: SignIn) -> FastAPI:
-    """origin is the exact address of the interface, for example http://127.0.0.1:8765."""
+def create_app(pool: ConnectionPool, origin: str, signin: SignIn, test_mode: bool = False) -> FastAPI:
+    """origin is the exact address of the interface, for example http://127.0.0.1:8765. test_mode lets synthetic connectors in."""
     app = FastAPI(title="Puppet Master", docs_url=None, redoc_url=None, openapi_url=None)
     host = urlsplit(origin).netloc
 
@@ -68,14 +68,20 @@ def create_app(pool: ConnectionPool, origin: str, signin: SignIn) -> FastAPI:
             raise HTTPException(403)
         return who
 
+    def find_connector(authorization: str) -> Connector | None:
+        """Also finds revoked ones, so every caller has to look at the status."""
+        scheme, _, token = authorization.partition(" ")
+        if scheme.lower() != "bearer" or not token:
+            return None
+        with pool.connection() as conn:
+            row = conn.execute("select * from find_connector(%s)", [_hash(token)]).fetchone()
+        return row and Connector(*row)
+
     def connector(request: Request) -> Connector:
-        scheme, _, token = request.headers.get("authorization", "").partition(" ")
-        if scheme.lower() == "bearer" and token:
-            with pool.connection() as conn:
-                row = conn.execute("select * from find_connector(%s)", [_hash(token)]).fetchone()
-            if row:
-                return Connector(*row)
-        raise HTTPException(401)
+        found = find_connector(request.headers.get("authorization", ""))
+        if found is None or found.status == "revoked":
+            raise HTTPException(401)
+        return found
 
     @app.get("/health")
     def health():
@@ -133,9 +139,22 @@ def create_app(pool: ConnectionPool, origin: str, signin: SignIn) -> FastAPI:
         if not found:
             raise HTTPException(404)
 
+    @app.get("/api/v1/agents")
+    def list_agents(who: Annotated[Member, Depends(member)]) -> dict[str, list[AgentView]]:
+        with tenant_tx(pool, who.tenant_id) as conn:
+            return {"agents": agent_views(conn, datetime.now(timezone.utc))}
+
     @app.get("/api/v1/connector/self")
     def connector_self(who: Annotated[Connector, Depends(connector)]):
         return {"connector_id": who.connector_id, "status": who.status}
+
+    @app.websocket("/api/v1/connector/link")
+    async def connector_link(ws: WebSocket):
+        # The check above is for ordinary requests only. A connector is not a web page, so it has no Origin.
+        if ws.headers.get("host") != host or "origin" in ws.headers:
+            await ws.close(1008)
+            return
+        await intake.serve(ws, pool, await asyncio.to_thread(find_connector, ws.headers.get("authorization", "")), test_mode)
 
     return app
 
