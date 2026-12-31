@@ -1,0 +1,173 @@
+"""Hooks in, states out: the connector with the real backend and a real PostgreSQL."""
+
+import hashlib
+import json
+import secrets
+import socket
+import threading
+import time
+from types import SimpleNamespace
+
+import psycopg
+import pytest
+from conftest import KEY, ROOT, hook, use
+from httpx2 import Client
+from psycopg_pool import ConnectionPool
+from test_hooks import post, settle
+
+from puppet_backend.__main__ import local_owner, server
+from puppet_backend.app import create_app
+from puppet_backend.cluster import Cluster
+from puppet_backend.migrate import migrate
+from puppet_backend.signin import SignIn
+from puppet_connector.connector import Connector
+from puppet_connector.link import check_address
+from puppet_connector.store import Store
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@pytest.fixture(scope="module")
+def database(tmp_path_factory):
+    c = Cluster(tmp_path_factory.mktemp("pg") / "data", free_port())
+    c.start()
+    migrate(c.admin_dsn, c.app_password)
+    yield c
+    c.stop()
+
+
+@pytest.fixture
+def backend(database):
+    """Can be started and stopped, always at the same address."""
+    port, signin, token = free_port(), SignIn(), secrets.token_urlsafe(32)
+    who = local_owner(database.admin_dsn)
+    with psycopg.connect(database.admin_dsn, autocommit=True) as admin:
+        admin.execute("truncate connectors cascade")
+        admin.execute("insert into connectors (tenant_id, label, token_hash) values (%s, 'x', %s)", [who.tenant_id, hashlib.sha256(token.encode()).digest()])
+        with ConnectionPool(database.app_dsn, min_size=1, max_size=3, open=True) as pool:
+            running = []
+
+            def start():
+                s = server(create_app(pool, f"http://127.0.0.1:{port}", signin), port)
+                t = threading.Thread(target=s.run)
+                t.start()
+                running.append((s, t))
+                until(lambda: s.started)
+
+            def stop():
+                s, t = running.pop()
+                s.should_exit = True
+                t.join()
+
+            def agents():
+                with Client(base_url=f"http://127.0.0.1:{port}") as c:
+                    c.get("/signin", params={"code": signin.new_code(*who)})
+                    return c.get("/api/v1/agents").json()["agents"]
+
+            start()
+            yield SimpleNamespace(start=start, stop=stop, agents=agents, admin=admin, token=token, url=f"ws://127.0.0.1:{port}")
+            if running:
+                stop()
+
+
+def until(true, seconds=15):
+    end = time.monotonic() + seconds
+    while not true():
+        assert time.monotonic() < end, "it did not happen in time"
+        time.sleep(0.05)
+
+
+@pytest.fixture
+def connector(backend, tmp_path):
+    store = Store(tmp_path / "queue.db")
+    store.share(ROOT, "Shop")
+    c = Connector(store, KEY, "h" * 43, backend.url, backend.token, port=0, list_sessions=lambda: [])
+    c.start()
+    yield c
+    c.stop()
+    store.close()
+
+
+def send(connector, *hooks):
+    for h in hooks:
+        assert post(connector.server, json.dumps(h).encode(), token="h" * 43) == (200, b"{}")
+    settle(connector.server)
+
+
+def state(backend):
+    return [(a["name"], a["state"], a["reason"]) for a in backend.agents()]
+
+
+def test_a_session_from_start_to_end_without_its_content(backend, connector, tmp_path):
+    steps = [
+        ([hook("SessionStart", source="startup")], ("idle", "session_open")),
+        ([hook("UserPromptSubmit", prompt="hunter2")], ("working", "turn_running")),
+        ([use("PreToolUse"), {**use("PermissionRequest"), "tool_use_id": None}], ("waiting", "permission")),
+        ([use("PostToolUse", tool_response={"stdout": "hunter2"})], ("working", "turn_running")),
+        ([hook("Stop", last_assistant_message="hunter2", background_tasks=[])], ("idle", "turn_finished")),
+        ([hook("SessionEnd", reason="other")], ("ended", "closed")),
+    ]
+    for hooks, expected in steps:
+        send(connector, *hooks)
+        until(lambda: state(backend) == [("Shop", *expected)])
+    stored = json.dumps(backend.admin.execute("select row_to_json(e)::text from events e").fetchall())
+    for secret in ("hunter2", json.dumps(ROOT)[1:-1]):
+        assert secret not in stored
+    assert "s1" in stored
+    for file in tmp_path.iterdir():
+        assert b"hunter2" not in file.read_bytes(), file.name
+    until(lambda: connector.store.after(0) == [])
+
+
+def test_nothing_is_lost_while_the_backend_is_away(backend, connector):
+    send(connector, hook("SessionStart", source="startup"))
+    until(lambda: state(backend) == [("Shop", "idle", "session_open")])
+    backend.stop()
+    started = time.monotonic()
+    send(connector, hook("UserPromptSubmit"), use("PreToolUse"))
+    assert time.monotonic() - started < 2 and len(connector.store.after(0)) == 2
+    backend.start()
+    until(lambda: state(backend) == [("Shop", "working", "turn_running")])
+    assert backend.agents()[0]["possibly_incomplete"] is False
+
+
+def test_leaving_on_purpose_is_not_a_fault(backend, connector):
+    send(connector, hook("SessionStart", source="startup"))
+    until(lambda: state(backend) == [("Shop", "idle", "session_open")])
+    connector.stop()
+    until(lambda: state(backend) == [("Shop", "unknown", "disconnected")])
+
+
+def test_a_revoked_connector_deletes_what_it_kept(backend, connector):
+    send(connector, hook("SessionStart", source="startup"))
+    until(lambda: state(backend) != [])
+    backend.admin.execute("update connectors set status = 'revoked', revoked_at = now()")
+    send(connector, hook("UserPromptSubmit"))
+    until(lambda: connector.link.refused == "revoked")
+    settle(connector.server)
+    assert connector.store.agents() == [] and connector.store.after(0) == []
+    send(connector, hook("Stop"))
+    assert connector.store.after(0) == []
+
+
+def test_a_backend_that_forgot_us_learns_the_agents_again(backend, connector):
+    send(connector, hook("SessionStart", source="startup"))
+    until(lambda: connector.store.confirmed == 2)
+    backend.stop()
+    backend.admin.execute("truncate streams, agents cascade")
+    backend.start()
+    until(lambda: [a[0] for a in state(backend)] == ["Shop"])
+
+
+@pytest.mark.parametrize("url,fine", [("ws://127.0.0.1:8765", True), ("wss://example.com", True), ("ws://example.com", False), ("ws://localhost.example.com", False),
+                                      ("http://127.0.0.1", False)])
+def test_an_unencrypted_link_stays_on_this_computer(url, fine):
+    if fine:
+        check_address(url)
+    else:
+        with pytest.raises(ValueError):
+            check_address(url)
