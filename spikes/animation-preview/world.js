@@ -92,7 +92,7 @@ export function buildStation(scene, d, name, task) {
   const chair = new THREE.Group(); at.add(chair); const c = new THREE.Group();
   add(c, box(.56, .09, .5, .04), M.chair, 0, .6, -.02); add(c, box(.52, .5, .07, .04), M.chair, 0, .98, -.31); add(c, box(.08, .3, .05), M.black, 0, .75, -.31); add(c, cyl(.035, .035, .34), M.black, 0, .38, 0);
   for (let i = 0; i < 5; i++) { const a = i * Math.PI * .4, leg = add(c, box(.32, .035, .05), M.black, Math.cos(a) * .16, .13, Math.sin(a) * .16); leg.rotation.y = -a; add(c, ball(.04), M.black, Math.cos(a) * .31, .05, Math.sin(a) * .31); }
-  chair.add(bake(c)); const rename = task => { const m = sign([name, task]); board.children[1].material = board.children[2].material = m; }; return { at, screen, chair, rename };
+  chair.add(bake(c)); const rename = (who, task) => { if (task === undefined) { task = who; who = name; } const m = sign(who ? [who, task] : [task]); board.children[1].material = board.children[2].material = m; }; return { at, screen, chair, rename };
 }
 const code = same => (g, w, h) => { g.fillStyle = same ? '#241316' : '#0e1a22'; g.fillRect(0, 0, w, h); for (let r = 0; r < 16; r++) { let x = 26 + (same ? 0 : (r * 5 % 4) * 18); (same ? [60, 90, 46] : [30 + r * 37 % 70, 50 + r * 53 % 90, 24 + r * 29 % 60]).forEach((n, i) => { g.fillStyle = same ? '#ef6a55' : ['#58b795', '#dfe7e6', '#e6a75c'][(i + r) % 3]; g.fillRect(x, 10 + r * 18, n, 7); x += n + 12; }); } };
 const message = (bg, fg, text) => (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.font = `600 52px ${FONT}`; g.textAlign = 'center'; g.fillText(text, w / 2, h / 2 + 16); };
