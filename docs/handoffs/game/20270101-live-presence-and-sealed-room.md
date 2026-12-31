@@ -33,3 +33,7 @@ In a throwaway copy of the repository with two sides: a message sent while the o
 ## Files
 
 Created: spikes/presence/hook.py, join.py and README.md, and this note. Changed: spikes/animation-preview/serve.py, main.js and world.js, and .gitignore, which now ignores .claude/settings.local.json.
+
+## Addition: no fake content, no voices
+
+At the owner's request the preview no longer shows finished agents, a meeting is a stand-up that seats every active robot and has each one report its real status, the made-up meeting question is gone, and robots no longer speak aloud: captions only (RR-G03, RR-G04).
