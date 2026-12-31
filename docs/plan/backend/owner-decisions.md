@@ -16,8 +16,13 @@ Decisions given to the backend session manager by Developer 2. Decisions given o
 | D-B08 | 2027-01-01 | Authentication is built in B1. The command record and acknowledgement move from B3 to B2. Contract tests start in B1. |
 | D-B09 | 2027-01-01 | Orchestration in the first release means assigning tasks and recording dependencies between them. Agents do not start other agents. |
 | D-B10 | 2027-01-01 | Strict boundaries. The backend side changes only its own files, never Developer 1's, and shared files only after explicit approval. Unclear ownership means asking first. The paths are in file-ownership.md. |
+| D-B11 | 2027-01-01 | When a hold reaches its time limit, the connector refuses the waiting call. If Puppet Master itself fails, the agent carries on. |
+| D-B12 | 2027-01-01 | Waking an idle session is off by default. The user switches it on. |
+| D-B13 | 2027-01-01 | The installer may add telemetry settings to Claude Code with the user's consent. It never replaces existing ones. |
+| D-B14 | 2027-01-01 | The hook token may be stored as plain text with limited rights, only if a test shows that Claude Code's store for plugins cannot hold it. |
+| D-B15 | 2027-01-01 | Sessions started by Puppet Master itself wait for the second release. |
 
-D-B07 to D-B09 are decisions on design. They are not the P0 approval, which has not been given.
+D-B07 to D-B09 and D-B11 to D-B15 are decisions on design. They are not the P0 approval, which has not been given.
 
 ## Open
 
@@ -30,11 +35,6 @@ D-B07 to D-B09 are decisions on design. They are not the P0 approval, which has 
 | Q-B08 | Who pays for language model reviews in the first release? | The user, with their own key, and reviews are off by default. |
 | Q-B09 | How long are events kept by default? | 30 days. |
 | Q-B10 | A local release has no account to create, although the brief starts with one. Is that departure accepted? It also needs Developer 1. | Yes. |
-| Q-B11 | When a hold reaches its time limit, should the waiting call be refused, or go ahead? A failure of our own program would still let the agent work. | Refuse it. |
-| Q-B12 | Should waking an idle session be on by default? It uses a hook that also holds back the end of the user's own claude -p runs. | No, the user switches it on. |
-| Q-B13 | May the installer add telemetry settings to the user's Claude Code settings, after asking, and never replacing existing ones? Without them there is no token use for sessions the user started. | Yes. |
-| Q-B14 | If Claude Code's store for plugins cannot hold the hook token, may it be kept as plain text with the limited rights in document 10? | Yes, after the store has been tested. |
-| Q-B15 | Do sessions started by Puppet Master itself wait for the second release? They can be stopped at once, but need the user's own API key. | Yes. |
 
 ## Rules learned from rejections
 
