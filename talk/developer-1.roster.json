@@ -4,13 +4,13 @@
   {
    "name": "Game manager",
    "role": "Game manager",
-   "status": "busy",
+   "status": "waiting",
    "branch": "game/phase-zero-setup",
    "lastCommit": {
-    "at": 1798754251000,
-    "subject": "Answer from each agent's own words and show waiting as its own animation"
+    "at": 1798754443000,
+    "subject": "Publish each side's agent states live, and settle the delegated questions"
    },
-   "summary": "My last commit: Answer from each agent's own words and show waiting as its own animation."
+   "summary": "My last commit: Publish each side's agent states live, and settle the delegated questions."
   },
   {
    "name": "Simulator",
@@ -24,5 +24,5 @@
    "summary": "My last commit: Mark the withdrawn state names in the provisional contract."
   }
  ],
- "at": 1798754423410
+ "at": 1798754472556
 }
