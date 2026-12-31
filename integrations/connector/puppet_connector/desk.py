@@ -18,7 +18,10 @@ from .store import Store, time_text
 
 HOLD_SECONDS = HOOK_LIMIT - 60  # after its limit Claude Code would let the call run
 MAX_TEXT = 9_500  # Claude Code hides whatever is above 10,000 characters
-SAYS = {"message.send": "Message from the user, sent through Puppet Master: ", "feedback.corrective": "Correction from the user, sent through Puppet Master: "}
+IN_A_ROW = 7  # Claude Code lets a turn go on eight times
+SAYS = {"message.send": "Message from the user, sent through Puppet Master: ", "feedback.corrective": "Correction from the user, sent through Puppet Master: ",
+        "task.assign": "Task from the user, sent through Puppet Master: "}
+TEXTS = ("message.send", "feedback.corrective")
 ROUTES = {"PostToolUse": "after_tool", "PostToolUseFailure": "after_tool", "UserPromptSubmit": "next_prompt", "Stop": "turn_end"}
 TURN_ENDS = ("Stop", "StopFailure", "Interrupt", "SessionEnd")
 LAPSED = ("The user paused this session through Puppet Master, and the pause reached its time limit. This action was refused and did not run."
@@ -40,6 +43,10 @@ class Item:
     expires: float
     stage: str = "waiting"  # then handed. A pause is over once it holds.
     answered: float | None = None  # when the answer that carries it was sent. None while that is not certain.
+
+    def words(self) -> str:
+        title = self.payload["title"] + "\n\n" if self.kind == "task.assign" else ""
+        return (SAYS[self.kind] + title + self.payload["text"]).rstrip()
 
 
 @dataclass
@@ -65,6 +72,7 @@ class Desk:
         self._lock = threading.Condition()
         self._turns: dict[str, bool] = {}  # whether a turn runs in a session, as far as its hooks have told
         self._holds: dict[str, Hold] = {}
+        self._went_on: dict[str, int] = {}  # how often in a row we kept a turn from ending
         self._cancelled: dict[str, str | None] = {}  # the prompt whose turn was cancelled, for each session
         self._items: dict[str, Item] = {}
 
@@ -136,7 +144,9 @@ class Desk:
             return "disconnected"
         if item.session_id is None or item.session_id in self._claude.open:
             return None
-        return "session_changed" if any(s.agent_id == item.agent_id for s in self._claude.open.values()) else "session_ended"
+        if any(s.agent_id == item.agent_id for s in self._claude.open.values()):
+            return "session_changed"
+        return None if item.kind == "task.assign" else "session_ended"  # a task waits for the next session
 
     def _waiting(self, session: str, *kinds: str) -> list[Item]:
         return [i for i in self._items.values() if i.kind in kinds and i.stage == "waiting" and i.session_id == session]
@@ -177,7 +187,7 @@ class Desk:
     def _keep(self, item: Item, now: float) -> None:
         """It waits for a hook."""
 
-    _acts = {"pause": _pause, "resume": _resume, "cancel": _cancel, "disconnect": _disconnect, "message.send": _keep, "feedback.corrective": _keep}
+    _acts = {"pause": _pause, "resume": _resume, "cancel": _cancel, "disconnect": _disconnect, "message.send": _keep, "feedback.corrective": _keep, "task.assign": _keep}
 
     def tick(self, now: float) -> None:
         with self._lock:
@@ -195,6 +205,8 @@ class Desk:
     def answer(self, hook: dict, at: float, can_hold: bool, forward: Callable[..., None], gone: Callable[[], bool]) -> dict:
         """The answer to one hook. forward passes it on to the worker, and is called before anything that follows from it is reported."""
         name, session, main = hook.get("hook_event_name"), identifier(hook.get("session_id")), hook.get("agent_id") is None
+        if name == "UserPromptSubmit":
+            self._went_on.pop(session, None)
         if name in ("UserPromptSubmit", *TURN_ENDS):
             self._cancelled.pop(session, None)
         elif name == "PreToolUse" and session in self._cancelled and self._cancelled[session] == identifier(hook.get("prompt_id")):
@@ -215,14 +227,18 @@ class Desk:
                 self._confirm(session, at)
             if name == "PreToolUse":
                 return self._call(hook, session, at, can_hold, forward, gone)
-            if (main and name in ROUTES and hook.get("is_interrupt") is not True and not (name == "Stop" and self._waiting(session, "cancel"))
-                    and (given := self._texts(session, at))):
+            may_speak = main and name in ROUTES and hook.get("is_interrupt") is not True
+            if name == "Stop" and (self._waiting(session, "cancel") or self._went_on.get(session, 0) >= IN_A_ROW):
+                may_speak = False
+            if may_speak and (given := self._texts(session, at)):
                 return self._hand(name, session, given, at, forward)
             forward()
             if name in TURN_ENDS:
                 self._turn_over(session, at)
             if name == "SessionEnd":
                 self._session_over(session, at)
+            if name == "Stop" and may_speak and (task := self._task(session, at)):
+                return self._hand(name, session, [task], at)
             return {}
         finally:
             self._lock.release()
@@ -280,22 +296,34 @@ class Desk:
     def _texts(self, session: str, at: float) -> list[Item]:
         """What fits into one answer, the oldest first."""
         given, room = [], MAX_TEXT
-        for item in self._waiting(session, *SAYS):
+        for item in self._waiting(session, *TEXTS):
             if not self._expired(item, at):
-                room -= len(SAYS[item.kind] + item.payload["text"]) + 2
+                room -= len(item.words()) + 2
                 if room < 0:
                     break
                 given.append(item)
         return given
 
-    def _hand(self, name: str, session: str, given: list[Item], at: float, forward) -> dict:
+    def _task(self, session: str, at: float) -> Item | None:
+        """The next task of the agent, whichever session it was given in."""
+        s = self._claude.open.get(session)
+        return next((i for i in list(self._items.values()) if s and i.kind == "task.assign" and i.stage == "waiting" and i.agent_id == s.agent_id
+                     and not self._expired(i, at)), None)
+
+    def _hand(self, name: str, session: str, given: list[Item], at: float, forward: Callable[..., None] | None = None) -> dict:
         for item in given:
             self._store.set_command(item.command_id, "handed")
-            item.stage = "handed"
-        forward(name != "Stop")  # the turn goes on
+            item.stage, item.session_id = "handed", session
+        if forward:
+            forward(name != "Stop")  # with a message, a Stop does not end the turn
         for item in given:
             self._say("command.handed_over", {"route": ROUTES[name]}, at, item, command_id=item.command_id)
-        return {"hookSpecificOutput": {"hookEventName": name, "additionalContext": "\n\n".join(SAYS[i.kind] + i.payload["text"] for i in given)}}
+            if item.kind == "task.assign":
+                self._submit(lambda: self._claude.task_started(session, item.command_id, at))
+        if name == "Stop":
+            self._turns[session] = True
+            self._went_on[session] = self._went_on.get(session, 0) + 1
+        return {"hookSpecificOutput": {"hookEventName": name, "additionalContext": "\n\n".join(i.words() for i in given)}}
 
     def written(self, hook: dict, since: float) -> None:
         """The answer to this hook has been written completely. since is when that began."""
@@ -330,7 +358,8 @@ class Desk:
 
     def _session_over(self, session: str, at: float) -> None:
         self._turns.pop(session, None)
-        for item in [i for i in self._items.values() if i.session_id == session]:
+        self._went_on.pop(session, None)
+        for item in [i for i in self._items.values() if i.session_id == session and (i.kind, i.stage) != ("task.assign", "waiting")]:
             self._give_up(item, "session_ended", at)
 
     def _give_up(self, item: Item, reason: str, at: float) -> None:
