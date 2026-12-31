@@ -8,8 +8,8 @@ Last checked 2027-01-01 03:57. The git manager is Miles; names are in agents.jso
 
 | Branch | Commit | Merges with main |
 |---|---|---|
-| main | 7bc319c | (before this log was shipped) |
-| backend | 119667e | Clean |
+| main | b9249d4 | (current) |
+| backend | 52c03e8 | Clean |
 | backend-b1-foundation | b0ed038 | Clean |
 | backend-b1-intake | 31198c8 | Clean |
 | backend-phase-zero | 1374d49 | Clean |
@@ -17,7 +17,7 @@ Last checked 2027-01-01 03:57. The git manager is Miles; names are in agents.jso
 | simulator/s0-planning | b87da15 | Clean |
 | talk | f91d805 | Unrelated history, left alone |
 
-- Last test: on 31198c8, 121 backend and 102 connector tests passed (Windows); services, integrations and contracts on main match it.
+- Last test: on 31198c8, 121 backend and 102 connector tests passed (Windows); main matches it in services, integrations and contracts, apart from an earlier change to ship.sh.
 - Waiting for a person: Developer 1 to confirm the hold timeout rule (D-B18).
 - Waiting for the backend building session: the game note 20270101-questions-answered asks that document 05 or 09 keep a recent event history for each agent, with plain descriptions the client can read, including events the user caused such as feedback or a pause.
 - Note: ship.sh writes a fixed co-author line naming another model; Miles corrects it when running the script.
