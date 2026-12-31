@@ -88,6 +88,36 @@ def expire(conn: psycopg.Connection, now: datetime) -> None:
                  f" where {OPEN} and coalesce(handed_over_at + %s, expires_at + %s) <= %s", [now, UNCONFIRMED_AFTER, ANSWER_LATE_BY, now])
 
 
+def outbox(conn: psycopg.Connection, connector_id: UUID, stream_id: UUID, now: datetime) -> list[tuple[str, dict]]:
+    """What a connector has to be told, the oldest first.
+
+    A command goes to one queue only. A connector with a new queue has lost its memory, and may have carried it out already.
+    """
+    expire(conn, now)
+    rows = conn.cursor(row_factory=dict_row).execute(
+        f"select c.* from commands c join agents a using (tenant_id, agent_id) where a.connector_id = %s and c.{OPEN} and expires_at > %s"
+        " and (sent_to is null or (sent_to = %s and (acknowledged_at is null or (withdraw_requested and handed_over_at is null)))) order by number",
+        [connector_id, now, stream_id]).fetchall()
+    out = []
+    for c in rows:
+        if c["acknowledged_at"] is None:
+            body = c["body"]
+            if c["type"] == "feedback.corrective" and body["text"] is None:
+                body = body | {"text": _sentence(conn, body["about"])}
+            conn.execute("update commands set sent_to = %s where command_id = %s and sent_to is null", [stream_id, c["command_id"]])
+            out.append(("command.send", {"command_id": c["command_id"], "type": c["type"], "agent_id": c["agent_id"], "session_id": c["session_id"],
+                                         "issued_at": text(c["issued_at"]), "expires_at": text(c["expires_at"]), "payload": body}))
+        if c["withdraw_requested"]:
+            out.append(("command.withdraw", {"command_id": c["command_id"]}))
+    return out
+
+
+def _sentence(conn: psycopg.Connection, about: dict) -> str:
+    call = conn.execute("select r.payload ->> 'summary' from events e join events r on r.type = 'tool.requested' and r.agent_id = e.agent_id"
+                        " and r.session_id = e.session_id and r.tool_call_id = e.tool_call_id where e.event_id = %s", [about["event_id"]]).fetchone()
+    return f"The user marks this step as wrong: {call[0]}." if call else "The user marks something in this session as wrong."
+
+
 # What the user may ask
 
 RUNNING_LIMIT, IDLE_LIMIT, AT_ONCE_LIMIT = timedelta(minutes=10), timedelta(hours=24), timedelta(seconds=15)

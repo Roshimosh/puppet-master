@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from typing import Any, NamedTuple
 from uuid import UUID
 
@@ -14,6 +15,7 @@ from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import ValidationError
 from pydantic_core import from_json
 
+from . import commands
 from .contract import MAX_EVENT_BYTES, VERSION, parse_event
 from .db import tenant_tx
 from .state import HEARTBEAT
@@ -32,6 +34,29 @@ class Connector(NamedTuple):
     connector_id: UUID
     status: str
     synthetic: bool
+
+
+class Bell:
+    """Tells the open links that there may be a command to send. It may be rung from any thread."""
+
+    def __init__(self):
+        self._links: set[tuple[asyncio.AbstractEventLoop, asyncio.Event]] = set()
+
+    @contextmanager
+    def listen(self):
+        link = asyncio.get_running_loop(), asyncio.Event()
+        self._links.add(link)
+        try:
+            yield link[1]
+        finally:
+            self._links.discard(link)
+
+    def ring(self) -> None:
+        for loop, event in tuple(self._links):
+            try:
+                loop.call_soon_threadsafe(event.set)
+            except RuntimeError:
+                pass  # that loop has just been closed
 
 
 class Refused(Exception):
@@ -116,6 +141,10 @@ class Store:
         with self._tx():
             pass
 
+    def outbox(self) -> list[tuple[str, dict]]:
+        with self._tx() as conn:
+            return commands.outbox(conn, self.connector.connector_id, self.stream_id, datetime.now(timezone.utc))
+
     def goodbye(self, reason: str) -> None:
         with self._tx() as conn:
             conn.execute("update connectors set disconnect_reason = %s, disconnected_at = now() where connector_id = %s",
@@ -164,12 +193,15 @@ class Store:
                     " on conflict (tenant_id, event_id) do nothing", [self.connector.tenant_id, self.connector.connector_id, *values]).rowcount
                 if not inserted:
                     raise psycopg.Rollback
-        except psycopg.DataError:  # it would fail again every time, so it must not be asked for again
+                if event.type.startswith("command."):
+                    commands.apply(conn, event.command_id, event.agent_id, event.type, row["payload"],
+                                   datetime.fromisoformat(event.occurred_at), datetime.now(timezone.utc))
+        except (psycopg.DataError, psycopg.IntegrityError):  # it would fail again every time, so it must not be asked for again
             return no("invalid", None)
         return None if inserted else no("id_reused", "event_id")
 
 
-async def serve(ws: WebSocket, pool: ConnectionPool, connector: Connector | None, test_mode: bool) -> None:
+async def serve(ws: WebSocket, pool: ConnectionPool, connector: Connector | None, test_mode: bool, bell: Bell) -> None:
     """One connection, from the first message to the last."""
     await ws.accept()
 
@@ -177,7 +209,8 @@ async def serve(ws: WebSocket, pool: ConnectionPool, connector: Connector | None
         await ws.send_text(json.dumps({"schema_version": VERSION, "type": kind, "payload": payload}, default=str))
 
     try:
-        await _serve(ws, reply, pool, connector, test_mode)
+        with bell.listen() as rung:
+            await _serve(ws, reply, pool, connector, test_mode, rung)
     except Refused as e:
         await reply("connection.refused", code=str(e))
         await ws.close(1008)
@@ -186,7 +219,7 @@ async def serve(ws: WebSocket, pool: ConnectionPool, connector: Connector | None
         await ws.close(1011)  # nothing was confirmed, so the connector sends it again
 
 
-async def _serve(ws: WebSocket, reply, pool: ConnectionPool, connector: Connector | None, test_mode: bool) -> None:
+async def _serve(ws: WebSocket, reply, pool: ConnectionPool, connector: Connector | None, test_mode: bool, rung: asyncio.Event) -> None:
     if connector is None:
         raise Refused("not_allowed")
     if connector.status != "active":
@@ -194,14 +227,16 @@ async def _serve(ws: WebSocket, reply, pool: ConnectionPool, connector: Connecto
     if connector.synthetic and not test_mode:
         raise Refused("test_mode_off")
 
-    receiving = None
+    receiving = ringing = None
 
     async def receive(seconds: float | None) -> dict | None:
-        """The next message, or None when the time is over. The wait goes on in the background, so nothing is lost."""
-        nonlocal receiving
+        """The next message, or None when the time is over or the bell rang. The wait goes on in the background, so nothing is lost."""
+        nonlocal receiving, ringing
         receiving = receiving or asyncio.ensure_future(ws.receive())
-        done, _ = await asyncio.wait({receiving}, timeout=seconds)
-        if not done:
+        if ringing is None or ringing.done():
+            ringing = asyncio.ensure_future(rung.wait())
+        await asyncio.wait({receiving, ringing}, timeout=seconds, return_when=asyncio.FIRST_COMPLETED)
+        if not receiving.done():
             return None
         message, receiving = receiving.result(), None
         return message
@@ -210,7 +245,11 @@ async def _serve(ws: WebSocket, reply, pool: ConnectionPool, connector: Connecto
         await reply("event.rejected", event_id=r.event_id, sequence=r.sequence, code=r.code, field=r.field)
 
     try:
-        first = await receive(FIRST_MESSAGE_SECONDS)
+        first = None
+        until = asyncio.get_running_loop().time() + FIRST_MESSAGE_SECONDS
+        while first is None and (left := until - asyncio.get_running_loop().time()) > 0:
+            rung.clear()
+            first = await receive(left)
         if first is None:
             raise Refused("not_allowed")
         if first["type"] == "websocket.disconnect":
@@ -226,6 +265,8 @@ async def _serve(ws: WebSocket, reply, pool: ConnectionPool, connector: Connecto
         pending: dict[int, Any] = {}  # events and rejections that wait for an earlier number
         newest = asked = confirmed  # the highest number we know of, and the highest we have asked for
         give_up = None  # when the missing number counts as lost
+        told = set()  # what this connection has been sent
+        rung.set()
 
         while True:
             # Everything that can be stored now, in order.
@@ -256,6 +297,13 @@ async def _serve(ws: WebSocket, reply, pool: ConnectionPool, connector: Connecto
                     await reply("events.resend", from_sequence=max(asked, confirmed) + 1, to_sequence=missing_to)
                     asked = missing_to
 
+            if rung.is_set():
+                rung.clear()
+                for kind, payload in await asyncio.to_thread(store.outbox):
+                    if (kind, payload["command_id"]) not in told:
+                        told.add((kind, payload["command_id"]))
+                        await reply(kind, **payload)
+
             message = await receive(None if give_up is None else max(0, give_up - clock()))
             if message is None:
                 continue
@@ -273,6 +321,7 @@ async def _serve(ws: WebSocket, reply, pool: ConnectionPool, connector: Connecto
                 await reject(item)
             elif item.type == "heartbeat":
                 await asyncio.to_thread(store.alive)
+                rung.set()  # looks again now and then, whatever else happens
                 newest = max(newest, item.payload.last_sequence)
             elif item.type == "connector.disconnected":
                 await asyncio.to_thread(store.goodbye, item.payload.reason)
@@ -281,5 +330,6 @@ async def _serve(ws: WebSocket, reply, pool: ConnectionPool, connector: Connecto
             else:
                 await reject(Rejection("invalid", "type", item.event_id))  # a second connector.connected
     finally:
-        if receiving:
-            receiving.cancel()
+        for waiting in (receiving, ringing):
+            if waiting:
+                waiting.cancel()

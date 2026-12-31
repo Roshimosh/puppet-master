@@ -14,7 +14,7 @@ from psycopg_pool import ConnectionPool
 
 from puppet_backend.app import create_app
 from puppet_backend.cluster import Cluster
-from puppet_backend.contract import parse_link_reply
+from puppet_backend.contract import parse_link_reply, parse_update
 from puppet_backend.migrate import migrate
 from puppet_backend.signin import SignIn
 
@@ -164,3 +164,32 @@ def link(new_client):
                 assert made.reply() == ("connection.accepted", {"confirmed_sequence": confirmed, "heartbeat_ms": 5000})
             yield made
     return connect
+
+
+@pytest.fixture
+def agent(link, new_token, two_tenants):
+    """agent(...) sends events for an agent whose connector can carry commands. It is working when nothing else is given."""
+    token, sent = new_token(two_tenants[0]), []
+
+    def send(*events, version="0.2.0"):
+        first = connected(last=len(sent), version=version)
+        with link(token, first, confirmed=len(sent)) as ws:
+            ws.send(*events)
+            sent.extend(events)
+            while (r := ws.reply()) != ("events.confirmed", {"sequence": len(sent)}):
+                assert r[0] != "event.rejected", r
+    return send
+
+
+@pytest.fixture
+def ask(client, sign_in, two_tenants):
+    sign_in(client, two_tenants[0])
+
+    def ask(kind, payload=None, client=client, http=None, request="command.send", **fields):
+        body = {"command_id": str(uuid.uuid4()), "type": kind, "agent_id": AGENT, "session_id": "s1", "payload": payload or {}} if request == "command.send" else {}
+        r = client.post("/api/v1/commands", content=json.dumps({"schema_version": "1.0", "type": request, "payload": body | fields}), headers={"origin": ORIGIN})
+        m = r.json()
+        parse_update(json.dumps(m | {"rev": 1, "sent_at": now_text(), "synthetic": False}))  # must follow the contract
+        assert (r.status_code == 200) == (m["type"] == "command.updated") and http in (None, r.status_code)
+        return m["payload"]
+    return ask

@@ -39,7 +39,7 @@ class NewConnector(BaseModel):
 def create_app(pool: ConnectionPool, origin: str, signin: SignIn, test_mode: bool = False) -> FastAPI:
     """origin is the exact address of the interface, for example http://127.0.0.1:8765. test_mode lets synthetic connectors in."""
     app = FastAPI(title="Puppet Master", docs_url=None, redoc_url=None, openapi_url=None)
-    host = urlsplit(origin).netloc
+    host, bell = urlsplit(origin).netloc, intake.Bell()
 
     @app.middleware("http")
     async def only_our_own_pages(request: Request, call_next):
@@ -156,6 +156,7 @@ def create_app(pool: ConnectionPool, origin: str, signin: SignIn, test_mode: boo
         """Takes the messages of requests.schema.json. Phase B3 moves them to the web client's own connection."""
         with tenant_tx(pool, who.tenant_id) as conn:
             kind, payload = commands.handle(conn, commands.Asker(who.tenant_id, who.user_id, who.role), request, datetime.now(timezone.utc))
+        bell.ring()
         status = STATUS.get(payload.code, 400) if kind == "request.rejected" else 200
         return JSONResponse({"schema_version": VERSION, "type": kind, "payload": payload.model_dump(mode="json")}, status)
 
@@ -177,7 +178,7 @@ def create_app(pool: ConnectionPool, origin: str, signin: SignIn, test_mode: boo
         if ws.headers.get("host") != host or "origin" in ws.headers:
             await ws.close(1008)
             return
-        await intake.serve(ws, pool, await asyncio.to_thread(find_connector, ws.headers.get("authorization", "")), test_mode)
+        await intake.serve(ws, pool, await asyncio.to_thread(find_connector, ws.headers.get("authorization", "")), test_mode, bell)
 
     return app
 
