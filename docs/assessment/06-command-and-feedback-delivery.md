@@ -1,8 +1,8 @@
 # 06 Command and feedback delivery architecture
 
-Contract version 0.3-draft, 2027-01-01. Writer: Developer 2's side. Reviewers: Developer 1's side and the simulator.
+Contract version 1.0, 2027-01-01. Writer: Developer 2's side. Reviewers: Developer 1's side and the simulator.
 
-This is a draft, and nobody should build against it until both developers approve it. It shares its version, times and rules for change with document 05. S1, S2, D1 and W are the sources listed there. It defines commands, answers and formats. How they look is for Developer 1 to define.
+Both developers have approved this contract, with one newer rule still to be confirmed by the game side (D-B18, under Pause). It shares its version, state of approval, times and rules for change with document 05. S1, S2, D1 and W are the sources listed there. It defines commands, answers and formats. How they look is for Developer 1 to define.
 
 It describes sessions that the user opened, because the first release has no others. Sessions started by Puppet Master itself, which can be interrupted at once, come in the second release.
 
@@ -105,7 +105,7 @@ Telemetry needs the user's consent and may be missing, so nothing depends on it 
 
 ## 4. The commands
 
-The names are the simulator's. The words on the buttons are not part of the contract. The brief's Timeout button sends pause, so it cannot be confused with the status timed_out. Spank, praise and kiss exist only as a value of gesture. The web client chooses it, and the backend stores and returns it without interpreting it. Renaming a button or adding a gesture therefore breaks nothing.
+The names are the simulator's. The words on the buttons are not part of the contract. The brief's Timeout button sends pause, so it cannot be confused with the status timed_out. Spank, praise and kiss exist only as a value of gesture. The web client chooses it, and the backend stores and returns it without interpreting it. Renaming a button or adding a gesture therefore breaks nothing. The gestures known today are fist, bat and whip for corrective feedback. Those for positive feedback are not chosen yet. This list is open, and adding to it does not change the contract.
 
 | Interaction in the brief | Command | Succeeded means |
 |---|---|---|
@@ -143,7 +143,17 @@ Feedback applies to the current session. Supplying it to later sessions follows 
 
 ### Saved instructions
 
-Everything typed or spoken to an agent is saved as one of that agent's instructions, before anything is sent. This is a requirement of Developer 1's owner (D-G14). There is no separate object: the instruction is the message.send command with its text, and its history is the history of that command. Inspect lists the instructions of an agent, each with its text, when it was saved, and whether it was sent, delivered and acted on.
+Everything typed or spoken to an agent, except movement and questions, is saved as one of that agent's instructions, before anything is sent. This is a requirement of Developer 1's owner (D-G14). There is no separate object: the instruction is the message.send command with its text, and its history is the history of that command. Inspect lists the instructions of an agent, each with its text, when it was saved, and whether it was sent, delivered and acted on.
+
+What the user says or types to an agent is one of three kinds, and the web client tells them apart.
+
+| Kind | Example | What is sent |
+|---|---|---|
+| Movement of the character | Come here, go back to your desk | Nothing. It is not saved as an instruction either. |
+| Stop | Stop | pause, after the client has confirmed it with the user |
+| Everything else | Use the existing helper | message.send, or task.assign when the user says that it is a new task |
+
+Movement needs no command, because it concerns only the picture. Questions about an agent are answered in the client from the timeline and send nothing.
 
 Speech reaches the backend only as text. The backend never receives sound.
 
@@ -296,15 +306,15 @@ All of this is synthetic. First, a correction from request to effect. The steps 
 
 ```json
 [
-  {"direction":"browser to backend","message":{"schema_version":"0.3-draft","type":"command.send","payload":{"command_id":"c0de0000-0000-4000-8000-000000000001","type":"feedback.corrective","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","payload":{"gesture":"spank","text":"Stop rerunning the whole test suite. Run only the cart tests.","about":{"signal_id":"51900000-0000-4000-8000-000000000001"},"remember":false}}}},
-  {"direction":"backend to browser","message":{"schema_version":"0.3-draft","type":"command.updated","rev":60,"sent_at":"2027-01-05T09:10:00.020Z","synthetic":true,"payload":{"command_id":"c0de0000-0000-4000-8000-000000000001","type":"feedback.corrective","gesture":"spank","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","status":"pending","reason":null,"outcome_known":true,"issued_at":"2027-01-05T09:10:00.010Z","expires_at":"2027-01-05T09:20:00.010Z","acknowledged_at":null,"handed_over_at":null,"delivered_at":null,"finished_at":null,"confirmed_by":null,"acted_on":null,"late_result":null}}},
-  {"direction":"backend to connector","message":{"schema_version":"0.3-draft","type":"command.send","payload":{"command_id":"c0de0000-0000-4000-8000-000000000001","type":"feedback.corrective","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","issued_at":"2027-01-05T09:10:00.010Z","expires_at":"2027-01-05T09:20:00.010Z","payload":{"gesture":"spank","text":"Stop rerunning the whole test suite. Run only the cart tests.","about":{"signal_id":"51900000-0000-4000-8000-000000000001"},"remember":false}}}},
-  {"direction":"connector to backend","message":{"schema_version":"0.3-draft","event_id":"0b6f0a51-0000-4000-8000-000000000101","type":"command.acknowledged","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":101,"occurred_at":"2027-01-05T09:10:00.050Z","time_source":"connector","evidence":"observed","source":{"mechanism":"connector","name":"command_received"},"synthetic":true,"agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","platform":"claude_code","command_id":"c0de0000-0000-4000-8000-000000000001","payload":{}}},
-  {"direction":"connector to backend","message":{"schema_version":"0.3-draft","event_id":"0b6f0a51-0000-4000-8000-000000000102","type":"command.handed_over","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":102,"occurred_at":"2027-01-05T09:10:42.100Z","time_source":"connector","evidence":"observed","source":{"mechanism":"hook","name":"PostToolUse"},"synthetic":true,"agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","turn_id":"t-4","platform":"claude_code","command_id":"c0de0000-0000-4000-8000-000000000001","payload":{"route":"after_tool"}}},
-  {"direction":"connector to backend","message":{"schema_version":"0.3-draft","event_id":"0b6f0a51-0000-4000-8000-000000000103","type":"command.finished","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":103,"occurred_at":"2027-01-05T09:10:47.300Z","time_source":"platform","evidence":"observed","source":{"mechanism":"telemetry","name":"hook_execution_complete"},"synthetic":true,"agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","turn_id":"t-4","platform":"claude_code","command_id":"c0de0000-0000-4000-8000-000000000001","payload":{"status":"succeeded","reason":null,"confirmed_by":"platform"}}},
-  {"direction":"backend to browser","message":{"schema_version":"0.3-draft","type":"command.updated","rev":71,"sent_at":"2027-01-05T09:10:47.400Z","synthetic":true,"payload":{"command_id":"c0de0000-0000-4000-8000-000000000001","type":"feedback.corrective","gesture":"spank","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","status":"succeeded","reason":null,"outcome_known":true,"issued_at":"2027-01-05T09:10:00.010Z","expires_at":"2027-01-05T09:20:00.010Z","acknowledged_at":"2027-01-05T09:10:00.050Z","handed_over_at":"2027-01-05T09:10:42.100Z","delivered_at":"2027-01-05T09:10:47.300Z","finished_at":"2027-01-05T09:10:47.300Z","confirmed_by":"platform","acted_on":null,"late_result":null}}},
-  {"direction":"backend to browser","message":{"schema_version":"0.3-draft","type":"feedback.effect_observed","rev":95,"sent_at":"2027-01-05T09:14:00.000Z","synthetic":true,"payload":{"command_id":"c0de0000-0000-4000-8000-000000000001","agent_id":"a9e10000-0000-4000-8000-000000000001","verdict":"no","basis":"signal_raised_again","evidence_event_ids":["0b6f0a51-0000-4000-8000-000000000130"],"at":"2027-01-05T09:14:00.000Z"}}},
-  {"direction":"backend to browser","message":{"schema_version":"0.3-draft","type":"request.rejected","rev":96,"sent_at":"2027-01-05T09:15:00.000Z","synthetic":true,"payload":{"code":"id_conflict","message":"This command was already sent with different content.","field":"command_id","command_id":"c0de0000-0000-4000-8000-000000000001","can_retry":false}}}
+  {"direction":"browser to backend","message":{"schema_version":"1.0","type":"command.send","payload":{"command_id":"c0de0000-0000-4000-8000-000000000001","type":"feedback.corrective","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","payload":{"gesture":"spank","text":"Stop rerunning the whole test suite. Run only the cart tests.","about":{"signal_id":"51900000-0000-4000-8000-000000000001"},"remember":false}}}},
+  {"direction":"backend to browser","message":{"schema_version":"1.0","type":"command.updated","rev":60,"sent_at":"2027-01-05T09:10:00.020Z","synthetic":true,"payload":{"command_id":"c0de0000-0000-4000-8000-000000000001","type":"feedback.corrective","gesture":"spank","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","status":"pending","reason":null,"outcome_known":true,"issued_at":"2027-01-05T09:10:00.010Z","expires_at":"2027-01-05T09:20:00.010Z","acknowledged_at":null,"handed_over_at":null,"delivered_at":null,"finished_at":null,"confirmed_by":null,"acted_on":null,"late_result":null}}},
+  {"direction":"backend to connector","message":{"schema_version":"1.0","type":"command.send","payload":{"command_id":"c0de0000-0000-4000-8000-000000000001","type":"feedback.corrective","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","issued_at":"2027-01-05T09:10:00.010Z","expires_at":"2027-01-05T09:20:00.010Z","payload":{"gesture":"spank","text":"Stop rerunning the whole test suite. Run only the cart tests.","about":{"signal_id":"51900000-0000-4000-8000-000000000001"},"remember":false}}}},
+  {"direction":"connector to backend","message":{"schema_version":"1.0","event_id":"0b6f0a51-0000-4000-8000-000000000101","type":"command.acknowledged","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":101,"occurred_at":"2027-01-05T09:10:00.050Z","time_source":"connector","evidence":"observed","source":{"mechanism":"connector","name":"command_received"},"synthetic":true,"agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","platform":"claude_code","command_id":"c0de0000-0000-4000-8000-000000000001","payload":{}}},
+  {"direction":"connector to backend","message":{"schema_version":"1.0","event_id":"0b6f0a51-0000-4000-8000-000000000102","type":"command.handed_over","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":102,"occurred_at":"2027-01-05T09:10:42.100Z","time_source":"connector","evidence":"observed","source":{"mechanism":"hook","name":"PostToolUse"},"synthetic":true,"agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","turn_id":"t-4","platform":"claude_code","command_id":"c0de0000-0000-4000-8000-000000000001","payload":{"route":"after_tool"}}},
+  {"direction":"connector to backend","message":{"schema_version":"1.0","event_id":"0b6f0a51-0000-4000-8000-000000000103","type":"command.finished","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":103,"occurred_at":"2027-01-05T09:10:47.300Z","time_source":"platform","evidence":"observed","source":{"mechanism":"telemetry","name":"hook_execution_complete"},"synthetic":true,"agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","turn_id":"t-4","platform":"claude_code","command_id":"c0de0000-0000-4000-8000-000000000001","payload":{"status":"succeeded","reason":null,"confirmed_by":"platform"}}},
+  {"direction":"backend to browser","message":{"schema_version":"1.0","type":"command.updated","rev":71,"sent_at":"2027-01-05T09:10:47.400Z","synthetic":true,"payload":{"command_id":"c0de0000-0000-4000-8000-000000000001","type":"feedback.corrective","gesture":"spank","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","status":"succeeded","reason":null,"outcome_known":true,"issued_at":"2027-01-05T09:10:00.010Z","expires_at":"2027-01-05T09:20:00.010Z","acknowledged_at":"2027-01-05T09:10:00.050Z","handed_over_at":"2027-01-05T09:10:42.100Z","delivered_at":"2027-01-05T09:10:47.300Z","finished_at":"2027-01-05T09:10:47.300Z","confirmed_by":"platform","acted_on":null,"late_result":null}}},
+  {"direction":"backend to browser","message":{"schema_version":"1.0","type":"feedback.effect_observed","rev":95,"sent_at":"2027-01-05T09:14:00.000Z","synthetic":true,"payload":{"command_id":"c0de0000-0000-4000-8000-000000000001","agent_id":"a9e10000-0000-4000-8000-000000000001","verdict":"no","basis":"signal_raised_again","evidence_event_ids":["0b6f0a51-0000-4000-8000-000000000130"],"at":"2027-01-05T09:14:00.000Z"}}},
+  {"direction":"backend to browser","message":{"schema_version":"1.0","type":"request.rejected","rev":96,"sent_at":"2027-01-05T09:15:00.000Z","synthetic":true,"payload":{"code":"id_conflict","message":"This command was already sent with different content.","field":"command_id","command_id":"c0de0000-0000-4000-8000-000000000001","can_retry":false}}}
 ]
 ```
 
@@ -408,7 +418,7 @@ These are requirements on the web client. How to meet them is Developer 1's choi
 - Ask whether Dismiss means disconnect or cancel, and confirm cancel separately.
 - Tell the user, before sending, when an idle agent cannot be woken, and that waking one uses their plan.
 - Show an instruction as saved, sent, delivered and acted on, as four separate facts, and "cannot tell" where that is the answer.
-- Turn speech into text before sending, and let the user see the text first.
+- Turn speech into text before sending, and let the user see and change the text first.
 - Warn against secrets where text is typed or spoken.
 - Choose the values of gesture, and send one with every feedback command.
 

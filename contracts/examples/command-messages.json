@@ -1,0 +1,218 @@
+[
+  {
+    "direction": "browser to backend",
+    "message": {
+      "schema_version": "1.0",
+      "type": "command.send",
+      "payload": {
+        "command_id": "c0de0000-0000-4000-8000-000000000001",
+        "type": "feedback.corrective",
+        "agent_id": "a9e10000-0000-4000-8000-000000000001",
+        "session_id": "s-1",
+        "payload": {
+          "gesture": "spank",
+          "text": "Stop rerunning the whole test suite. Run only the cart tests.",
+          "about": {
+            "signal_id": "51900000-0000-4000-8000-000000000001"
+          },
+          "remember": false
+        }
+      }
+    }
+  },
+  {
+    "direction": "backend to browser",
+    "message": {
+      "schema_version": "1.0",
+      "type": "command.updated",
+      "rev": 60,
+      "sent_at": "2027-01-05T09:10:00.020Z",
+      "synthetic": true,
+      "payload": {
+        "command_id": "c0de0000-0000-4000-8000-000000000001",
+        "type": "feedback.corrective",
+        "gesture": "spank",
+        "agent_id": "a9e10000-0000-4000-8000-000000000001",
+        "session_id": "s-1",
+        "status": "pending",
+        "reason": null,
+        "outcome_known": true,
+        "issued_at": "2027-01-05T09:10:00.010Z",
+        "expires_at": "2027-01-05T09:20:00.010Z",
+        "acknowledged_at": null,
+        "handed_over_at": null,
+        "delivered_at": null,
+        "finished_at": null,
+        "confirmed_by": null,
+        "acted_on": null,
+        "late_result": null
+      }
+    }
+  },
+  {
+    "direction": "backend to connector",
+    "message": {
+      "schema_version": "1.0",
+      "type": "command.send",
+      "payload": {
+        "command_id": "c0de0000-0000-4000-8000-000000000001",
+        "type": "feedback.corrective",
+        "agent_id": "a9e10000-0000-4000-8000-000000000001",
+        "session_id": "s-1",
+        "issued_at": "2027-01-05T09:10:00.010Z",
+        "expires_at": "2027-01-05T09:20:00.010Z",
+        "payload": {
+          "gesture": "spank",
+          "text": "Stop rerunning the whole test suite. Run only the cart tests.",
+          "about": {
+            "signal_id": "51900000-0000-4000-8000-000000000001"
+          },
+          "remember": false
+        }
+      }
+    }
+  },
+  {
+    "direction": "connector to backend",
+    "message": {
+      "schema_version": "1.0",
+      "event_id": "0b6f0a51-0000-4000-8000-000000000101",
+      "type": "command.acknowledged",
+      "stream_id": "5c1d7e90-0000-4000-8000-00000000000a",
+      "sequence": 101,
+      "occurred_at": "2027-01-05T09:10:00.050Z",
+      "time_source": "connector",
+      "evidence": "observed",
+      "source": {
+        "mechanism": "connector",
+        "name": "command_received"
+      },
+      "synthetic": true,
+      "agent_id": "a9e10000-0000-4000-8000-000000000001",
+      "session_id": "s-1",
+      "platform": "claude_code",
+      "command_id": "c0de0000-0000-4000-8000-000000000001",
+      "payload": {}
+    }
+  },
+  {
+    "direction": "connector to backend",
+    "message": {
+      "schema_version": "1.0",
+      "event_id": "0b6f0a51-0000-4000-8000-000000000102",
+      "type": "command.handed_over",
+      "stream_id": "5c1d7e90-0000-4000-8000-00000000000a",
+      "sequence": 102,
+      "occurred_at": "2027-01-05T09:10:42.100Z",
+      "time_source": "connector",
+      "evidence": "observed",
+      "source": {
+        "mechanism": "hook",
+        "name": "PostToolUse"
+      },
+      "synthetic": true,
+      "agent_id": "a9e10000-0000-4000-8000-000000000001",
+      "session_id": "s-1",
+      "turn_id": "t-4",
+      "platform": "claude_code",
+      "command_id": "c0de0000-0000-4000-8000-000000000001",
+      "payload": {
+        "route": "after_tool"
+      }
+    }
+  },
+  {
+    "direction": "connector to backend",
+    "message": {
+      "schema_version": "1.0",
+      "event_id": "0b6f0a51-0000-4000-8000-000000000103",
+      "type": "command.finished",
+      "stream_id": "5c1d7e90-0000-4000-8000-00000000000a",
+      "sequence": 103,
+      "occurred_at": "2027-01-05T09:10:47.300Z",
+      "time_source": "platform",
+      "evidence": "observed",
+      "source": {
+        "mechanism": "telemetry",
+        "name": "hook_execution_complete"
+      },
+      "synthetic": true,
+      "agent_id": "a9e10000-0000-4000-8000-000000000001",
+      "session_id": "s-1",
+      "turn_id": "t-4",
+      "platform": "claude_code",
+      "command_id": "c0de0000-0000-4000-8000-000000000001",
+      "payload": {
+        "status": "succeeded",
+        "reason": null,
+        "confirmed_by": "platform"
+      }
+    }
+  },
+  {
+    "direction": "backend to browser",
+    "message": {
+      "schema_version": "1.0",
+      "type": "command.updated",
+      "rev": 71,
+      "sent_at": "2027-01-05T09:10:47.400Z",
+      "synthetic": true,
+      "payload": {
+        "command_id": "c0de0000-0000-4000-8000-000000000001",
+        "type": "feedback.corrective",
+        "gesture": "spank",
+        "agent_id": "a9e10000-0000-4000-8000-000000000001",
+        "session_id": "s-1",
+        "status": "succeeded",
+        "reason": null,
+        "outcome_known": true,
+        "issued_at": "2027-01-05T09:10:00.010Z",
+        "expires_at": "2027-01-05T09:20:00.010Z",
+        "acknowledged_at": "2027-01-05T09:10:00.050Z",
+        "handed_over_at": "2027-01-05T09:10:42.100Z",
+        "delivered_at": "2027-01-05T09:10:47.300Z",
+        "finished_at": "2027-01-05T09:10:47.300Z",
+        "confirmed_by": "platform",
+        "acted_on": null,
+        "late_result": null
+      }
+    }
+  },
+  {
+    "direction": "backend to browser",
+    "message": {
+      "schema_version": "1.0",
+      "type": "feedback.effect_observed",
+      "rev": 95,
+      "sent_at": "2027-01-05T09:14:00.000Z",
+      "synthetic": true,
+      "payload": {
+        "command_id": "c0de0000-0000-4000-8000-000000000001",
+        "agent_id": "a9e10000-0000-4000-8000-000000000001",
+        "verdict": "no",
+        "basis": "signal_raised_again",
+        "evidence_event_ids": [
+          "0b6f0a51-0000-4000-8000-000000000130"
+        ],
+        "at": "2027-01-05T09:14:00.000Z"
+      }
+    }
+  },
+  {
+    "direction": "backend to browser",
+    "message": {
+      "schema_version": "1.0",
+      "type": "request.rejected",
+      "rev": 96,
+      "sent_at": "2027-01-05T09:15:00.000Z",
+      "synthetic": true,
+      "payload": {
+        "code": "id_conflict",
+        "message": "This command was already sent with different content.",
+        "field": "command_id",
+        "command_id": "c0de0000-0000-4000-8000-000000000001",
+        "can_retry": false
+      }
+    }
+  }
+]

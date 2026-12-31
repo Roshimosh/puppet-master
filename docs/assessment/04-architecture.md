@@ -213,6 +213,10 @@ The connector stays on the user's computer and the backend, web client and datab
 - Subscription management, limits per plan, team roles and backups.
 - A new consent step, because activity data will leave the user's computer for the first time.
 
+### A classroom shared between computers
+
+Developer 1's owner wants one classroom to show the sessions of both developers. That is team collaboration (R-82), and it is not in the first release. It would need a backend that both computers can reach, an account for each person, membership of one classroom with rights for each member, and an agreement from each person that the others may see their activity. The connector would not change, because it already names its own computer and carries its own credential. The tables already separate tenants and allow several members. Until then, the names and roles of the other side's agents can be read from docs/plan/backend/agents.json, which does not show live activity.
+
 ## Decisions for Developer 2
 
 1. Neo4j: recommended for later. Keeping it now means a larger computer or a paid host.

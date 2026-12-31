@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "ConnectionAccepted": {
+      "additionalProperties": false,
+      "properties": {
+        "confirmed_sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Confirmed Sequence",
+          "type": "integer"
+        },
+        "heartbeat_ms": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Heartbeat Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "confirmed_sequence",
+        "heartbeat_ms"
+      ],
+      "title": "ConnectionAccepted",
+      "type": "object"
+    },
+    "ConnectionAcceptedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "connection.accepted",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ConnectionAccepted"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload"
+      ],
+      "title": "ConnectionAcceptedMessage",
+      "type": "object"
+    },
+    "ConnectionRefused": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "not_allowed",
+            "revoked",
+            "unsupported_version",
+            "test_mode_off"
+          ],
+          "title": "Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "title": "ConnectionRefused",
+      "type": "object"
+    },
+    "ConnectionRefusedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "connection.refused",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ConnectionRefused"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload"
+      ],
+      "title": "ConnectionRefusedMessage",
+      "type": "object"
+    },
+    "EventRejected": {
+      "additionalProperties": false,
+      "properties": {
+        "event_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Event Id"
+        },
+        "sequence": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sequence"
+        },
+        "field": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Field"
+        },
+        "code": {
+          "enum": [
+            "invalid",
+            "unknown_field",
+            "unknown_type",
+            "unknown_agent",
+            "synthetic_mismatch",
+            "id_reused",
+            "too_large"
+          ],
+          "title": "Code",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event_id",
+        "sequence",
+        "field",
+        "code"
+      ],
+      "title": "EventRejected",
+      "type": "object"
+    },
+    "EventRejectedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "event.rejected",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/EventRejected"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload"
+      ],
+      "title": "EventRejectedMessage",
+      "type": "object"
+    },
+    "EventsConfirmed": {
+      "additionalProperties": false,
+      "properties": {
+        "sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "sequence"
+      ],
+      "title": "EventsConfirmed",
+      "type": "object"
+    },
+    "EventsConfirmedMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "events.confirmed",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/EventsConfirmed"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload"
+      ],
+      "title": "EventsConfirmedMessage",
+      "type": "object"
+    },
+    "EventsResend": {
+      "additionalProperties": false,
+      "properties": {
+        "from_sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "From Sequence",
+          "type": "integer"
+        },
+        "to_sequence": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "title": "To Sequence",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "from_sequence",
+        "to_sequence"
+      ],
+      "title": "EventsResend",
+      "type": "object"
+    },
+    "EventsResendMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "type": {
+          "const": "events.resend",
+          "title": "Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/EventsResend"
+        }
+      },
+      "required": [
+        "schema_version",
+        "type",
+        "payload"
+      ],
+      "title": "EventsResendMessage",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "connection.accepted": "#/$defs/ConnectionAcceptedMessage",
+      "connection.refused": "#/$defs/ConnectionRefusedMessage",
+      "event.rejected": "#/$defs/EventRejectedMessage",
+      "events.confirmed": "#/$defs/EventsConfirmedMessage",
+      "events.resend": "#/$defs/EventsResendMessage"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ConnectionAcceptedMessage"
+    },
+    {
+      "$ref": "#/$defs/ConnectionRefusedMessage"
+    },
+    {
+      "$ref": "#/$defs/EventsConfirmedMessage"
+    },
+    {
+      "$ref": "#/$defs/EventsResendMessage"
+    },
+    {
+      "$ref": "#/$defs/EventRejectedMessage"
+    }
+  ]
+}

@@ -143,7 +143,7 @@ None of this belongs in the first release, because there are no accounts or paym
 | R-79 | Advanced behavioural intelligence as a paid part | 8, 2 | Later | | Developer 2 | The backend grants it by plan |
 | R-80 | Historical analytics | 8, 3 | Later | | Developer 2 | Longer retention follows the plan and the user's consent |
 | R-81 | Custom classrooms and characters | 8, 4 | Later | Dev 1 | Developer 1 | To be defined by Developer 1 |
-| R-82 | Team collaboration | 8, 5 | Later | | Developer 2 | Two members see one classroom, each with their own rights |
+| R-82 | Team collaboration | 8, 5 | Later. Developer 1's owner has asked for it, so that the classroom shows both developers' sessions. | | Developer 2 | Two members see one classroom, each with their own rights |
 | R-83 | Enterprise integrations | 8, 6 | Later | | Developer 2 | To be defined with the first such customer |
 | R-84 | Access controls for organisations | 8, 7 | Later | | Developer 2 | A role without a right is refused by the backend |
 

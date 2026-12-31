@@ -3,7 +3,7 @@
 # Works on git objects only, so the working folder is never touched. Never forces.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"; export MSYS_NO_PATHCONV=1 GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never
-MINE='^(services|integrations|docs/plan/backend|docs/handoffs/backend)/|^docs/assessment/(01|02|03|04|05|06|07|09|10|11|12|14)-'
+MINE='^(services|integrations|contracts|docs/plan/backend|docs/handoffs/backend)/|^docs/assessment/(01|02|03|04|05|06|07|09|10|11|12|14)-'
 C="Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"; B=${1:?branch}; SUMMARY=${2:?summary}
 case "$B" in backend-*) ;; *) echo "give a backend-* branch"; exit 1;; esac
 timeout 40 git fetch -q origin

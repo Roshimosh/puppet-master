@@ -1,0 +1,411 @@
+[
+  {
+    "name": "delivered",
+    "type": "feedback.corrective",
+    "expires": 600,
+    "steps": [
+      {
+        "at": 0,
+        "event": "recorded",
+        "expect": [
+          "pending",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 1,
+        "event": "command.acknowledged",
+        "expect": [
+          "acknowledged",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 42,
+        "event": "command.handed_over",
+        "expect": [
+          "acknowledged",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 47,
+        "event": "command.finished",
+        "status": "succeeded",
+        "expect": [
+          "succeeded",
+          null,
+          true
+        ]
+      }
+    ]
+  },
+  {
+    "name": "idle agent, waking off, the user never types",
+    "type": "message.send",
+    "expires": 86400,
+    "steps": [
+      {
+        "at": 0,
+        "event": "recorded",
+        "reason": "waiting_for_agent",
+        "expect": [
+          "pending",
+          "waiting_for_agent",
+          true
+        ]
+      },
+      {
+        "at": 1,
+        "event": "command.acknowledged",
+        "expect": [
+          "acknowledged",
+          "waiting_for_agent",
+          true
+        ]
+      },
+      {
+        "at": 86400,
+        "event": "command.finished",
+        "status": "timed_out",
+        "reason": "expired",
+        "expect": [
+          "timed_out",
+          "expired",
+          true
+        ]
+      }
+    ]
+  },
+  {
+    "name": "idle agent, waking on",
+    "type": "task.assign",
+    "expires": 86400,
+    "steps": [
+      {
+        "at": 0,
+        "event": "recorded",
+        "expect": [
+          "pending",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 1,
+        "event": "command.acknowledged",
+        "expect": [
+          "acknowledged",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 1,
+        "event": "command.handed_over",
+        "expect": [
+          "acknowledged",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 2,
+        "event": "command.finished",
+        "status": "succeeded",
+        "expect": [
+          "succeeded",
+          null,
+          true
+        ]
+      }
+    ]
+  },
+  {
+    "name": "connection lost after handing over, result arrives late",
+    "type": "message.send",
+    "expires": 600,
+    "steps": [
+      {
+        "at": 0,
+        "event": "recorded",
+        "expect": [
+          "pending",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 1,
+        "event": "command.acknowledged",
+        "expect": [
+          "acknowledged",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 590,
+        "event": "command.handed_over",
+        "expect": [
+          "acknowledged",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 700,
+        "event": "clock",
+        "expect": [
+          "acknowledged",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 711,
+        "event": "clock",
+        "expect": [
+          "timed_out",
+          "no_confirmation",
+          false
+        ]
+      },
+      {
+        "at": 800,
+        "event": "command.finished",
+        "status": "succeeded",
+        "expect": [
+          "timed_out",
+          "no_confirmation",
+          false
+        ],
+        "late_result": "succeeded"
+      }
+    ]
+  },
+  {
+    "name": "connector never answers",
+    "type": "pause",
+    "expires": 600,
+    "steps": [
+      {
+        "at": 0,
+        "event": "recorded",
+        "expect": [
+          "pending",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 609,
+        "event": "clock",
+        "expect": [
+          "pending",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 611,
+        "event": "clock",
+        "expect": [
+          "timed_out",
+          "no_confirmation",
+          false
+        ]
+      }
+    ]
+  },
+  {
+    "name": "unsupported at once",
+    "type": "cancel",
+    "expires": 600,
+    "supported": false,
+    "steps": [
+      {
+        "at": 0,
+        "event": "recorded",
+        "expect": [
+          "unsupported",
+          "not_supported",
+          true
+        ]
+      }
+    ]
+  },
+  {
+    "name": "pause fails when the turn ends first",
+    "type": "pause",
+    "expires": 600,
+    "steps": [
+      {
+        "at": 0,
+        "event": "recorded",
+        "expect": [
+          "pending",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 1,
+        "event": "command.acknowledged",
+        "expect": [
+          "acknowledged",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 9,
+        "event": "command.finished",
+        "status": "failed",
+        "reason": "turn_ended",
+        "expect": [
+          "failed",
+          "turn_ended",
+          true
+        ]
+      }
+    ]
+  },
+  {
+    "name": "resume after a lapsed hold",
+    "type": "resume",
+    "expires": 15,
+    "steps": [
+      {
+        "at": 0,
+        "event": "recorded",
+        "expect": [
+          "pending",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 1,
+        "event": "command.finished",
+        "status": "failed",
+        "reason": "not_held",
+        "expect": [
+          "failed",
+          "not_held",
+          true
+        ]
+      }
+    ]
+  },
+  {
+    "name": "success is refused without an acknowledgement",
+    "type": "pause",
+    "expires": 600,
+    "steps": [
+      {
+        "at": 0,
+        "event": "recorded",
+        "expect": [
+          "pending",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 3,
+        "event": "command.finished",
+        "status": "succeeded",
+        "expect": [
+          "pending",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 4,
+        "event": "command.acknowledged",
+        "expect": [
+          "acknowledged",
+          null,
+          true
+        ]
+      }
+    ]
+  },
+  {
+    "name": "withdrawn before handing over",
+    "type": "message.send",
+    "expires": 600,
+    "steps": [
+      {
+        "at": 0,
+        "event": "recorded",
+        "expect": [
+          "pending",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 1,
+        "event": "command.acknowledged",
+        "expect": [
+          "acknowledged",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 5,
+        "event": "command.finished",
+        "status": "failed",
+        "reason": "withdrawn",
+        "expect": [
+          "failed",
+          "withdrawn",
+          true
+        ]
+      },
+      {
+        "at": 6,
+        "event": "command.finished",
+        "status": "failed",
+        "reason": "withdrawn",
+        "expect": [
+          "failed",
+          "withdrawn",
+          true
+        ]
+      }
+    ]
+  },
+  {
+    "name": "praise is saved by the backend alone",
+    "type": "feedback.positive",
+    "expires": 10,
+    "steps": [
+      {
+        "at": 0,
+        "event": "recorded",
+        "expect": [
+          "pending",
+          null,
+          true
+        ]
+      },
+      {
+        "at": 0,
+        "event": "saved",
+        "expect": [
+          "succeeded",
+          null,
+          true
+        ]
+      }
+    ]
+  }
+]
