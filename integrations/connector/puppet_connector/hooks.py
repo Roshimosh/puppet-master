@@ -1,12 +1,14 @@
 """The address on this computer that Claude Code's hooks call.
 
-A hook is answered before anything is done with it, always with "no opinion". A fault in here can therefore not stop or slow the agent.
+The answer is "no opinion", unless the user has asked for something. A hook is worked on after it was answered, so a fault cannot stop or slow the agent.
 """
 
 import hmac
 import json
 import logging
 import queue
+import select
+import socket
 import sys
 import threading
 import time
@@ -14,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Callable
 
+HOOK_LIMIT = 600  # seconds, for the one hook that can hold a call. desk.py answers it earlier.
 MAX_BODY = 10 * 1024 * 1024
 HTTP_EVENTS = ("UserPromptSubmit", "PreToolUse", "PermissionRequest", "PostToolUse", "PostToolUseFailure", "PermissionDenied", "PostToolBatch",
                "SubagentStart", "SubagentStop", "Stop", "StopFailure", "Interrupt", "Elicitation", "ElicitationResult", "SessionEnd")
@@ -25,10 +28,12 @@ def settings(port: int) -> dict:
     """The hook entries for Claude Code. They name the variable that holds the token, never the token."""
     call = {"type": "http", "url": f"http://127.0.0.1:{port}/hook", "timeout": 2,
             "headers": {"Authorization": "Bearer $PUPPET_HOOK_TOKEN"}, "allowedEnvVars": ["PUPPET_HOOK_TOKEN"]}
+    # The address of its own tells us that this hook really waits. The ones of version 0.1 give up after 2 seconds.
+    special = {"PreToolUse": {"url": f"http://127.0.0.1:{port}/hold", "timeout": HOOK_LIMIT}, "SessionEnd": {"timeout": 1}}
     python = getattr(sys, "_base_executable", None) or sys.executable  # without the launcher of the virtual environment
     start = {"type": "command", "command": python, "args": ["-I", "-S", str(Path(__file__).with_name("forward.py")), str(port)], "timeout": 5}
     return {"hooks": {"SessionStart": [{"hooks": [start]}],
-                      **{event: [{"hooks": [call | ({"timeout": 1} if event == "SessionEnd" else {})]}] for event in HTTP_EVENTS}}}
+                      **{event: [{"hooks": [call | special.get(event, {})]}] for event in HTTP_EVENTS}}}
 
 
 class _Http(ThreadingHTTPServer):
@@ -37,9 +42,12 @@ class _Http(ThreadingHTTPServer):
 
 
 class Server:
-    """Answers on many threads and works on one, in the order of arrival."""
+    """Answers on many threads and works on one, in the order of arrival.
 
-    def __init__(self, port: int, token: str, handle: Callable[[object, float], None], max_jobs: int = 1000):
+    answer(hook, at, can_hold, forward, gone) decides what to say. Without it nothing is ever said.
+    """
+
+    def __init__(self, port: int, token: str, handle: Callable[..., None], max_jobs: int = 1000, answer: Callable[..., dict] | None = None):
         self.jobs: queue.Queue = queue.Queue(max_jobs)
         self.dropped = 0  # hooks that came faster than they could be handled
         self._handle = handle
@@ -51,16 +59,38 @@ class Server:
 
             def do_POST(self):
                 given = self.headers.get("Authorization", "").encode("utf-8", "replace")
-                if self.path != "/hook" or self.headers.get("Host") != f"127.0.0.1:{outer.port}" or not hmac.compare_digest(given, expected):
+                if (self.path not in ("/hook", "/hold") or self.headers.get("Host") != f"127.0.0.1:{outer.port}"
+                        or not hmac.compare_digest(given, expected)):
                     return self._answer(401, b"")
                 size = self.headers.get("Content-Length", "")
                 body = self.rfile.read(int(size)) if size.isdecimal() and int(size) <= MAX_BODY else None
-                at = time.time()
-                self._answer(200, b"{}")
+                at, hook, passed, said = time.time(), None, [], {}
+
+                def forward(*note):
+                    if not passed:
+                        passed.append(True)
+                        outer.submit(lambda: outer._handle(hook, at, *note))
+
                 if body is None:
                     log.warning("A hook was too large to read")
-                else:
-                    outer.submit(lambda: outer._handle(json.loads(body), at))
+                    return self._answer(200, b"{}")
+                try:
+                    hook = json.loads(body)
+                    if answer and isinstance(hook, dict):
+                        said = answer(hook, at, self.path == "/hold", forward, self._gone)
+                    forward()
+                except Exception as e:  # neither the text of the error nor a trace may be logged, because both can hold content
+                    log.warning("A hook could not be handled: %s", type(e).__name__)
+                    if hook is not None:
+                        forward()
+                self._answer(200, json.dumps(said).encode())
+
+            def _gone(self) -> bool:
+                """Whether Claude Code has stopped waiting for the answer."""
+                try:
+                    return bool(select.select([self.connection], [], [], 0)[0]) and not self.connection.recv(1, socket.MSG_PEEK)
+                except OSError:
+                    return True
 
             def _answer(self, status, body):
                 self.send_response(status)
@@ -95,7 +125,7 @@ class Server:
                 if job is None:
                     return
                 job()
-            except Exception as e:  # neither the text of the error nor a trace may be logged, because both can hold content
+            except Exception as e:
                 log.warning("A hook could not be handled: %s", type(e).__name__)
             finally:
                 self.jobs.task_done()

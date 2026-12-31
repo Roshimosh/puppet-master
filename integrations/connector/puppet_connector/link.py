@@ -14,7 +14,7 @@ from websockets.exceptions import WebSocketException
 
 from .store import Store, time_text
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"  # from here on commands are carried out
 HEARTBEAT_SECONDS = 5
 LONGEST_WAIT = 30
 
@@ -32,13 +32,14 @@ class Refused(Exception):
 
 
 class Link(threading.Thread):
-    def __init__(self, url: str, token: str, store: Store, on_connected: Callable[[bool], None], on_revoked: Callable[[], None]):
+    def __init__(self, url: str, token: str, store: Store, on_connected: Callable[[bool], None], on_revoked: Callable[[], None],
+                 on_command: Callable[[str, dict], None]):
         """on_connected is told whether the backend has forgotten what it had confirmed before."""
         super().__init__(daemon=True)
         check_address(url)
         self.refused = None  # the last code of connection.refused
         self._url, self._token, self._store = url.rstrip("/") + "/api/v1/connector/link", token, store
-        self._on_connected, self._on_revoked = on_connected, on_revoked
+        self._on_connected, self._on_revoked, self._on_command = on_connected, on_revoked, on_command
         self._loop, self._news, self._leaving = asyncio.new_event_loop(), asyncio.Event(), False
         store.on_add = self._wake
 
@@ -51,6 +52,8 @@ class Link(threading.Thread):
     def stop(self) -> None:
         """Says goodbye, so that the user sees a departure and not a fault."""
         self._leaving = True
+        if not self.is_alive():
+            return self._loop.close()
         self._wake()
         self.join(5)
 
@@ -134,6 +137,8 @@ class Link(threading.Thread):
             kind, payload = message["type"], message["payload"]
             if kind == "events.confirmed":
                 self._store.confirm(payload["sequence"])
+            elif kind in ("command.send", "command.withdraw"):
+                self._on_command(kind, payload)
             elif kind == "events.resend":
                 for sequence, body in self._store.after(payload["from_sequence"] - 1):
                     if sequence <= payload["to_sequence"]:

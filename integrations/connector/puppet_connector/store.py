@@ -1,6 +1,6 @@
 """What the connector keeps on disk: the queue of reduced events, and which session belongs to which agent.
 
-Only events that are already reduced may come here (docs/assessment/10, step 6).
+Only events that are already reduced may come here (docs/assessment/10, step 6). The text of a command is kept until the command is over.
 """
 
 import json
@@ -19,7 +19,10 @@ create table if not exists projects (folder text primary key, label text not nul
 create table if not exists agents (agent_id text primary key, folder text not null references projects, name text not null);
 create table if not exists sessions (session_id text primary key, agent_id text not null references agents, open integer not null,
                                      reason text, changed_at real not null);
+create table if not exists commands (command_id text primary key, kind text not null, agent_id text not null, session_id text, payload text,
+                                     expires real not null, stage text not null, received_at real not null);
 """
+KEEP_COMMANDS = 7 * 24 * 60 * 60  # so that a repeat is recognised long after every expiry
 
 
 def time_text(at: float) -> str:
@@ -101,9 +104,27 @@ class Store:
     def forget(self) -> None:
         """After the credential was revoked nothing that was collected may stay."""
         with self._lock:
-            for table in ("queue", "sessions", "agents"):
+            for table in ("queue", "sessions", "agents", "commands"):
                 self._db.execute(f"delete from {table}")
             self._db.execute("vacuum")
+
+    # Commands that are being carried out
+
+    def add_command(self, command_id: str, kind: str, agent_id: str, session_id: str | None, payload: dict, expires: float, now: float) -> bool:
+        """False when it is known already."""
+        with self._lock:
+            self._db.execute("delete from commands where received_at < ? and stage = 'done'", [now - KEEP_COMMANDS])
+            return self._db.execute("insert or ignore into commands values (?, ?, ?, ?, ?, ?, 'waiting', ?)",
+                                    [command_id, kind, agent_id, session_id, json.dumps(payload), expires, now]).rowcount == 1
+
+    def set_command(self, command_id: str, stage: str) -> None:
+        self._one("update commands set stage = ?1, payload = case when ?1 = 'done' then null else payload end where command_id = ?2", [stage, command_id])
+
+    def commands(self) -> list[tuple]:
+        """The ones that are not over, in the order in which they came."""
+        with self._lock:
+            rows = self._db.execute("select command_id, kind, agent_id, session_id, payload, expires, stage from commands where stage <> 'done' order by rowid").fetchall()
+        return [(*r[:4], json.loads(r[4] or "{}"), *r[5:]) for r in rows]
 
     # Who is who
 

@@ -1,4 +1,4 @@
-"""Turns the hooks of Claude Code into events (the table in section 6 of docs/assessment/05). It only observes.
+"""Turns the hooks of Claude Code into events (the table in section 6 of docs/assessment/05). The answers to the hooks come from desk.py.
 
 Only named fields are read. Everything here runs on one thread, after the agent has been answered.
 """
@@ -63,6 +63,7 @@ def number(value) -> int | None:
 class ClaudeCode:
     def __init__(self, store: Store, key: bytes):
         self.store = store
+        self.on_over = lambda session_id, whole, at: None  # told when a check shows that a turn or a whole session is over
         self.projects = {folder: (Project(folder, key), label) for folder, label in store.projects()}
         folders = {agent_id: folder for agent_id, folder, _ in store.agents()}
         # Sessions that were open when the connector stopped. They are checked at once.
@@ -138,6 +139,14 @@ class ClaudeCode:
         self.store.set_session(session_id, agent[0], True, at)
         self.open[session_id] = Session(agent[0], self.projects[agent[1]][0], at)
         return self.open[session_id]
+
+    # What we did ourselves
+
+    def refused(self, session_id: str, call: str | None, at: float) -> None:
+        s = self.open.get(session_id)
+        if s and self._over(s, call):
+            s.sequence = self.store.add("tool.refused", {"refused_by": "puppet_master"}, at, agent_id=s.agent_id, name="command", session_id=session_id,
+                                        turn_id=s.prompt, tool_call_id=call)
 
     # One method for each hook
 
@@ -311,6 +320,8 @@ class ClaudeCode:
             else:
                 self.open.pop(session_id)
                 self.store.set_session(session_id, s.agent_id, False, at, "gone")
+            if entry is None or activity == "idle":
+                self.on_over(session_id, entry is None, at)
             s.seen = at
             s.sequence = self.store.add("agent.checked", {"process": "alive" if entry else "gone", "activity": activity, "waiting_for": waiting, "as_of_sequence": as_of},
                                         at, agent_id=s.agent_id, mechanism="check", name="claude agents --json", session_id=session_id)

@@ -125,7 +125,7 @@ def test_a_session_from_start_to_end_without_its_content(backend, connector, tmp
 
 def test_nothing_is_lost_while_the_backend_is_away(backend, connector):
     send(connector, hook("SessionStart", source="startup"))
-    until(lambda: state(backend) == [("Shop", "idle", "session_open")])
+    until(lambda: state(backend) == [("Shop", "idle", "session_open")] and connector.store.after(0) == [])
     backend.stop()
     started = time.monotonic()
     send(connector, hook("UserPromptSubmit"), use("PreToolUse"))

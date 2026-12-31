@@ -114,10 +114,14 @@ def test_the_command_hook_is_silent_when_nobody_listens():
     assert (r.returncode, r.stdout, r.stderr) == (0, b"", b"")
 
 
-def test_the_settings_only_observe():
+def test_only_the_hook_that_can_hold_a_call_waits_long():
     settings = hooks.settings(8766)
     assert "onFailure" not in json.dumps(settings) and TOKEN not in json.dumps(settings)
     for event, entries in settings["hooks"].items():
         [h] = entries[0]["hooks"]
-        assert h["type"] == ("command" if event == "SessionStart" else "http") and h["timeout"] <= 5
+        assert h["type"] == ("command" if event == "SessionStart" else "http") 
+        if event == "PreToolUse":
+            assert (h["url"], h["timeout"]) == ("http://127.0.0.1:8766/hold", 600)
+        else:
+            assert h["timeout"] <= 5 and not h.get("url", "").endswith("/hold")
         assert h["type"] == "http" or h["args"][-1] == "8766"
