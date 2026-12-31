@@ -23,6 +23,10 @@ Decisions given to the backend session manager by Developer 2. Decisions given o
 | Q-B04 | May the Codex command line tool on this computer be updated from 0.77.0? | Yes, if a Windows check of Codex is wanted. |
 | Q-B05 | May the command record move from B3 to B2, authentication into B1, and contract tests start in B1? | Yes. Reasons are in section 6 of b0-assessment.md. |
 | Q-B06 | What does orchestration mean for the first release? | Assigning tasks and recording dependencies, without agents starting other agents. |
+| Q-B07 | Should feedback be supplied to later sessions? Anthropic's directory policy appears to forbid it for listed software. | Build it as a separate option, off by default, and ask Anthropic in writing before seeking a listing. |
+| Q-B08 | Who pays for language model reviews in the first release? | The user, with their own key, and reviews are off by default. |
+| Q-B09 | How long are events kept by default? | 30 days. |
+| Q-B10 | A local release has no account to create, although the brief starts with one. Is that departure accepted? It also needs Developer 1. | Yes. |
 
 ## Rules learned from rejections
 

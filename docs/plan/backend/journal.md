@@ -23,3 +23,9 @@ The inspection found a third workstream, a simulator, which had published a prov
 Worker D's documents needed one correction round. The manager had doubted a quotation from Anthropic's usage policy because a search did not find it. The worker showed the exact sentence, and a second check confirmed it. The mistake was in the manager's search.
 
 The simulator then aligned its contract with seven state names it found in the backend's work brief. Those names came from the withdrawn draft and should have been removed when the real brief was adopted. They were withdrawn, and the simulator was told before anything was built on them. The lesson is to delete withdrawn text and not only add a warning above it.
+
+## 2027-01-01: architecture, data, security and cost accepted
+
+Worker C's four documents passed their checks. The manager confirmed the memory figures for Neo4j and Docker, the hook limits, the directory rules and the model prices at their sources, and recalculated the cost table.
+
+The most important result came from a small test. Patterns that search for secrets missed 2 of 20 made-up ones, so the design collects only a short list of fields and discards everything else, instead of relying on redaction.
