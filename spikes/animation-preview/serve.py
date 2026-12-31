@@ -20,8 +20,10 @@ from functools import partial
 from glob import glob
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import runpy
 
 HERE = Path(__file__).resolve().parent
+activity = runpy.run_path(str(HERE.parent / "presence" / "hook.py"))["activity"]
 REPO = HERE.parents[1]
 PROJECT_PREFIX = str(REPO)  # also matches the simulator's worktree, puppet-master-simulator
 CLAUDE = next(iter(sorted(glob(os.path.expanduser("~/.vscode/extensions/anthropic.claude-code-*/resources/native-binary/claude")), reverse=True)), "claude")
@@ -58,8 +60,8 @@ def ancestors():
 SELF = ancestors()
 
 
-WAITING = re.compile(r"until you|waiting (?:for|on) (?:you|your)|need(?:s)? (?:you|your)|your (?:answer|approval|call|decision)|type exactly|do you want|should I|would you like|which (?:one|option)", re.I)
 PAUSED = re.compile(r"paused until ([^.]+)|(usage|plan) limit", re.I)
+WAITING = re.compile(r"until you|waiting (?:for|on) (?:you|your)|need(?:s)? (?:you|your)|your (?:answer|approval|call|decision)|type exactly|do you want|should I|would you like|which (?:one|option)", re.I)
 
 
 def plain(text, n=2, cap=260):
@@ -75,7 +77,7 @@ def plain(text, n=2, cap=260):
     return out if len(out) <= cap else out[:cap].rsplit(" ", 1)[0] + "…"
 
 
-def last_words(cwd, session_id):
+def last_words(cwd, session_id, phrases=None):
     """What a local session last said, from its own transcript: its last message to the user,
     and whether that message waits for an answer. Read on this computer only, shown only in this
     computer's page, and never written to the talk branch or anywhere else."""
@@ -86,6 +88,7 @@ def last_words(cwd, session_id):
             lines = f.read().decode("utf-8", "ignore").splitlines()
     except OSError:
         return None, False
+    words = None
     for line in reversed(lines):
         try:
             d = json.loads(line)
@@ -93,11 +96,28 @@ def last_words(cwd, session_id):
             continue
         content = (d.get("message") or {}).get("content") if isinstance(d.get("message"), dict) else None
         if d.get("type") == "assistant" and isinstance(content, list):
-            text = " ".join(x.get("text", "") for x in content if x.get("type") == "text").strip()
-            if text:
-                tail = text.strip().split("\n")[-1]
-                return plain(text), bool(WAITING.search(plain(text, 3, 600) + " " + text[-600:]) or tail.rstrip().endswith("?"))
-    return None, False
+            blocks = [x for x in content if isinstance(x, dict)]
+            if phrases is not None:
+                for block in reversed(blocks):
+                    tool, args = block.get("name"), block.get("input", {})
+                    if block.get("type") != "tool_use" or not isinstance(tool, str) or not tool or not isinstance(args, dict):
+                        continue
+                    try:
+                        phrase = activity(tool, {"tool_input": args}, cwd)
+                    except (ValueError, RuntimeError, OSError):
+                        continue
+                    if phrase not in phrases:
+                        phrases.append(phrase)
+                    if len(phrases) == 6:
+                        phrases = None
+                        break
+            if not words:
+                text = " ".join(x.get("text", "") for x in blocks if x.get("type") == "text").strip()
+                if text:
+                    words = plain(text), bool(WAITING.search(plain(text, 3, 600) + " " + text[-600:]) or text.endswith("?"))
+            if words and phrases is None:
+                return words
+    return words or (None, False)
 
 
 # The room key: PM_ROOM_KEY, or the file ~/.puppet-master/room-key. Friends in one room share it privately.
@@ -171,18 +191,25 @@ def local_agents():
         role, ref = ROLES.get(a.get("name"), ("Claude Code session", None)) if SIDE == "developer-1" else ("Claude Code session", None)
         branch = ref.replace("origin/", "") if ref else run("git", "branch", "--show-current", cwd=cwd).strip()
         last = run("git", "log", "-1", "--format=%ct|%s", *([ref] if ref else []), cwd=cwd).strip().split("|", 1)  # one line
-        said, asks = last_words(cwd, a.get("sessionId", ""))
+        sid = a.get("sessionId", "")
+        live = presence(sid)
+        phrases = []
+        said, asks = last_words(cwd, sid, None if live else phrases)
         status = a.get("status", "unknown")
         if status == "idle" and asks:
             status = "waiting"
-        live = presence(a.get("sessionId", ""))
         doing, recent = None, []
         if live:
             if live.get("state") == "waiting" or (live.get("state") == "working" and status != "busy" and time.time() * 1000 - live.get("at", 0) < 120_000):
                 status = live["state"]
-            doing = live.get("doing") if status in ("busy", "working", "waiting") else None
+            doing = live.get("doing") if status in ("busy", "working", "waiting") or live.get("doing") in ("done with the turn", "just starting") else None
             recent = [x["doing"] for x in live.get("timeline", [])[-6:-1]][::-1]
+        else:
+            if status == "busy" and phrases:
+                doing = phrases.pop(0)
+            recent = phrases[:5]
         out.append({
+            **({} if live else {"activitySource": "transcript"}),
             "summary": " ".join(x for x in [f"Right now I'm {doing}." if doing else None, said] if x),
             "doing": doing, "recent": recent,
             "id": f"local-{a.get('pid')}", "name": a.get("name") or "Claude Code", "where": "This computer, live",
@@ -246,10 +273,13 @@ def refresh_roster():
         theirs = json.loads(unseal(talk_file(f"{OTHER}.roster.sealed")) or "{}")
     except ValueError:
         theirs = {}
-    if theirs.get("at") and time.time() * 1000 - theirs["at"] < 10 * 60 * 1000:
+    live = theirs.get("at") and time.time() * 1000 - theirs["at"] < 10 * 60 * 1000
+    if live:
         # A fresh roster is the truth about who is active; the hand-written list still names the finished.
         agents = [x for x in agents if x.get("status") == "finished"]
     for a in theirs.get("agents", []):
+        if not live:
+            a = {**a, "doing": None, "recent": [], "status": "unknown"}
         agents = [x for x in agents if x["name"].lower() != a["name"].lower()]
         agents.append({**a, "id": "remote-" + re.sub(r"\W+", "-", a["name"].lower()), "self": False,
                        "where": f"{SIDE_NAME[OTHER]}'s computer, seen through GitHub", "publishedAt": theirs.get("at")})
@@ -267,14 +297,19 @@ def talk_file(name):
 def push_talk():
     """Write this side's roster and new messages to the talk branch, from the object database
     alone, so no working tree is touched. A rejected push is retried after the next fetch."""
+    agents = local_agents()
+    for agent in agents:
+        if agent.get("activitySource") == "transcript":
+            agent.pop("doing", None)
+            agent.pop("recent", None)
     roster = {"side": SIDE, "agents": [{
         "name": a.get("display") or a["name"], "role": a["role"], "status": a["status"], "branch": a.get("branch"),
-        "lastCommit": a.get("lastCommit"), "doing": a.get("doing"), "recent": a.get("recent"),
+        "lastCommit": a.get("lastCommit"), **{k: a[k] for k in ("doing", "recent") if k in a},
         # Never the transcript-based summary, which stays on this computer; only the hook's safe words.
         "summary": " ".join(x for x in [
             f"Right now I'm {a['doing']}." if a.get("doing") else None,
             f"Before that: {', '.join(a['recent'][:3])}." if a.get("recent") else None,
-            f"My last commit: {a['lastCommit']['subject'].rstrip('.')}." if a.get("lastCommit") else None] if x) or None} for a in local_agents()]}
+            f"My last commit: {a['lastCommit']['subject'].rstrip('.')}." if a.get("lastCommit") else None] if x) or None} for a in agents]}
     # Who is busy, idle or waiting is published at once, about every 20 seconds at most, so the other
     # side sees it live even when no agent commits. A new commit message alone waits up to three minutes.
     if not room_keys():

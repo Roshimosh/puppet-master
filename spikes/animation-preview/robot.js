@@ -61,6 +61,16 @@ export class Robot {
     }
     const s = SCRIPTED[this.clip].at(t, this.i, this.clip === 'walk' ? this.distance : this.hit);
     let p = s.p;
+    if (this.clip === 'wait') {
+      this.raise = (this.raise || 0) + (Number(!!this.closePlayer)-(this.raise || 0))*(1-Math.exp(-5*dt));
+      Object.assign(p,blend(p,{rhx:-.46,rhy:1.04,rhz:.12},this.raise));
+      p.rhx -= .18*Math.sin(Math.PI*this.raise);
+    } else this.raise = 0;
+    if (this.nod != null) {
+      this.nod += dt;
+      if (this.nod >= .68) this.nod = null;
+      else if (this.mode === 'desk' && this.clip !== 'dazed') p.hp += .19*Math.sin(Math.PI*this.nod/.68)**2;
+    }
     this.aim(p, s.face, dt);
     if (this.from && this.since < this.duration) {
       const u = this.since / this.duration;
