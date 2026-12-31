@@ -23,3 +23,9 @@ The animation hooks are not yet wired in main.js: speaker gaze (r.lookTarget), i
 The animation hooks are wired (codex/anim-hooks, merged): robots look at the speaker, recoil away from the blow by fists, bat or whip, and the typing sound follows the key presses. Checked in WebKit with no errors at 61 fps.
 
 The owner then asked for the robots to show what their sessions are really doing, not only nicer motion. docs/plan/codex-brief-activity.md briefs Codex on it: a distinct desk action and a real monitor header for each activity (editing a file, running the tests, pushing, searching, reading the web, starting a helper, waiting), a live timeline on the report card, and a local-only fallback that reads tool names from transcripts when the presence hook is not installed, never published.
+
+## Real activity merged
+
+codex/activity is merged. Each robot now acts out its session's real activity (editing, reading, running tests or git, searching, reading the web, starting a helper, waiting), its monitor header shows the real phrase, the report card has a Now and Earlier timeline, and "what are you doing" is answered from it. Local sessions without the presence hook get their phrases from tool names in their own transcripts, through hook.activity(), and those phrases are never published. Reviewer change: Codex had removed the remote agents' summaries from handoff notes, the merge log and pause detection; they are restored. Checked on the live server: real phrases for this session, no page errors.
+
+Next: docs/plan/codex-brief-backend-use-cases.md, so talking, asking, stand-ups and feedback reach the agents through the presence hook and their answers come back.
