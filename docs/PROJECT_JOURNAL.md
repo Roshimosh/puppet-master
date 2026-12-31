@@ -41,3 +41,13 @@ Checks in WebKit through Playwright: 60 frames a second at 1440 by 900 in walkin
 An untracked mp3 in the repository root turned out to be the owner's commit and push sound. The simulator session installed it in the shared git hooks folder at the owner's request, and the hooks only play it. The preview briefly used it as the bat sound and stopped as soon as its owner was known.
 
 The session that called itself "Backend session" on this computer is the simulator session. The backend manager works on the other computer. The backend side pushed its planning files, accepted the ownership proposal and took documents 02 and 03. Its worker brief fixes gRPC and a stack with Neo4j, LangGraph and Amplify before document 04 has compared options, and the game side asked for both to be argued in 04.
+
+## 1 January 2027: whip, quieter sound, talking to robots, and the first merges
+
+The owner asked for a whip. It is the third weapon. The lash is simulated as a chain, so it trails and curls, and it is cracked with the wrist so the arm does not block the view. The owner found the sound robotic, then too busy. Beeps were replaced by impacts, clicks and cracks built from noise. Typing is heard only from the nearest robot within a few steps, and robots speak aloud only when they answer the owner or talk in a meeting. The voices still sound synthetic, because this computer has only Apple's basic voices. Q9 lists the ways to get human ones.
+
+The owner asked to talk to the robots by voice or text and have each message kept as that robot's instructions (D-G14). The preview saves them in the browser and the robot acts them out. No agent receives anything. The backend was asked to design delivery in document 06.
+
+The owner asked for every branch to be merged into main (D-G12). Without GitHub's command line tool, the monitor merges reviewed branches with --no-ff from a separate worktree. A permission check refused the first attempt to record this and the owner allowed that one command.
+
+The "Backend session" on this computer confirmed it is the simulator session. The backend manager is on Developer 2's computer and is followed through its notes. The backend dropped gRPC, Neo4j and the rest from the first release, which now uses Python, FastAPI, PostgreSQL and WebSocket, and withdrew the seven state names. Its working draft has eight states.
