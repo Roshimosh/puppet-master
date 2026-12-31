@@ -12,8 +12,9 @@ Last checked 2027-01-01 03:28. The git manager is Miles; names are in agents.jso
 | backend | 226377b | Clean |
 | backend-b1-foundation | 5292cd7 | Clean |
 | backend-phase-zero | 1374d49 | Clean |
-| game/phase-zero-setup | 78a080a | Clean |
+| game/phase-zero-setup | 76c5056 | Clean |
 | simulator/s0-planning | b87da15 | Clean |
+| talk | c74df59 | Unrelated history, left alone |
 
 - Last test: 57 passed on 5292cd7 (28 s, Windows); services and contracts on main match it.
 - Waiting for a person: Developer 1 to confirm the hold timeout rule (D-B18).
