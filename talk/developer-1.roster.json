@@ -4,13 +4,13 @@
   {
    "name": "Game manager",
    "role": "Game manager",
-   "status": "busy",
+   "status": "idle",
    "branch": "game/phase-zero-setup",
    "lastCommit": {
-    "at": 1798754692000,
-    "subject": "Make Puppet Master free and for friends, and ask the backend to agree"
+    "at": 1798754949000,
+    "subject": "Record how friends join a classroom: plugin, invite code, consent"
    },
-   "summary": "My last commit: Make Puppet Master free and for friends, and ask the backend to agree."
+   "summary": "My last commit: Record how friends join a classroom: plugin, invite code, consent."
   },
   {
    "name": "Simulator",
@@ -24,5 +24,5 @@
    "summary": "My last commit: Mark the withdrawn state names in the provisional contract."
   }
  ],
- "at": 1798754946415
+ "at": 1798754972685
 }
