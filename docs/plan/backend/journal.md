@@ -33,3 +33,9 @@ The most important result came from a small test. Patterns that search for secre
 ## 2027-01-01: three design decisions
 
 Developer 2 accepted the reduced technology list for the first release, the changed phase order and the narrow meaning of orchestration. The workers were told at once, because two documents still being written depend on them. The game side had asked for the wider technology list to be argued before anyone relied on it, and this settles that too.
+
+## 2027-01-01: integrations accepted
+
+Worker A ran real Claude Code sessions on Windows. A tool call was held for 90 seconds and then ran, an idle session was woken from outside, and the agent worked normally without our program. One check failed: a stopped background session was still listed as done about two seconds later.
+
+The work also corrected the manager's accepted documents. The hook token had been described as able only to send events, which is impossible because the answers to hooks carry messages. Documents 04 and 10 were changed. The manager checked the claims about hooks, telemetry and plugin secrets in the official documentation, and read the saved evidence for private details.

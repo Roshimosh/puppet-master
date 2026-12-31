@@ -30,6 +30,11 @@ D-B07 to D-B09 are decisions on design. They are not the P0 approval, which has 
 | Q-B08 | Who pays for language model reviews in the first release? | The user, with their own key, and reviews are off by default. |
 | Q-B09 | How long are events kept by default? | 30 days. |
 | Q-B10 | A local release has no account to create, although the brief starts with one. Is that departure accepted? It also needs Developer 1. | Yes. |
+| Q-B11 | When a hold reaches its time limit, should the waiting call be refused, or go ahead? A failure of our own program would still let the agent work. | Refuse it. |
+| Q-B12 | Should waking an idle session be on by default? It uses a hook that also holds back the end of the user's own claude -p runs. | No, the user switches it on. |
+| Q-B13 | May the installer add telemetry settings to the user's Claude Code settings, after asking, and never replacing existing ones? Without them there is no token use for sessions the user started. | Yes. |
+| Q-B14 | If Claude Code's store for plugins cannot hold the hook token, may it be kept as plain text with the limited rights in document 10? | Yes, after the store has been tested. |
+| Q-B15 | Do sessions started by Puppet Master itself wait for the second release? They can be stopped at once, but need the user's own API key. | Yes. |
 
 ## Rules learned from rejections
 

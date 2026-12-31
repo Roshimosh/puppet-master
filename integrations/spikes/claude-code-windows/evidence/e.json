@@ -1,0 +1,181 @@
+{
+ "label": "SPIKE: real Claude Code run, redacted",
+ "scenario": "e",
+ "ran_at": "2026-12-31T21:05:22.140Z",
+ "platform": "win32",
+ "checks": [
+  {
+   "name": "expired hold, default: the call went ahead",
+   "result": "pass"
+  },
+  {
+   "name": "expired hold, onFailure block: the call was refused",
+   "result": "pass"
+  }
+ ],
+ "hook_requests_refused": 0,
+ "payload_fields_seen": {
+  "SessionStart": [
+   "session_id",
+   "transcript_path",
+   "cwd",
+   "hook_event_name",
+   "source",
+   "seconds_since_last_response",
+   "context_tokens",
+   "prompt_cache_likely_expired",
+   "estimated_cache_write_usd"
+  ],
+  "UserPromptSubmit": [
+   "session_id",
+   "transcript_path",
+   "cwd",
+   "prompt_id",
+   "permission_mode",
+   "hook_event_name",
+   "prompt"
+  ],
+  "PreToolUse": [
+   "session_id",
+   "transcript_path",
+   "cwd",
+   "prompt_id",
+   "permission_mode",
+   "effort",
+   "hook_event_name",
+   "tool_name",
+   "tool_input",
+   "tool_use_id"
+  ],
+  "Stop": [
+   "session_id",
+   "transcript_path",
+   "cwd",
+   "prompt_id",
+   "permission_mode",
+   "effort",
+   "hook_event_name",
+   "stop_hook_active",
+   "last_assistant_message",
+   "background_tasks",
+   "session_crons"
+  ],
+  "SessionEnd": [
+   "session_id",
+   "transcript_path",
+   "cwd",
+   "prompt_id",
+   "hook_event_name",
+   "reason"
+  ],
+  "PostToolUse": [
+   "session_id",
+   "transcript_path",
+   "cwd",
+   "prompt_id",
+   "permission_mode",
+   "effort",
+   "hook_event_name",
+   "tool_name",
+   "tool_input",
+   "tool_response",
+   "tool_use_id",
+   "duration_ms"
+  ]
+ },
+ "timeline": [
+  {
+   "t": 0.89,
+   "source": "stream",
+   "type": "init",
+   "version": "2.1.337",
+   "model": "claude-haiku-5-5",
+   "capabilities": [
+    "interrupt_receipt_v1",
+    "interrupt_cancel_queued_v1",
+    "interrupt_send_now_v1",
+    "interrupt_requeue_taken_v1",
+    "msg_lifecycle_v1",
+    "request_marker_lists_v1",
+    "ask_user_question_unanswered_v1",
+    "lifecycle_wakeup_source_v1",
+    "sdk_mcp_tools_list_changed",
+    "sdk_mcp_manifests",
+    "mcp_read_resource_v1",
+    "mcp_tool_ui_meta_v1",
+    "ui_surface_v1",
+    "mcp_call_result_not_for_model_v1",
+    "mcp_call_soft_error_result_v1",
+    "mcp_call_check_permissions_v1",
+    "voice_call_talk_line_v1",
+    "withdrawn_files_note_v2",
+    "withdrawn_tools_v1",
+    "file_attachments_keep_existing_v1",
+    "update_queued_message_v1",
+    "ui_pane_widget_v1",
+    "reload_plugins_refuse_if_busy_v1",
+    "get_usage_detached_v1",
+    "lifecycle_idle_v1",
+    "comment_images_v1"
+   ]
+  },
+  {
+   "t": 1.8,
+   "source": "hook",
+   "event": "PreToolUse",
+   "tool": "Bash",
+   "command": "echo expire-default"
+  },
+  {
+   "t": 6.92,
+   "source": "hook",
+   "event": "PostToolUse",
+   "tool": "Bash",
+   "command": "echo expire-default",
+   "duration_ms": 117
+  },
+  {
+   "t": 6.93,
+   "source": "stream",
+   "type": "tool_result",
+   "is_error": false,
+   "text": "\"expire-default\""
+  },
+  {
+   "t": 7.64,
+   "source": "hook",
+   "event": "PreToolUse",
+   "tool": "Bash",
+   "command": "echo expire-block"
+  },
+  {
+   "t": 12.65,
+   "source": "stream",
+   "type": "tool_result",
+   "is_error": true,
+   "text": "\"PreToolUse:Bash hook error: [http://127.0.0.1:47831/hook]: timed out; blocking because onFailure is \\\"block\\\"\""
+  },
+  {
+   "t": 14.42,
+   "source": "stream",
+   "type": "text",
+   "text": "First call printed `expire-default`. Second call was blocked by a hook timeout (`PreToolUse:Bash hook error`), so `expire-block` did not print. I did not retry it."
+  },
+  {
+   "t": 14.44,
+   "source": "stream",
+   "type": "result",
+   "subtype": "success",
+   "is_error": false,
+   "reason": "completed",
+   "turns": 3,
+   "cost_usd_estimate": 0.00070669
+  },
+  {
+   "t": 15.02,
+   "source": "process",
+   "exit": 0,
+   "signal": null
+  }
+ ]
+}
