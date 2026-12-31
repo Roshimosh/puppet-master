@@ -20,7 +20,7 @@ Phase B0 is under way, which is the backend half of phase zero. The assessment i
 | Date | Last game commit reviewed | Outstanding |
 |---|---|---|
 | 2027-01-01 | 36783a5 on game/phase-zero-setup | Game to answer the note of 02:35 |
-| 2027-01-01 | c79db9e on simulator/s0-planning | Backend to answer the contract through documents 05 and 06 |
+| 2027-01-01 | 976dce4 on simulator/s0-planning | Backend to answer the contract through documents 05 and 06 |
 
 ## Blockers
 
