@@ -9,6 +9,8 @@ It needs [uv](https://docs.astral.sh/uv/), Python 3.12 or later and an installed
 
 Open the link it prints within five minutes. It works once. Restart the backend for a new one. Ctrl+C stops the backend and its database.
 
+Commands go to POST /api/v1/commands as the messages of contracts/requests.schema.json. GET /api/v1/agents/{agent_id}/commands lists them, the newest first.
+
     uv run pytest
 
 The tests use a real PostgreSQL in a temporary folder.

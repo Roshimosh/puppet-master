@@ -12,6 +12,7 @@ import threading
 from pathlib import Path
 
 from .connector import Connector
+from .desk import HOLD_SECONDS
 from .hooks import settings
 from .link import check_address
 from .protect import protect, unprotect
@@ -19,10 +20,11 @@ from .store import Store
 
 DATA = Path(os.environ.get("PUPPET_CONNECTOR_DATA", Path(__file__).parents[1] / ".data"))
 PORT = int(os.environ.get("PUPPET_HOOK_PORT", 8766))
+LIMIT = float(os.environ.get("PUPPET_HOLD_SECONDS", HOLD_SECONDS))  # a shorter limit of a pause, for tests. It cannot be longer.
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="puppet_connector", description="Shows Claude Code sessions in Puppet Master. It only observes.")
+    parser = argparse.ArgumentParser(prog="puppet_connector", description="Shows Claude Code sessions in Puppet Master and passes on what the user asks of them.")
     commands = parser.add_subparsers(dest="command", required=True)
     setup = commands.add_parser("setup", help="keep the connector's token, which is asked for or read from the input")
     setup.add_argument("--backend", default="ws://127.0.0.1:8765")
@@ -58,7 +60,7 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     logging.getLogger("websockets").setLevel(logging.WARNING)  # its messages can contain what is sent
     store = Store(DATA / "queue.db")
-    connector = Connector(store, bytes.fromhex(c["key"]), c["hook_token"], c["backend"], c["token"], PORT)
+    connector = Connector(store, bytes.fromhex(c["key"]), c["hook_token"], c["backend"], c["token"], PORT, hold_seconds=LIMIT)
     leave = threading.Event()
     for name in ("SIGINT", "SIGTERM", "SIGBREAK"):
         if number := getattr(signal, name, None):

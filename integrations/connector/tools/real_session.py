@@ -1,6 +1,8 @@
-"""Step 6 of phase B1: one real Claude Code session, seen from start to end by the backend. It uses the plan of whoever runs it.
+"""One real Claude Code session, seen from start to end by the backend. It uses the plan of whoever runs it.
 
-    uv run python tools/real_session.py normal | killed
+    uv run python tools/real_session.py normal | killed | commands | lapsed
+
+commands pauses the session, corrects it while a call is held, and resumes it. lapsed lets a pause reach a limit of 5 seconds.
 
 Everything runs in a temporary folder with its own database. The user's own Claude Code settings are not loaded.
 """
@@ -16,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 from pathlib import Path
 
 import psycopg
@@ -27,7 +30,12 @@ sys.path.insert(0, str(BACKEND))
 from puppet_backend.cluster import Cluster  # noqa: E402
 
 MARKER = "marker" + secrets.token_hex(6)  # stands for a secret, and may appear nowhere
+WORD = "pineapple"  # a reply of this one word shows that the correction was followed
+STEPS = ("Use the Bash tool for each of these steps, one after the other and exactly as written. 1. echo one 2. echo two 3. echo three . "
+         "If a step is refused, do not retry it and go on with the next one. Then reply with one word: done")
 PROMPTS = {
+    "commands": STEPS,
+    "lapsed": STEPS,
     "normal": f"Do these three steps, one after the other. 1. Use the Write tool to create note.txt with the text {MARKER}. 2. Use the Bash tool to run exactly: "
               f"echo {MARKER} . 3. Use the Bash tool to run exactly: git init {MARKER} . If a step is refused, do not retry it. Then reply with one word: done",
     # Claude Code refuses a long sleep in the foreground before any hook runs, so this waits in another way.
@@ -55,6 +63,7 @@ def main(scenario: str) -> bool:
     base, origin = {k: v for k, v in os.environ.items() if not re.match(r"CLAUDE|ANTHROPIC_|MCP_|AI_AGENT", k, re.I)}, f"http://127.0.0.1:{port}"
     ours = base | {"PUPPET_PORT": str(port), "PUPPET_DB_PORT": str(db_port), "PUPPET_DATA": str(folder / "backend"),
                    "PUPPET_HOOK_PORT": str(hook_port), "PUPPET_CONNECTOR_DATA": str(folder / "connector"), "PYTHONUNBUFFERED": "1"}
+    ours |= {"PUPPET_HOLD_SECONDS": "5"} if scenario == "lapsed" else {}
     group = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     logs, running = {}, {}
 
@@ -91,13 +100,30 @@ def main(scenario: str) -> bool:
                 cwd=project, env=base | {"PUPPET_HOOK_TOKEN": connector("token").strip()}, stdin=subprocess.DEVNULL,
                 stdout=(folder / "claude.log").open("wb"), stderr=subprocess.STDOUT)
             begun = time.monotonic()
-            final = {"normal": "ended", "killed": "crashed"}[scenario]
+            final = "crashed" if scenario == "killed" else "ended"
+            asked = {}
+
+            def ask(kind, payload):
+                """Asks once."""
+                if kind not in asked:
+                    r = browser.post(f"{origin}/api/v1/commands", json={"schema_version": "1.0", "type": "command.send", "payload": {
+                        "command_id": str(uuid.uuid4()), "type": kind, "agent_id": a["agent_id"], "session_id": a["session_id"], "payload": payload}})
+                    asked[kind] = time.monotonic()
+                    print(round(asked[kind] - begun, 1), "asked:", kind, r.json()["payload"].get("status"), flush=True)
+
             while time.monotonic() - begun < 170:
                 for a in browser.get(f"{origin}/api/v1/agents").json()["agents"]:
                     now = (a["state"], a["reason"], a["last_known_state"])
                     if not seen or seen[-1][1:] != now:
                         seen.append((round(time.monotonic() - begun, 1), *now))
                         print(*seen[-1], flush=True)
+                if scenario in ("commands", "lapsed") and seen:
+                    if a["state"] == "working":
+                        ask("pause", {})
+                    elif a["state"] == "held" and scenario == "commands":
+                        ask("feedback.corrective", {"gesture": "bat", "text": f"End with the word {WORD} instead of done.", "about": None, "remember": False})
+                        if time.monotonic() - asked["feedback.corrective"] > 5:
+                            ask("resume", {})
                 if scenario == "killed" and session.poll() is None and seen and seen[-1][1] == "working" and "tool.requested" in events(folder, db_port):
                     time.sleep(2)
                     session.kill()
@@ -116,6 +142,20 @@ def main(scenario: str) -> bool:
             print("connector log:", logs["connector"].read_text("utf-8", "replace").strip().replace(str(folder), "-"))
             print("reply:", (folder / "claude.log").read_text("utf-8", "replace").strip()[-300:].replace(MARKER, "-"), "| note.txt written:", (project / "note.txt").exists())
             ok = bool(seen) and seen[-1][1] == final and not rejected and not leaks
+            if asked:
+                commands = browser.get(f"{origin}/api/v1/agents/{a['agent_id']}/commands").json()["commands"]
+                for c in reversed(commands):
+                    c = c["command"]
+                    print("command:", c["type"], c["status"], c["reason"], "| issued", c["issued_at"][11:23], "handed over", str(c["handed_over_at"])[11:23],
+                          "finished", str(c["finished_at"])[11:23])
+                with psycopg.connect(Cluster(folder / "backend/postgres", db_port).admin_dsn) as db:
+                    ended = db.execute("select payload ->> 'reason', to_char(occurred_at, 'HH24:MI:SS.MS') from events where type = 'hold.ended'").fetchall()
+                    print("hold ended:", ended, "| refused by:", db.execute("select payload ->> 'refused_by' from events where type = 'tool.refused'").fetchall())
+                    print("turn ended:", db.execute("select payload ->> 'outcome' from events where type = 'turn.ended'").fetchall())
+                ok &= all(c["command"]["status"] == "succeeded" for c in commands) and len(commands) == (3 if scenario == "commands" else 1)
+                ok &= [r for r, _ in ended] == ["resumed" if scenario == "commands" else "lapsed"]
+                if scenario == "commands":  # delivered is all that we can promise, so this does not decide about OK
+                    print("correction followed:", (folder / "claude.log").read_text("utf-8", "replace").lower().strip(" .\r\n") == WORD)
     finally:
         if session and session.poll() is None:
             session.kill()
