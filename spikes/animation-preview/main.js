@@ -78,7 +78,7 @@ const bat = makeBat(); bat.position.set(0, -.02, -.055); bat.rotation.set(-.95, 
 const me = { at: V(0, 0, 4.9), v: V(), yaw: 0, pitch: -.06, step: 0, weapon: 0, swing: 0, side: 1, struck: true, shake: 0, swayX: 0, swayY: 0, kick: 0 }, held = new Set();
 let mode = 'intro', speed = 1, freeze = 0, target = null, inspecting = null, hero = ALL[0], meeting = null, muted = false, lineUntil = 0;
 const orbit = new OrbitControls(camera, view); orbit.enablePan = false; orbit.minDistance = 1.8; orbit.maxDistance = 4.2; orbit.maxPolarAngle = 1.6; orbit.enabled = false;
-function say(r, text, aloud = false) { $('line').hidden = false; $('line-name').textContent = r ? r.name : 'You'; $('line-text').textContent = text; lineUntil = performance.now() + 3200; if (r && aloud) speak(text, r.i); }
+function say(r, text, aloud = false) { $('line').hidden = false; $('line-name').textContent = r ? r.name : 'You'; $('line-text').textContent = text; lineUntil = performance.now() + Math.max(3200, text.length * 70); if (r && aloud) speak(text, r.i); }
 function keepOut(p, r, v) { // Keep a circle out of the furniture and inside the rooms.
   for (const [x0, x1, z0, z1] of SOLID) { const cx = Math.max(x0, Math.min(x1, p.x)), cz = Math.max(z0, Math.min(z1, p.z)), dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz); if (d >= r) continue;
     if (d > 0) { p.x = cx + dx / d * r; p.z = cz + dz / d * r; if (v) { const n = (v.x * dx + v.z * dz) / d; if (n < 0) { v.x -= 1.5 * n * dx / d; v.z -= 1.5 * n * dz / d; } } } else { const out = [[p.x - x0, -1, 0], [x1 - p.x, 1, 0], [p.z - z0, 0, -1], [z1 - p.z, 0, 1]].sort((a, b) => a[0] - b[0])[0]; p.x += out[1] * (out[0] + r); p.z += out[2] * (out[0] + r); } }
@@ -172,7 +172,13 @@ function sendTalk() { let text = $('talk-text').value.trim(); closeTalk(); if (!
   let list = talking ? [talking] : []; if (all) { list = crew.filter(c => !c.body); text = named[2]; } else if (who) { list = [who]; text = named[2]; }
   if (!list.length) { const m = crew.find(c => c.aliases.some(al => low.includes(al))); if (m) list = [m]; }
   if (!list.length) return say(null, 'Start with a name, for example "Nora, come here", or "everyone, stop".');
+  if (list.length === 1 && list[0].real?.self && !/^(come|stop|go back|back to|sit|follow|wait here)\b/i.test(text)) { const r = list[0]; lastTalked = r; talking = null; relay(r, text); return; }
   if (list.length === 1) lastTalked = list[0]; let n = 0; list.forEach((r, i) => { const reply = understand(r, text, n); if (r.mode === 'walk' && r.after) n++; if (i === 0) say(r, reply, true); if (inspecting === r) inspect(r); }); talking = null; }
+// The game manager robot is this very session: what you say to it is passed on, and its answers come back.
+let heard = null;
+async function relay(r, text) { say(r, 'Sent. Give me a moment.', false); r.notes.push({ text, at: performance.now(), sent: true }); try { const res = await fetch('/api/talk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) }); if (!res.ok) throw new Error(res.status); } catch { say(r, 'That did not reach me. Is serve.py running?', true); } }
+async function replies() { try { const list = (await (await fetch('/api/replies')).json()).replies; if (heard === null) { heard = list.length ? list.at(-1).at : 0; return; } for (const x of list.filter(x => x.at > heard)) { heard = x.at; const r = crew.find(c => c.real?.self); if (r) say(r, x.text, true); } } catch { /* the server is restarting */ } }
+setInterval(replies, 2500);
 function startListening() { if (!Recognition || hearing) return; hearing = new Recognition(); hearing.lang = 'en-US'; hearing.interimResults = true; hearing.continuous = false; const before = $('talk-text').value; $('mic').setAttribute('aria-pressed', 'true'); $('mic').textContent = 'Listening';
   hearing.onresult = e => { const said = [...e.results].map(x => x[0].transcript).join(''); $('talk-text').value = (before ? before + ' ' : '') + said; if (e.results[e.results.length - 1].isFinal) { stopListening(); sendTalk(); } };
   hearing.onerror = e => { $('talk-note').textContent = e.error === 'not-allowed' ? 'The browser blocked the microphone. Allow it for this page, or type instead.' : `Could not hear that (${e.error}). Type instead, or try again.`; stopListening(); }; hearing.onend = () => stopListening(); try { hearing.start(); } catch { stopListening(); } }
