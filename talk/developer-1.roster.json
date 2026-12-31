@@ -4,7 +4,7 @@
   {
    "name": "Game manager",
    "role": "Game manager",
-   "status": "idle",
+   "status": "busy",
    "branch": "game/phase-zero-setup",
    "lastCommit": {
     "at": 1798755511000,
@@ -24,5 +24,5 @@
    "summary": "My last commit: Mark the withdrawn state names in the provisional contract."
   }
  ],
- "at": 1798755541089
+ "at": 1798755567554
 }
