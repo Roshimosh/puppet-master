@@ -1,0 +1,21 @@
+# Project journal
+
+## 1 January 2027: setting up
+
+The monitoring session started in an empty repository. The owner's instructions still had a placeholder where the path to the brief belonged, and no brief was in the repository. The text was found in the earlier session where the owner had pasted it to have the monitor instructions written. It was copied word for word into docs/BRIEF.md, and the owner has been asked to confirm that it is the final version.
+
+The brief was read in full. The planning files in docs/plan/ were created, and phase zero was divided into five waves in the order the owner set.
+
+Two problems came up before the first commit. The GitHub repository is public, so a push would have published the whole brief. The machine's git email is also a personal address, which the owner wants kept out of commits. Nothing has been committed or pushed. The first question waits for the owner, and commits will use a GitHub noreply address.
+
+No assessment work has started, and the owner has made no decisions yet.
+
+## 1 January 2027: spikes, and a second developer
+
+The owner confirmed the brief, allowed spikes, and chose a local single-user first release. The monitor read the current official documentation for Claude Code, Codex, Grok Build and ChatGPT plugins, and ran small spikes against Claude Code and Codex. The results are in docs/handoffs/game/20270101-integration-research.md.
+
+The most useful result was a failure. In the first feedback test the correction reached Claude and Claude declined to follow it, saying it came from a tool result and not from the user. Later trials with clearer wording were followed almost every time, except when the correction was delivered as the reason for refusing a tool call. The product must therefore treat "delivered" and "acted on" as separate facts.
+
+Two mistakes were made in the spikes. One check looked for a word in a log that also contained the question, so it proved nothing, and it was rewritten to read the assistant's own reply. Another test failed because two runs started in the same second used the same folder, and it was fixed and run again.
+
+During this work the owner announced that two developers will build the product on separate computers, each with a session manager. The owner assigned this session to the game side and split phase zero by domain. The integration documents this session was preparing now belong to the backend manager, so the research was handed over instead of being written up twice. The owner also decided to push while the repository is public.
