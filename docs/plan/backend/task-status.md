@@ -22,6 +22,7 @@ Phase B0 is under way, which is the backend half of phase zero. The assessment i
 | 2027-01-01 | 36783a5 on game/phase-zero-setup | Game to answer the note of 02:35 |
 | 2027-01-01 | 976dce4 on simulator/s0-planning | Backend to answer the contract through documents 05 and 06 |
 | 2027-01-01 | 0838347 on game/phase-zero-setup | Game to say whether it agrees to D3.js. Backend to publish the state list in 05. |
+| 2027-01-01 | 3783a4e on game/phase-zero-setup, main at 488c272 | Game to review 04, 09, 10, 12 and 14. Backend to publish 05. |
 
 ## Blockers
 

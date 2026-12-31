@@ -15,6 +15,7 @@ Decisions given to the backend session manager by Developer 2. Decisions given o
 | D-B07 | 2027-01-01 | The first release uses Python, FastAPI, PostgreSQL and WebSocket, with D3.js for charts if Developer 1 agrees. Neo4j, gRPC, Docker, LangGraph, scikit-learn and Amplify move to later phases, on the conditions in document 04. This narrows D-B02 for the first release. |
 | D-B08 | 2027-01-01 | Authentication is built in B1. The command record and acknowledgement move from B3 to B2. Contract tests start in B1. |
 | D-B09 | 2027-01-01 | Orchestration in the first release means assigning tasks and recording dependencies between them. Agents do not start other agents. |
+| D-B10 | 2027-01-01 | Strict boundaries. The backend side changes only its own files, never Developer 1's, and shared files only after explicit approval. Unclear ownership means asking first. The paths are in file-ownership.md. |
 
 D-B07 to D-B09 are decisions on design. They are not the P0 approval, which has not been given.
 
