@@ -4,13 +4,13 @@
   {
    "name": "Game manager",
    "role": "Game manager",
-   "status": "busy",
+   "status": "idle",
    "branch": "game/phase-zero-setup",
    "lastCommit": {
-    "at": 1798755183000,
-    "subject": "Propose what would make Puppet Master worth opening every day"
+    "at": 1798755511000,
+    "subject": "Decide every product idea, in three waves"
    },
-   "summary": "My last commit: Propose what would make Puppet Master worth opening every day."
+   "summary": "My last commit: Decide every product idea, in three waves."
   },
   {
    "name": "Simulator",
@@ -24,5 +24,5 @@
    "summary": "My last commit: Mark the withdrawn state names in the provisional contract."
   }
  ],
- "at": 1798755491467
+ "at": 1798755541089
 }
