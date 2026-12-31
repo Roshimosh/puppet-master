@@ -1,5 +1,7 @@
 # Provisional event and command contract
 
+Correction, 1 January 2027: the backend withdrew the "fixed vocabulary" that version 0.2 follows (backend note 2027-01-01-0245-state-names-withdrawn.md). The seven state names, the command statuses and the reason values below are therefore not agreed, and nobody should use them, document 08 included. Document 05 will decide the states and document 06 the command statuses, and this contract will be revised after they are pushed. The backend also decided that the first release uses WebSocket and JSON on both links, not gRPC (backend note 2027-01-01-0240-stack-decided.md).
+
 Status: a proposal and an input to documents 05 and 06. It is not approved, and nobody should build against it outside tools/simulator/. Version: 0.2-provisional. Version 0.2 uses the backend's fixed vocabulary from docs/plan/backend/briefs/p0-parallel.md. The backend owns the final contract.
 
 Evidence for platform behaviour comes from docs/handoffs/game/20270101-integration-research.md. The simulator session has not repeated those tests.

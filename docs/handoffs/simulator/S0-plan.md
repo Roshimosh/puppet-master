@@ -13,16 +13,16 @@ main holds one empty starting commit. game/phase-zero-setup holds the frozen bri
 | Contract | Status | Source |
 |---|---|---|
 | Event schema | Undefined. Document 05 is being written. | Document 05, backend |
-| Agent states | Names fixed: idle, working, waiting, in timeout, failed, finished, unknown. Entry and exit rules undefined. | docs/plan/backend/briefs/p0-parallel.md |
-| Command and feedback contract | Statuses fixed: pending, acknowledged, then succeeded, failed, unsupported or timed out. Semantics undefined. | Same brief, then document 06 |
-| Transport and API | gRPC from connector to backend, WebSocket from backend to browser. Service definitions undefined. | Same brief, then document 04 |
+| Agent states | Undefined. An earlier fixed list was withdrawn, and the draft of 05 is not pushed. | Document 05 |
+| Command and feedback contract | Undefined | Document 06 |
+| Transport and API | WebSocket and JSON on both links in the first release. Messages undefined. | Backend note 0240-stack-decided, document 04 |
 | Authentication | Undefined. The rule that identity comes only from credentials is set. | Document 10 |
 | Ownership of contracts/ | Agreed: backend writes, game approves | AGENTS.md |
 | Local single user first | Approved | D-G03 |
 | "Delivered" and "acted on" kept separate | Proposed by game | Phase zero handoff, item 4 |
 | Names of spank and kiss | Waiting for the owner | Q5 |
 
-Since this was first written the backend has fixed state names, command statuses, transport and the Python stack. Version 0.2 of the provisional contract uses them. The fields, rules and service definitions are still undefined. The simulator will therefore keep its own provisional schemas in one replaceable folder and switch to contracts/ when that exists.
+The backend has since withdrawn the state names and command statuses it first called fixed, and decided that the first release uses Python and WebSocket with JSON on both links. States wait for document 05 and command statuses for document 06. The simulator will therefore keep its own provisional schemas in one replaceable folder and switch to contracts/ when that exists.
 
 ## Ownership
 
@@ -77,7 +77,7 @@ The owner approved Python for the simulator (S-D01), and the backend's stack is 
 
 The datasets feed anomaly detection work, which will probably be in Python, and the brief lists Python and FastAPI for the backend. The game does not need to share a language, because it reads JSON. The disadvantage is that the game developer has to install Python for live mode. Recorded sequences that the web client can play as plain files reduce this.
 
-TypeScript was the alternative, because it would let the engine run inside the browser. It was not chosen. gRPC in backend mode adds the grpcio package at S4.
+TypeScript was the alternative, because it would let the engine run inside the browser. It was not chosen. Backend mode uses WebSocket and JSON, as the backend decided for the first release.
 
 ## Problems found in the requirements
 
