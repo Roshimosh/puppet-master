@@ -1,8 +1,8 @@
 # 05 Agent event schema and state machine
 
-Contract version 0.3-draft, 2027-01-01. Writer: Developer 2's side. Reviewers: Developer 1's side and the simulator.
+Contract version 1.0, 2027-01-01. Writer: Developer 2's side. Reviewers: Developer 1's side and the simulator.
 
-This contract is a draft. Nobody should build against it until both developers approve it, and it then becomes 1.0. It starts from the simulator's provisional contract, and section 11 lists what was accepted, changed and rejected. Commands are in document 06. In the first release every message is JSON over a WebSocket, on both links, but nothing here depends on that.
+Both developers have approved this contract, on the condition that it includes the five changes in the game side's note 20270101-contract-answer.md, which it now does. One rule is newer than that agreement and waits for the game side to confirm it: when a hold runs out, only the waiting call is refused and the turn goes on (D-B18). It starts from the simulator's provisional contract, and section 11 lists what was accepted, changed and rejected. Commands are in document 06. In the first release every message is JSON over a WebSocket, on both links, but nothing here depends on that.
 
 Sections 1 to 3 are what document 08 needs first, and the rest says how those answers are produced. This document defines states, moments, fields and formats. How they look is for Developer 1 to define in document 08. Claims are marked with their source: S1 to S4 are official pages, D1 is Developer 1's spike research on macOS, and W is our own spike on Windows. All are listed at the end.
 
@@ -152,7 +152,7 @@ Hooks carry no time and no sequence number (S1), so the connector stamps both on
 
 | Field | Type | Need | Meaning |
 |---|---|---|---|
-| schema_version | string | yes | 0.3-draft |
+| schema_version | string | yes | 1.0 |
 | event_id | UUID | yes | Unique. Used to drop duplicates. |
 | type | string | yes | One of the types in section 6 |
 | stream_id | UUID | yes | The connector's stored stream. A new one is made only if that store is lost. |
@@ -377,7 +377,18 @@ Every message has schema_version, type, rev, sent_at, synthetic and payload. Rev
 
 The reasons are: session_open, turn_finished, interrupted, cancelled, missed_end, waiting_dependency (idle); turn_running, helpers_running (working); permission, question, plan_approval, form, other (waiting); hold (held); the error_kind values of turn.ended (failed); closed, closed_mid_work, process_closed (ended); process_gone (crashed); and the five in section 1 (unknown).
 
-All text in an update is untrusted. The interface shows it as plain text.
+| Field of a timeline entry | Type | Meaning |
+|---|---|---|
+| entry_id | UUID | The event or command behind the entry |
+| at | UTC time | When it happened |
+| agent_id, session_id | string | Session_id is null when the entry belongs to no session |
+| kind | string | The event type, command type or signal it comes from |
+| by | string | agent, user or system |
+| summary | string, up to 200 characters | One plain sentence that can be read aloud |
+
+Every entry has a summary, including what the user did, such as feedback, a pause or a cancel. The backend builds it from fixed sentences and the facts of the event. No model writes it, so it cannot claim more than the event shows. For a command it says how far the command came, and never calls it done before it has succeeded.
+
+All text in an update is untrusted, summaries included. The interface shows it as plain text.
 
 ## 9. Synthetic data and test mode
 
@@ -397,16 +408,16 @@ All of this is synthetic. First, raw events as they arrive at the backend, at th
 
 ```json
 [
-  {"schema_version":"0.3-draft","event_id":"0b6f0a51-0000-4000-8000-000000000000","type":"connector.connected","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","occurred_at":"2027-01-05T09:00:00.000Z","time_source":"connector","evidence":"observed","source":{"mechanism":"connector","name":"connected"},"synthetic":true,"synthetic_run_id":"r-01","payload":{"connector_version":"0.1.0","first_sequence":1,"last_sequence":0}},
-  {"schema_version":"0.3-draft","event_id":"0b6f0a51-0000-4000-8000-000000000001","type":"agent.registered","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":1,"occurred_at":"2027-01-05T09:00:02.000Z","time_source":"connector","evidence":"observed","source":{"mechanism":"connector","name":"register"},"synthetic":true,"synthetic_run_id":"r-01","agent_id":"a9e10000-0000-4000-8000-000000000001","platform":"claude_code","payload":{"name":"SIM sample-shop","project_ref":"k1:77ab","reports":{"approvals":true,"usage":true,"helpers":true,"checks":true,"steps":false,"wake":false}}},
-  {"schema_version":"0.3-draft","event_id":"0b6f0a51-0000-4000-8000-000000000002","type":"session.started","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":2,"occurred_at":"2027-01-05T09:00:02.100Z","time_source":"connector","evidence":"observed","source":{"mechanism":"hook","name":"SessionStart"},"synthetic":true,"synthetic_run_id":"r-01","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","platform":"claude_code","payload":{"start_kind":"new","title":null,"model":null,"previous_session_id":null}},
-  {"schema_version":"0.3-draft","event_id":"0b6f0a51-0000-4000-8000-000000000003","type":"turn.started","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":3,"occurred_at":"2027-01-05T09:00:10.000Z","time_source":"connector","evidence":"observed","source":{"mechanism":"hook","name":"UserPromptSubmit"},"synthetic":true,"synthetic_run_id":"r-01","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","turn_id":"t-1","platform":"claude_code","payload":{"trigger":"prompt"}},
-  {"schema_version":"0.3-draft","event_id":"0b6f0a51-0000-4000-8000-000000000004","type":"tool.requested","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":4,"occurred_at":"2027-01-05T09:00:14.300Z","time_source":"connector","evidence":"observed","source":{"mechanism":"hook","name":"PreToolUse"},"synthetic":true,"synthetic_run_id":"r-01","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","turn_id":"t-1","tool_call_id":"c-1","platform":"claude_code","payload":{"tool_name":"Bash","tool_kind":"execute","targets":[],"input_digest":"k1:91fe","summary":"git push","effects":["publishes"],"check_kind":null,"rule_hits":[],"message_to_agent_id":null,"time_limit_ms":120000}},
-  {"schema_version":"0.3-draft","event_id":"0b6f0a51-0000-4000-8000-000000000005","type":"approval.requested","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":5,"occurred_at":"2027-01-05T09:00:14.400Z","time_source":"connector","evidence":"observed","source":{"mechanism":"hook","name":"PermissionRequest"},"synthetic":true,"synthetic_run_id":"r-01","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","turn_id":"t-1","tool_call_id":"c-1","platform":"claude_code","caused_by":"0b6f0a51-0000-4000-8000-000000000004","payload":{"request_id":"q-1","kind":"permission","summary":"git push"}},
-  {"schema_version":"0.3-draft","event_id":"0b6f0a51-0000-4000-8000-000000000006","type":"approval.resolved","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":6,"occurred_at":"2027-01-05T09:00:31.000Z","time_source":"platform","evidence":"observed","source":{"mechanism":"telemetry","name":"tool_decision"},"synthetic":true,"synthetic_run_id":"r-01","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","turn_id":"t-1","tool_call_id":"c-1","platform":"claude_code","payload":{"request_id":"q-1","resolution":"approved"}},
-  {"schema_version":"0.3-draft","event_id":"0b6f0a51-0000-4000-8000-000000000007","type":"tool.succeeded","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":7,"occurred_at":"2027-01-05T09:00:31.900Z","time_source":"connector","evidence":"observed","source":{"mechanism":"hook","name":"PostToolUse"},"synthetic":true,"synthetic_run_id":"r-01","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","turn_id":"t-1","tool_call_id":"c-1","platform":"claude_code","payload":{"exit_code":0,"result_digest":"k1:e3b0","changed_files":[],"duration_ms":610}},
-  {"schema_version":"0.3-draft","event_id":"0b6f0a51-0000-4000-8000-000000000008","type":"usage.reported","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":8,"occurred_at":"2027-01-05T09:00:33.000Z","time_source":"platform","evidence":"observed","source":{"mechanism":"telemetry","name":"api_request"},"synthetic":true,"synthetic_run_id":"r-01","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","turn_id":"t-1","platform":"claude_code","payload":{"input_tokens":1200,"output_tokens":180,"cache_read_tokens":9000,"cache_write_tokens":null,"cost_usd":0.01,"model":null}},
-  {"schema_version":"0.3-draft","event_id":"0b6f0a51-0000-4000-8000-000000000009","type":"turn.ended","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":9,"occurred_at":"2027-01-05T09:00:36.000Z","time_source":"connector","evidence":"observed","source":{"mechanism":"hook","name":"Stop"},"synthetic":true,"synthetic_run_id":"r-01","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","turn_id":"t-1","platform":"claude_code","payload":{"outcome":"completed","error_kind":null,"interrupted_by":null,"background":{"subagents":0,"commands":0,"other":0}}}
+  {"schema_version":"1.0","event_id":"0b6f0a51-0000-4000-8000-000000000000","type":"connector.connected","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","occurred_at":"2027-01-05T09:00:00.000Z","time_source":"connector","evidence":"observed","source":{"mechanism":"connector","name":"connected"},"synthetic":true,"synthetic_run_id":"r-01","payload":{"connector_version":"0.1.0","first_sequence":1,"last_sequence":0}},
+  {"schema_version":"1.0","event_id":"0b6f0a51-0000-4000-8000-000000000001","type":"agent.registered","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":1,"occurred_at":"2027-01-05T09:00:02.000Z","time_source":"connector","evidence":"observed","source":{"mechanism":"connector","name":"register"},"synthetic":true,"synthetic_run_id":"r-01","agent_id":"a9e10000-0000-4000-8000-000000000001","platform":"claude_code","payload":{"name":"SIM sample-shop","project_ref":"k1:77ab","reports":{"approvals":true,"usage":true,"helpers":true,"checks":true,"steps":false,"wake":false}}},
+  {"schema_version":"1.0","event_id":"0b6f0a51-0000-4000-8000-000000000002","type":"session.started","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":2,"occurred_at":"2027-01-05T09:00:02.100Z","time_source":"connector","evidence":"observed","source":{"mechanism":"hook","name":"SessionStart"},"synthetic":true,"synthetic_run_id":"r-01","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","platform":"claude_code","payload":{"start_kind":"new","title":null,"model":null,"previous_session_id":null}},
+  {"schema_version":"1.0","event_id":"0b6f0a51-0000-4000-8000-000000000003","type":"turn.started","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":3,"occurred_at":"2027-01-05T09:00:10.000Z","time_source":"connector","evidence":"observed","source":{"mechanism":"hook","name":"UserPromptSubmit"},"synthetic":true,"synthetic_run_id":"r-01","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","turn_id":"t-1","platform":"claude_code","payload":{"trigger":"prompt"}},
+  {"schema_version":"1.0","event_id":"0b6f0a51-0000-4000-8000-000000000004","type":"tool.requested","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":4,"occurred_at":"2027-01-05T09:00:14.300Z","time_source":"connector","evidence":"observed","source":{"mechanism":"hook","name":"PreToolUse"},"synthetic":true,"synthetic_run_id":"r-01","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","turn_id":"t-1","tool_call_id":"c-1","platform":"claude_code","payload":{"tool_name":"Bash","tool_kind":"execute","targets":[],"input_digest":"k1:91fe","summary":"git push","effects":["publishes"],"check_kind":null,"rule_hits":[],"message_to_agent_id":null,"time_limit_ms":120000}},
+  {"schema_version":"1.0","event_id":"0b6f0a51-0000-4000-8000-000000000005","type":"approval.requested","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":5,"occurred_at":"2027-01-05T09:00:14.400Z","time_source":"connector","evidence":"observed","source":{"mechanism":"hook","name":"PermissionRequest"},"synthetic":true,"synthetic_run_id":"r-01","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","turn_id":"t-1","tool_call_id":"c-1","platform":"claude_code","caused_by":"0b6f0a51-0000-4000-8000-000000000004","payload":{"request_id":"q-1","kind":"permission","summary":"git push"}},
+  {"schema_version":"1.0","event_id":"0b6f0a51-0000-4000-8000-000000000006","type":"approval.resolved","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":6,"occurred_at":"2027-01-05T09:00:31.000Z","time_source":"platform","evidence":"observed","source":{"mechanism":"telemetry","name":"tool_decision"},"synthetic":true,"synthetic_run_id":"r-01","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","turn_id":"t-1","tool_call_id":"c-1","platform":"claude_code","payload":{"request_id":"q-1","resolution":"approved"}},
+  {"schema_version":"1.0","event_id":"0b6f0a51-0000-4000-8000-000000000007","type":"tool.succeeded","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":7,"occurred_at":"2027-01-05T09:00:31.900Z","time_source":"connector","evidence":"observed","source":{"mechanism":"hook","name":"PostToolUse"},"synthetic":true,"synthetic_run_id":"r-01","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","turn_id":"t-1","tool_call_id":"c-1","platform":"claude_code","payload":{"exit_code":0,"result_digest":"k1:e3b0","changed_files":[],"duration_ms":610}},
+  {"schema_version":"1.0","event_id":"0b6f0a51-0000-4000-8000-000000000008","type":"usage.reported","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":8,"occurred_at":"2027-01-05T09:00:33.000Z","time_source":"platform","evidence":"observed","source":{"mechanism":"telemetry","name":"api_request"},"synthetic":true,"synthetic_run_id":"r-01","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","turn_id":"t-1","platform":"claude_code","payload":{"input_tokens":1200,"output_tokens":180,"cache_read_tokens":9000,"cache_write_tokens":null,"cost_usd":0.01,"model":null}},
+  {"schema_version":"1.0","event_id":"0b6f0a51-0000-4000-8000-000000000009","type":"turn.ended","stream_id":"5c1d7e90-0000-4000-8000-00000000000a","sequence":9,"occurred_at":"2027-01-05T09:00:36.000Z","time_source":"connector","evidence":"observed","source":{"mechanism":"hook","name":"Stop"},"synthetic":true,"synthetic_run_id":"r-01","agent_id":"a9e10000-0000-4000-8000-000000000001","session_id":"s-1","turn_id":"t-1","platform":"claude_code","payload":{"outcome":"completed","error_kind":null,"interrupted_by":null,"background":{"subagents":0,"commands":0,"other":0}}}
 ]
 ```
 
@@ -415,7 +426,7 @@ This is what the browser receives when the permission prompt opens, and later wh
 ```json
 [
   {
-    "schema_version": "0.3-draft", "type": "agent.state_changed", "rev": 42, "sent_at": "2027-01-05T09:00:14.450Z", "synthetic": true,
+    "schema_version": "1.0", "type": "agent.state_changed", "rev": 42, "sent_at": "2027-01-05T09:00:14.450Z", "synthetic": true,
     "payload": {
       "agent_id": "a9e10000-0000-4000-8000-000000000001", "session_id": "s-1", "name": "SIM sample-shop", "platform": "claude_code",
       "state": "waiting", "previous_state": "working", "reason": "permission", "last_known_state": null, "also": ["working"],
@@ -437,7 +448,7 @@ This is what the browser receives when the permission prompt opens, and later wh
     }
   },
   {
-    "schema_version": "0.3-draft", "type": "task.finished", "rev": 57, "sent_at": "2027-01-05T09:05:00.100Z", "synthetic": true,
+    "schema_version": "1.0", "type": "task.finished", "rev": 57, "sent_at": "2027-01-05T09:05:00.100Z", "synthetic": true,
     "payload": {"task_id": "3d5a0000-0000-4000-8000-000000000001", "agent_id": "a9e10000-0000-4000-8000-000000000001", "basis": "check_passed", "at": "2027-01-05T09:05:00.000Z"}
   }
 ]
@@ -550,10 +561,10 @@ Last, what the backend answers on the link: a connection accepted, a gap, a conf
 
 ```json
 [
-  {"schema_version":"0.3-draft","type":"connection.accepted","payload":{"confirmed_sequence":0,"heartbeat_ms":5000}},
-  {"schema_version":"0.3-draft","type":"events.resend","payload":{"from_sequence":6,"to_sequence":7}},
-  {"schema_version":"0.3-draft","type":"events.confirmed","payload":{"sequence":9}},
-  {"schema_version":"0.3-draft","type":"event.rejected","payload":{"event_id":"0b6f0a51-0000-4000-8000-00000000000a","sequence":10,"code":"unknown_field","field":"payload.prompt"}}
+  {"schema_version":"1.0","type":"connection.accepted","payload":{"confirmed_sequence":0,"heartbeat_ms":5000}},
+  {"schema_version":"1.0","type":"events.resend","payload":{"from_sequence":6,"to_sequence":7}},
+  {"schema_version":"1.0","type":"events.confirmed","payload":{"sequence":9}},
+  {"schema_version":"1.0","type":"event.rejected","payload":{"event_id":"0b6f0a51-0000-4000-8000-00000000000a","sequence":10,"code":"unknown_field","field":"payload.prompt"}}
 ]
 ```
 
@@ -563,7 +574,7 @@ Last, what the backend answers on the link: a connection accepted, a gap, a conf
 
 Version 0.1 had two axes, connection and activity. Our single list says the same thing in a different shape, and either can be turned into the other without losing anything that matters.
 
-| 0.1: connection and activity | 0.3-draft: state | Note |
+| 0.1: connection and activity | 1.0: state | Note |
 |---|---|---|
 | online with idle, working, held or failed | The same name | |
 | online with waiting_approval | waiting | The reason says what for |
@@ -608,7 +619,7 @@ The state names in 0.2-provisional came from a work brief that has been withdraw
 
 ## 12. Changing the contract
 
-While the version ends in draft, anything may change through a handoff note. After approval, adding an optional field, a reason, a moment or a type raises the minor number. Removing or renaming a field, changing a meaning, or adding a state raises the major number and needs both developers first.
+Adding an optional field, a reason, a moment or a type raises the minor number. Removing or renaming a field, changing a meaning, or adding a state raises the major number and needs both developers first.
 
 The two directions treat surprises differently. The backend refuses event fields it does not know, because the field list is a privacy protection. It refuses a connection with a newer minor or an unknown major version, with a reason, so the backend is always upgraded before the connector. The browser ignores fields, types and moments it does not know, shows an unknown reason as plain text, and shows a student with a state it does not know as unknown.
 
