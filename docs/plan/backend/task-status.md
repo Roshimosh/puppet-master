@@ -2,16 +2,16 @@
 
 Last updated 2027-01-01. This session supervises Developer 2, the backend.
 
-Phase B1 is under way (D-B16). Steps 1 and 2 are built and tested. Step 3, the contract files, waits for Developer 1 to agree to documents 05 and 06.
+Phase B1 is under way (D-B16). All six steps are built and tested on backend-b1-intake. What is still missing is in the handoff note 2027-01-01-0354-b1-intake-connector.md.
 
 | B1 step | Status |
 |---|---|
 | 1. Backend, own database, health check | Done |
 | 2. Sign-in, connector credentials, tenant separation | Done |
-| 3. Contract files and their tests | Waits for Developer 1's agreement |
-| 4. Event intake and state rules | After step 3 |
-| 5. Connector with hooks that only observe | After step 4 |
-| 6. A real session from start to end | After step 5 |
+| 3. Contract files and their tests | Done |
+| 4. Event intake and state rules | Done. 121 backend tests pass. |
+| 5. Connector with hooks that only observe | Done on Windows. 102 connector tests pass. |
+| 6. A real session from start to end | Done. A real session that is killed has not been seen as crashed yet. |
 
 ## Documents
 
@@ -50,6 +50,6 @@ On 1 January 2027 at 03:08 IST the five-hour plan limit reached 70 percent, so e
 | Work | Where it stands | Next step |
 |---|---|---|
 | Approval | Developer 2 has typed the exact phrase (D-B19). | None |
-| Contract | Version 1.0 is in contracts/. | The game side confirms the rule on holds (D-B18) |
-| Code | Steps 1 to 3 of B1 are finished. Vera builds steps 4 to 6 on backend-b1-intake. | Step 4 |
+| Contract | Version 1.0 is in contracts/. The game side accepted the rule on holds (D-G19). | None |
+| Code | Steps 4 to 6 of B1 are finished on backend-b1-intake. | Miles merges it. Then run tools/real_session.py killed once in integrations/connector. |
 | Restarted P0 sessions | Two of them committed small corrections on branches beginning claude/backend-p0-. Nobody has reviewed them. | Compare them with the present documents before taking anything |
