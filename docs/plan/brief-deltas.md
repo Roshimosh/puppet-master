@@ -4,7 +4,11 @@ docs/BRIEF.md is frozen. Every agreed departure from it is recorded here with th
 
 ## Agreed deltas
 
-None yet.
+| ID | Section | Change | Reason | Approval |
+|---|---|---|---|---|
+| BD-01 | 8, Commercial model, and 1 | Dropped. Puppet Master is free, for fun, for friends working on the same projects. There are no plans, payments, subscriptions, usage limits per plan or customer accounts. | The owner said: "no money, this is just for fun for friends working on same projects". | Owner, 1 January 2027 (D-G21) |
+| BD-02 | 1, 4 and 7 | A classroom shared by a few friends, each with their own computer and agents, becomes the main use instead of a later extra. Each friend's connector still has its own key, given through a one-time pairing code, and each friend agrees to share their activity with the others. | Follows from BD-01. The owner has asked for this since the preview showed both developers' agents. | Owner, 1 January 2027 (D-G21) |
+| BD-03 | 1 and 4, setting and camera | The product keeps the first-person office of the preview, still called the classroom. | Owner's reference (D-G11), settled under delegation (D-G16). | Monitor under D-G08, 1 January 2027 |
 
 ## Candidates to examine in phase zero
 
