@@ -10,7 +10,7 @@
     "at": 1798753924000,
     "subject": "Let both developers see each other's agents and talk to them through the talk branch"
    },
-   "note": null
+   "summary": "My last commit: Let both developers see each other's agents and talk to them through the talk branch."
   },
   {
    "name": "Simulator",
@@ -21,8 +21,8 @@
     "at": 1798752184000,
     "subject": "Mark the withdrawn state names in the provisional contract"
    },
-   "note": null
+   "summary": "My last commit: Mark the withdrawn state names in the provisional contract."
   }
  ],
- "at": 1798753927971
+ "at": 1798754088036
 }
