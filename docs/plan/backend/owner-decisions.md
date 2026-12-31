@@ -29,6 +29,7 @@ Decisions given to the backend session manager by Developer 2. Decisions given o
 | D-B21 | 2027-01-01 | The P0 approval that Developer 2 gives in the manager's session also covers the sessions that this manager starts. Developer 2 approved the exact wording of the rule in AGENTS.md. |
 | D-B22 | 2027-01-01 | Puppet Master is free, for friends who work on the same projects. Payments, plans and customer accounts are dropped. The order is B2, B3, then the shared classroom, each friend with their own key. How the computers of friends connect is decided at B3. |
 | D-B23 | 2027-01-01 | Phase B1 is accepted and phase B2 may start. |
+| D-B24 | 2027-01-01 | Answer to the game side's change of direction (D-G24). B2 goes on with pausing, messages, feedback and cancel. Tasks that depend on other tasks are on hold. The backend is then connected to the office on each computer. Sharing between friends begins with viewing only. |
 
 ## Open
 
