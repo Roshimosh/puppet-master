@@ -33,6 +33,7 @@ Last updated 2027-01-01. This session supervises Developer 1, the game side.
 |---|---|---|
 | 2027-01-01 | None, the remote was empty | Backend to answer the first handoff note |
 | 2027-01-01 | backend 6b0b84c, backend-phase-zero fb3b900, simulator/s0-planning 976dce4 | Backend to settle the state list in 05, treat gRPC as an assumption until 04, and add the simulator to AGENTS.md |
+| 2027-01-01 | backend 09d5a00, simulator 976dce4, game 0838347; all three merged into main as afbaec1 | Game to review 04, 09, 10, 12 and 14, and fold the backend's competitor evidence into 13 |
 
 ## Blockers
 

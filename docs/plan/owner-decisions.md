@@ -23,6 +23,7 @@ This file records what the owner has decided, and the rules drawn from anything 
 | D-G09 | 2027-01-01 | Under that delegation: "Cursor" in the brief means Grok Build, and document 13 was brought forward. |
 | D-G10 | 2027-01-01 | The owner answered "start" to Q7, so a throwaway animation preview may be built in spikes/animation-preview/ before the gate. It is not product code. |
 | D-G11 | 2027-01-01 | The visual reference is the clip of xQc's agent office (x.com/FearedBuck/status/2137668886002905250, 28 December 2026). The owner asked for the room, sound and moments to be alike: a first-person walk through an office of named desks, gloved hands, hitting agents, spoken complaints, inspecting a desk's work and calling a meeting. |
+| D-G12 | 2027-01-01 | The owner asked the monitor to keep merging every branch into main, raising a pull request where possible. GitHub's command line tool is not installed and installing it needs a token, so the monitor merges with --no-ff from a separate worktree after reviewing each branch, and pushes main. Work that has not been reviewed is still not merged. |
 
 ## Waiting for the owner
 
