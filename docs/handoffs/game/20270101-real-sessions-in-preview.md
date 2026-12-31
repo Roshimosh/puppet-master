@@ -20,3 +20,7 @@ A worker's state is a guess from how recent its commits are. A session on Develo
 ## Files
 
 Changed in spikes/animation-preview: serve.py, main.js, world.js, index.html. Created: this note.
+
+## Addition: talking to the game manager
+
+The owner will talk to the game manager through the preview. What is typed or spoken to the Game manager robot is now passed on, except movement words such as "come here". serve.py appends it to inbox.jsonl in the system's temporary folder, outside the repository, and accepts it only from the page itself. The game manager session watches that file and appends its answers to replies.jsonl, which the page reads every 2.5 seconds and shows as the robot's line. A WebKit run checked the whole loop. The other robots still only save what they are told, because reaching their sessions is the connector's job.

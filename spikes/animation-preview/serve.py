@@ -6,7 +6,7 @@
 - Developer 2's sessions on the other computer, which cannot be seen directly. They are
   inferred from what they push to GitHub: the newest commit and handoff notes per role.
 """
-import json, os, re, subprocess, threading, time
+import json, os, re, subprocess, tempfile, threading, time, uuid
 from functools import partial
 from glob import glob
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -93,8 +93,48 @@ def remote_loop():
         time.sleep(60)
 
 
+# Talking to the game manager. Messages typed to its robot are appended to inbox.jsonl, which that
+# session watches. Its answers are appended to replies.jsonl and read back by the page. Both files stay
+# on this computer, outside the repository.
+RELAY = Path(tempfile.gettempdir()) / "puppet-master-preview"
+RELAY.mkdir(exist_ok=True)
+LOCK = threading.Lock()
+
+
+def read_lines(name):
+    try:
+        return [json.loads(x) for x in (RELAY / name).read_text().splitlines() if x.strip()]
+    except (OSError, ValueError):
+        return []
+
+
 class Handler(SimpleHTTPRequestHandler):
+    def send_json(self, data, code=200):
+        body = json.dumps(data).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        # Only this page may post: a JSON body from another site would need a preflight we never answer.
+        if self.path != "/api/talk" or self.headers.get("Content-Type") != "application/json" or self.headers.get("Origin") not in (None, "http://127.0.0.1:5178"):
+            return self.send_json({"error": "not allowed"}, 403)
+        try:
+            text = str(json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 4000)))["text"]).strip()[:1000]
+        except (ValueError, KeyError, TypeError):
+            return self.send_json({"error": "bad request"}, 400)
+        if not text:
+            return self.send_json({"error": "empty"}, 400)
+        entry = {"id": uuid.uuid4().hex[:8], "at": int(time.time() * 1000), "text": text}
+        with LOCK, open(RELAY / "inbox.jsonl", "a") as f:
+            f.write(json.dumps(entry) + "\n")
+        self.send_json(entry)
+
     def do_GET(self):
+        if self.path.split("?")[0] == "/api/replies":
+            return self.send_json({"replies": read_lines("replies.jsonl")[-50:]})
         if self.path.split("?")[0] == "/api/agents":
             body = json.dumps({"agents": local_agents() + REMOTE["agents"], "remoteCheckedAt": REMOTE["at"] * 1000}).encode()
             self.send_response(200)
