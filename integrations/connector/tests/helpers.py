@@ -4,11 +4,13 @@ import json
 import threading
 import time
 import uuid
+from types import SimpleNamespace
 
 import pytest
 from conftest import KEY, ROOT, queued
 from test_hooks import post
 
+from puppet_connector import connector, desk, hooks
 from puppet_connector.connector import Connector
 from puppet_connector.store import Store, time_text
 
@@ -23,7 +25,10 @@ def until(true, seconds=5):
 
 
 @pytest.fixture
-def make_office(tmp_path):
+def make_office(tmp_path, clock, monkeypatch):
+    """The connector reads the time from the clock, so nothing here depends on how fast the computer is."""
+    for part in (connector, desk, hooks):
+        monkeypatch.setattr(part, "time", SimpleNamespace(time=lambda: clock.now, sleep=time.sleep))
     made = []
 
     def make(share=True, **more):
@@ -35,6 +40,7 @@ def make_office(tmp_path):
         c = Connector(store, KEY, "h" * 43, "ws://127.0.0.1:9", "t", 0, list_sessions=lambda: [], **more)
         c.server.start()
         made.append(c)
+        c.clock = clock
         return c
     yield make
     for c in made:
@@ -81,7 +87,7 @@ def command(o, kind, payload=None, session="s1", seconds=60, command_id=None, ag
     if kind is None:
         o.command("command.withdraw", {"command_id": command_id})
     else:
-        now = time.time()
+        now = o.clock.now
         o.command("command.send", {"command_id": command_id, "type": kind, "agent_id": agent_id or o.store.agents()[0][0], "session_id": session,
                                    "issued_at": time_text(now), "expires_at": time_text(now + seconds), "payload": payload or {}})
     o.server.jobs.join()

@@ -129,13 +129,13 @@ def test_only_the_connector_of_the_agent_gets_it(online, ask, new_token, two_ten
 
 @pytest.mark.parametrize("about,expected", [(True, "The user marks this step as wrong: git push."), (False, "The user marks something in this session as wrong.")])
 def test_a_correction_without_words_gets_one_fixed_sentence(online, ask, about, expected):
+    first, turn = registered(1), turn_started(2)
     call = message("tool.requested", 3, {"tool_name": "Bash", "tool_kind": "execute", "targets": [], "input_digest": "k1:1", "summary": "git push", "effects": [],
                                          "check_kind": None, "rule_hits": [], "message_to_agent_id": None, "time_limit_ms": None}, session_id="s1", tool_call_id="c1")
     failed = message("tool.failed", 4, {"exit_code": 1, "error_kind": "exit_code", "error_line": None, "result_digest": None, "duration_ms": None},
                      session_id="s1", tool_call_id="c1")
-    turn = turn_started(2)
     with online() as ws:
-        ws.send(registered(1), turn, call, failed)
+        ws.send(first, turn, call, failed)
         for n in range(1, 5):
             ws.confirmed(n)
         ask("feedback.corrective", {"gesture": "bat", "text": None, "about": {"event_id": (failed if about else turn)["event_id"]}, "remember": False})

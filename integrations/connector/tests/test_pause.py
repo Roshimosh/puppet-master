@@ -24,7 +24,7 @@ def test_a_pause_holds_the_next_call_until_resume(office):
     pause = command(office, "pause")
     assert finished(office) == {} and brief(office.store)[-1] == "command.acknowledged"  # requested, and nothing is held yet
     call = held(office, use("PreToolUse"))
-    time.sleep(0.3)
+    until(lambda: finished(office) == {pause: ("succeeded", None)})
     assert call.answer is None  # it waits
     assert brief(office.store)[-3:] == ["tool.requested", "hold.engaged", "command.finished"]
     engaged = queued(office.store)[-2]
@@ -41,18 +41,22 @@ def test_calls_of_helpers_and_parallel_calls_are_held_too(office):
     start_turn(office)
     command(office, "pause")
     calls = [held(office, use("PreToolUse", f"c{n}", **more)) for n, more in enumerate(({}, {}, {"agent_id": "h1"}))]
-    time.sleep(0.2)
+    until(lambda: brief(office.store).count("tool.requested") == 3)
     assert [c.answer for c in calls] == [None] * 3 and brief(office.store).count("hold.engaged") == 1
     assert send(office, use("PreToolUse", "x", session="s2")) == [{}]  # another session is not
     command(office, "resume")
     assert [c.result() for c in calls] == [{}] * 3 and brief(office.store).count("hold.ended") == 1
 
 
-def test_at_the_limit_only_the_waiting_call_is_refused(make_office):
-    office = make_office(hold_seconds=0.4)
+def test_at_the_limit_only_the_waiting_call_is_refused(office):
     start_turn(office)
     command(office, "pause")
     call = held(office, use("PreToolUse"))
+    until(lambda: "hold.engaged" in brief(office.store))
+    office.clock.now += 539
+    time.sleep(1.2)  # it looks at the clock every second
+    assert call.answer is None
+    office.clock.now += 1
     answer = call.result()["hookSpecificOutput"]
     assert set(call.answer) == {"hookSpecificOutput"}  # the turn goes on
     assert (answer["hookEventName"], answer["permissionDecision"]) == DENIED and "Do not retry" in answer["permissionDecisionReason"]
@@ -129,8 +133,8 @@ def test_an_expired_or_repeated_or_withdrawn_command_does_nothing(office):
 
 def test_a_command_that_expires_while_it_waits(office):
     start_turn(office)
-    pause = command(office, "pause", seconds=0.3)
-    time.sleep(0.4)
+    pause = command(office, "pause", seconds=10)
+    office.clock.now += 10
     assert send(office, use("PreToolUse")) == [{}]
     assert finished(office) == {pause: ("timed_out", "expired")}
 
