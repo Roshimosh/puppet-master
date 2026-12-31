@@ -1,6 +1,10 @@
 import hashlib
+import json
 import secrets
 import socket
+import uuid
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import psycopg
@@ -10,6 +14,7 @@ from psycopg_pool import ConnectionPool
 
 from puppet_backend.app import create_app
 from puppet_backend.cluster import Cluster
+from puppet_backend.contract import parse_link_reply
 from puppet_backend.migrate import migrate
 from puppet_backend.signin import SignIn
 
@@ -84,3 +89,78 @@ def client(new_client):
 @pytest.fixture
 def sign_in(signin):
     return lambda client, who: client.get("/signin", params={"code": signin.new_code(who.tenant_id, who.user_id)})
+
+
+STREAM = "5c1d7e90-0000-4000-8000-00000000000a"
+AGENT = "a9e10000-0000-4000-8000-000000000001"
+REPORTS = {"approvals": True, "usage": True, "helpers": True, "checks": True, "steps": False, "wake": False}
+
+
+def now_text(seconds=0):
+    return (datetime.now(timezone.utc) + timedelta(seconds=seconds)).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def message(kind, sequence=None, payload=None, **fields):
+    """One message from a connector, as the contract wants it."""
+    m = {"schema_version": "1.0", "event_id": str(uuid.uuid4()), "type": kind, "stream_id": STREAM, "occurred_at": now_text(),
+         "time_source": "connector", "evidence": "observed", "source": {"mechanism": "hook", "name": "test"}, "synthetic": False,
+         "payload": payload or {}}
+    if sequence is not None:
+        m |= {"sequence": sequence, "agent_id": AGENT}
+    return {k: v for k, v in (m | fields).items() if v is not None}
+
+
+def connected(last=0, first=1, **fields):
+    return message("connector.connected", payload={"connector_version": "0.1.0", "first_sequence": first, "last_sequence": last}, **fields)
+
+
+def registered(sequence=1, name="Shop", reports=REPORTS, **fields):
+    return message("agent.registered", sequence, {"name": name, "project_ref": "k1:77ab", "reports": reports}, platform="claude_code", **fields)
+
+
+def turn_started(sequence, **fields):
+    return message("turn.started", sequence, {"trigger": "prompt"}, session_id="s1", **fields)
+
+
+class Link:
+    """A connector's end of the link."""
+
+    def __init__(self, ws):
+        self.ws = ws
+
+    def send(self, *messages):
+        for m in messages:
+            self.ws.send_text(m if isinstance(m, str) else json.dumps(m))
+
+    def reply(self):
+        text = self.ws.receive_text()
+        parse_link_reply(text)  # every answer must follow the contract
+        m = json.loads(text)
+        return m["type"], m["payload"]
+
+    def confirmed(self, sequence):
+        assert self.reply() == ("events.confirmed", {"sequence": sequence})
+
+
+@pytest.fixture
+def new_token(admin):
+    def make(who, synthetic=False):
+        token = secrets.token_urlsafe(32)
+        admin.execute("insert into connectors (tenant_id, label, token_hash, synthetic) values (%s, 'test', %s, %s)",
+                      [who.tenant_id, hashlib.sha256(token.encode()).digest(), synthetic])
+        return token
+    return make
+
+
+@pytest.fixture
+def link(new_client):
+    """link(token) connects. With a first message it also checks that the connection is accepted."""
+    @contextmanager
+    def connect(token, first=None, confirmed=0, **headers):
+        with new_client().websocket_connect("/api/v1/connector/link", headers={"authorization": f"Bearer {token}", "host": ORIGIN[7:]} | headers) as ws:
+            made = Link(ws)
+            if first is not None:
+                made.send(first)
+                assert made.reply() == ("connection.accepted", {"confirmed_sequence": confirmed, "heartbeat_ms": 5000})
+            yield made
+    return connect
