@@ -4,14 +4,14 @@ Kept by the backend git manager. It records pushes, merges and merge conflicts. 
 
 ## Now
 
-Last checked 2027-01-01 03:57. The git manager is Miles; names are in agents.json.
+Last checked 2027-01-01 03:58. The git manager is Miles; names are in agents.json.
 
 | Branch | Commit | Merges with main |
 |---|---|---|
-| main | b9249d4 | (current) |
-| backend | 52c03e8 | Clean |
+| main | 73d53aa | (current) |
+| backend | ff60bf6 | Clean |
 | backend-b1-foundation | b0ed038 | Clean |
-| backend-b1-intake | 31198c8 | Clean |
+| backend-b1-intake | 23412c5 | Clean |
 | backend-phase-zero | 1374d49 | Clean |
 | game/phase-zero-setup | 11877e2 | Clean |
 | simulator/s0-planning | b87da15 | Clean |
@@ -28,6 +28,7 @@ Newest first.
 
 | Time | What was merged or found | Tests | Conflicts |
 |---|---|---|---|
+| 2027-01-01 03:58 | Shipped backend-b1-intake at 23412c5 (killed-session note, documents only): backend 52c03e8 to ff60bf6, main to 73d53aa. | 121 backend passed; connector not rerun, code unchanged | None; game and simulator clean |
 | 2027-01-01 03:57 | Shipped backend-b1-intake at 31198c8 (event intake, state rules, connector; migration 0002): backend a37d007 to 119667e, main d4d582c to 7bc319c. | 121 backend and 102 connector passed | None; game and simulator clean |
 | 2027-01-01 03:28 | Shipped backend-b1-foundation at 5292cd7 (contract 1.0, contracts/ added): backend cdb261b to 226377b, main to a617fb8. Ada had shipped up to 3203da6 at 03:16. Developer 2 allowed work past 70 percent until the 04:00 reset. | 57 passed on 5292cd7 | None; game and simulator clean |
 | 2027-01-01 03:07 | Shipped backend-merge-log: backend 49b59a8 to cbc3e0e, main 3aba80e to 0a22a91, two log files only. Stopped the checks at 70 percent of the 5-hour limit (weekly 33 percent). Resume by fetching and comparing with the commits above. | Not rerun after this merge (no code changed) | None; game and simulator clean |
