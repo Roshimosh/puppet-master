@@ -24,6 +24,8 @@ TURN_ENDS = ("Stop", "StopFailure", "Interrupt", "SessionEnd")
 LAPSED = ("The user paused this session through Puppet Master, and the pause reached its time limit. This action was refused and did not run."
           " Do not retry it. You can carry on with other work.")
 
+CANCELLED = "The user stopped this turn through Puppet Master. This action was refused and did not run."
+
 log = logging.getLogger(__name__)
 
 
@@ -53,6 +55,9 @@ def refusal(reason: str) -> dict:
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": reason}}
 
 
+THE_END = refusal(CANCELLED) | {"continue": False, "stopReason": CANCELLED}  # to a helper it ends only that helper
+
+
 class Desk:
     def __init__(self, store: Store, claude: ClaudeCode, submit: Callable[[Callable[[], None]], None], hold_seconds: float = HOLD_SECONDS):
         self._store, self._claude, self._submit = store, claude, submit
@@ -60,6 +65,7 @@ class Desk:
         self._lock = threading.Condition()
         self._turns: dict[str, bool] = {}  # whether a turn runs in a session, as far as its hooks have told
         self._holds: dict[str, Hold] = {}
+        self._cancelled: dict[str, str | None] = {}  # the prompt whose turn was cancelled, for each session
         self._items: dict[str, Item] = {}
 
     def restarted(self, at: float) -> None:
@@ -126,6 +132,8 @@ class Desk:
                 self._finish(item, "failed", reason, now)
 
     def _unreachable(self, item: Item) -> str | None:
+        if self._store.disconnected(item.agent_id):
+            return "disconnected"
         if item.session_id is None or item.session_id in self._claude.open:
             return None
         return "session_changed" if any(s.agent_id == item.agent_id for s in self._claude.open.values()) else "session_ended"
@@ -151,10 +159,25 @@ class Desk:
             return "not_held"
         self._finish(item, "succeeded", None, now)
 
+    def _cancel(self, item: Item, now: float) -> str | None:
+        if self._turns.get(item.session_id) is False:
+            return "nothing_running"
+        if item.session_id in self._holds:
+            self._end_hold(item.session_id, "turn_ended", now)  # each held call then finds the cancel
+
+    def _disconnect(self, item: Item, now: float) -> None:
+        for session in [i for i, hold in self._holds.items() if hold.agent_id == item.agent_id]:
+            self._end_hold(session, "resumed", now)
+        for other in [i for i in self._items.values() if i.agent_id == item.agent_id and i is not item]:
+            self._give_up(other, "disconnected", now)
+        self._say("agent.disconnected", {"reason": "by_user"}, now, item)
+        self._submit(lambda: self._claude.disconnect(item.agent_id, now))
+        self._finish(item, "succeeded", None, now)
+
     def _keep(self, item: Item, now: float) -> None:
         """It waits for a hook."""
 
-    _acts = {"pause": _pause, "resume": _resume, "message.send": _keep, "feedback.corrective": _keep}
+    _acts = {"pause": _pause, "resume": _resume, "cancel": _cancel, "disconnect": _disconnect, "message.send": _keep, "feedback.corrective": _keep}
 
     def tick(self, now: float) -> None:
         with self._lock:
@@ -172,6 +195,11 @@ class Desk:
     def answer(self, hook: dict, at: float, can_hold: bool, forward: Callable[..., None], gone: Callable[[], bool]) -> dict:
         """The answer to one hook. forward passes it on to the worker, and is called before anything that follows from it is reported."""
         name, session, main = hook.get("hook_event_name"), identifier(hook.get("session_id")), hook.get("agent_id") is None
+        if name in ("UserPromptSubmit", *TURN_ENDS):
+            self._cancelled.pop(session, None)
+        elif name == "PreToolUse" and session in self._cancelled and self._cancelled[session] == identifier(hook.get("prompt_id")):
+            forward(False)  # another call of a turn that is over
+            return THE_END
         if name in ("UserPromptSubmit", "PreToolUse") and main:
             self._turns[session] = True
         if session is None or not (self._items or self._holds):
@@ -187,7 +215,8 @@ class Desk:
                 self._confirm(session, at)
             if name == "PreToolUse":
                 return self._call(hook, session, at, can_hold, forward, gone)
-            if main and name in ROUTES and hook.get("is_interrupt") is not True and (given := self._texts(session, at)):
+            if (main and name in ROUTES and hook.get("is_interrupt") is not True and not (name == "Stop" and self._waiting(session, "cancel"))
+                    and (given := self._texts(session, at))):
                 return self._hand(name, session, given, at, forward)
             forward()
             if name in TURN_ENDS:
@@ -202,6 +231,8 @@ class Desk:
         call, hold = identifier(hook.get("tool_use_id")), self._holds.get(session)
         pause = next((i for i in self._waiting(session, "pause") if not self._expired(i, at)), None)
         forward()
+        if any([not self._expired(i, at) for i in self._waiting(session, "cancel")]):
+            return self._cut(hook, session, call)
         if pause and not can_hold:
             self._finish(pause, "failed", "not_supported", at)
         elif pause and hold is None:
@@ -225,9 +256,26 @@ class Desk:
         hold.waiting -= 1
         if hold.over == "lapsed":
             now = time.time()
-            self._submit(lambda: self._claude.refused(session, call, now))
+            self._submit(lambda: self._claude.refused(session, call, identifier(hook.get("agent_id")), now))
             return refusal(LAPSED)
+        if self._waiting(session, "cancel") or session in self._cancelled:
+            return self._cut(hook, session, call)
         return {}
+
+    def _cut(self, hook: dict, session: str, call: str | None) -> dict:
+        """Refuses a call because of a cancel. The turn itself ends with a call of the agent, not of a helper."""
+        cancel, helper, now = next(iter(self._waiting(session, "cancel")), None), identifier(hook.get("agent_id")), time.time()
+        ends_turn = cancel is not None and hook.get("agent_id") is None
+        if ends_turn:
+            self._store.set_command(cancel.command_id, "handed")
+            cancel.stage = "handed"
+            self._cancelled[session] = identifier(hook.get("prompt_id"))
+            self._say("command.handed_over", {"route": "refusal"}, now, cancel, command_id=cancel.command_id)
+        self._submit(lambda: self._claude.refused(session, call, helper, now, ends_turn))
+        if ends_turn:
+            self._finish(cancel, "succeeded", None, now)
+            self._turn_over(session, now)
+        return THE_END
 
     def _texts(self, session: str, at: float) -> list[Item]:
         """What fits into one answer, the oldest first."""
@@ -244,7 +292,7 @@ class Desk:
         for item in given:
             self._store.set_command(item.command_id, "handed")
             item.stage = "handed"
-        forward(*(["goes_on"] if name == "Stop" else []))
+        forward(name != "Stop")  # the turn goes on
         for item in given:
             self._say("command.handed_over", {"route": ROUTES[name]}, at, item, command_id=item.command_id)
         return {"hookSpecificOutput": {"hookEventName": name, "additionalContext": "\n\n".join(SAYS[i.kind] + i.payload["text"] for i in given)}}
@@ -277,16 +325,20 @@ class Desk:
         self._turns[session] = False
         if session in self._holds:
             self._end_hold(session, "turn_ended", at)
-        for item in self._waiting(session, "pause"):
+        for item in self._waiting(session, "pause", "cancel"):
             self._finish(item, "failed", "turn_ended", at)
 
     def _session_over(self, session: str, at: float) -> None:
         self._turns.pop(session, None)
         for item in [i for i in self._items.values() if i.session_id == session]:
-            if item.stage == "handed":
-                self._finish(item, "timed_out", "no_confirmation", at)
-            else:
-                self._finish(item, "failed", "session_ended", at)
+            self._give_up(item, "session_ended", at)
+
+    def _give_up(self, item: Item, reason: str, at: float) -> None:
+        """What was handed over may have arrived."""
+        if item.stage == "handed":
+            self._finish(item, "timed_out", "no_confirmation", at)
+        else:
+            self._finish(item, "failed", reason, at)
 
     def checked(self, session: str, over: bool, at: float) -> None:
         """The list of sessions showed that a turn, or the whole session, ended without a hook."""

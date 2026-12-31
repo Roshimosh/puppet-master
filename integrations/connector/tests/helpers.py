@@ -26,11 +26,12 @@ def until(true, seconds=5):
 def make_office(tmp_path):
     made = []
 
-    def make(**more):
+    def make(share=True, **more):
         for c in made:  # one at a time, as on a computer
             c.stop()
         store = Store(tmp_path / "queue.db")
-        store.share(ROOT, "Shop")
+        if share:
+            store.share(ROOT, "Shop")
         c = Connector(store, KEY, "h" * 43, "ws://127.0.0.1:9", "t", 0, list_sessions=lambda: [], **more)
         c.server.start()
         made.append(c)

@@ -19,6 +19,7 @@ create table if not exists projects (folder text primary key, label text not nul
 create table if not exists agents (agent_id text primary key, folder text not null references projects, name text not null);
 create table if not exists sessions (session_id text primary key, agent_id text not null references agents, open integer not null,
                                      reason text, changed_at real not null);
+create table if not exists disconnected (agent_id text primary key);
 create table if not exists commands (command_id text primary key, kind text not null, agent_id text not null, session_id text, payload text,
                                      expires real not null, stage text not null, received_at real not null);
 """
@@ -104,7 +105,7 @@ class Store:
     def forget(self) -> None:
         """After the credential was revoked nothing that was collected may stay."""
         with self._lock:
-            for table in ("queue", "sessions", "agents", "commands"):
+            for table in ("queue", "sessions", "agents", "disconnected", "commands"):
                 self._db.execute(f"delete from {table}")
             self._db.execute("vacuum")
 
@@ -129,6 +130,8 @@ class Store:
     # Who is who
 
     def share(self, folder: str, label: str) -> None:
+        """Also brings back the agents of this folder that the user disconnected."""
+        self._one("delete from disconnected where agent_id in (select agent_id from agents where folder = ?)", [folder])
         self._one("insert into projects values (?, ?) on conflict (folder) do update set label = excluded.label", [folder, label])
 
     def projects(self) -> list[tuple[str, str]]:
@@ -138,6 +141,12 @@ class Store:
     def agents(self) -> list[tuple[str, str, str]]:
         with self._lock:
             return self._db.execute("select agent_id, folder, name from agents order by rowid").fetchall()
+
+    def disconnect(self, agent_id: str) -> None:
+        self._one("insert or ignore into disconnected values (?)", [agent_id])
+
+    def disconnected(self, agent_id: str) -> bool:
+        return self._one("select 1 from disconnected where agent_id = ?", [agent_id]) is not None
 
     def add_agent(self, folder: str, name: str) -> str:
         agent_id = str(uuid.uuid4())

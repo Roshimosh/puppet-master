@@ -79,10 +79,11 @@ class ClaudeCode:
 
     def register_all(self, at: float) -> None:
         for agent in self.store.agents():
-            self.register(*agent, at)
+            if not self.store.disconnected(agent[0]):
+                self.register(*agent, at)
 
-    def handle(self, hook, at: float, note: str | None = None) -> None:
-        """note says how the hook was answered, when that changes what it means: with goes_on, a Stop does not end the turn."""
+    def handle(self, hook, at: float, counts: bool = True) -> None:
+        """A hook does not count when our answer took away its meaning, as for a Stop after which the turn goes on."""
         if not isinstance(hook, dict):
             return
         name, session_id = hook.get("hook_event_name"), identifier(hook.get("session_id"))
@@ -106,7 +107,7 @@ class ClaudeCode:
                                         turn_id=identifier(hook.get("prompt_id")), subagent_id=helper, tool_call_id=call)
 
         given = hook.get("tool_input") if isinstance(hook.get("tool_input"), dict) else {}
-        if note != "goes_on":
+        if counts:
             handler(self, s, hook, send, helper, identifier(hook.get("tool_use_id")), given, cwd or s.project.folder)
         s.started = source
         if name == "SessionEnd":
@@ -138,17 +139,33 @@ class ClaudeCode:
                 name = self.projects[folder][1] + (f" {taken + 1}" if taken else "")
                 agent = (self.store.add_agent(folder, name), folder, name)
                 self.register(*agent, at)
+        if self.store.disconnected(agent[0]):
+            return None  # nor does a new session take its place, because the user did not ask for that
         self.store.set_session(session_id, agent[0], True, at)
         self.open[session_id] = Session(agent[0], self.projects[agent[1]][0], at)
         return self.open[session_id]
 
     # What we did ourselves
 
-    def refused(self, session_id: str, call: str | None, at: float) -> None:
+    def refused(self, session_id: str, call: str | None, helper: str | None, at: float, ends_turn: bool = False) -> None:
         s = self.open.get(session_id)
-        if s and self._over(s, call):
-            s.sequence = self.store.add("tool.refused", {"refused_by": "puppet_master"}, at, agent_id=s.agent_id, name="command", session_id=session_id,
-                                        turn_id=s.prompt, tool_call_id=call)
+        if s is None:
+            return
+
+        def send(kind, payload, call=None):
+            s.sequence = self.store.add(kind, payload, at, agent_id=s.agent_id, name="command", session_id=session_id, turn_id=s.prompt,
+                                        subagent_id=helper, tool_call_id=call)
+
+        if self._over(s, call):
+            send("tool.refused", {"refused_by": "puppet_master"}, call)
+        if ends_turn:
+            self._end_turn(s, send, "cancelled")  # no hook of Claude Code reports it
+
+    def disconnect(self, agent_id: str, at: float) -> None:
+        self.store.disconnect(agent_id)
+        for session_id in [i for i, s in self.open.items() if s.agent_id == agent_id]:
+            self.open.pop(session_id)
+            self.store.set_session(session_id, agent_id, False, at, "disconnected")
 
     # One method for each hook
 
