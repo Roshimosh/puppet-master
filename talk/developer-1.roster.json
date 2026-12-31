@@ -1,0 +1,28 @@
+{
+ "side": "developer-1",
+ "agents": [
+  {
+   "name": "Game manager",
+   "role": "Game manager",
+   "status": "busy",
+   "branch": "game/phase-zero-setup",
+   "lastCommit": {
+    "at": 1798753924000,
+    "subject": "Let both developers see each other's agents and talk to them through the talk branch"
+   },
+   "note": null
+  },
+  {
+   "name": "Simulator",
+   "role": "Simulator",
+   "status": "idle",
+   "branch": "simulator/s0-planning",
+   "lastCommit": {
+    "at": 1798752184000,
+    "subject": "Mark the withdrawn state names in the provisional contract"
+   },
+   "note": null
+  }
+ ],
+ "at": 1798753927971
+}
