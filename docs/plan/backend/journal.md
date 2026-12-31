@@ -1,0 +1,15 @@
+# Backend journal
+
+The game side owns docs/PROJECT_JOURNAL.md, so the backend side keeps its own record here.
+
+## 2027-01-01: a brief that was not the brief
+
+The backend manager's instructions had a placeholder where the path to the brief should have been, and no brief was on Developer 2's computer. Developer 2 asked for a draft, and one was written, with its proposals marked.
+
+When Developer 2 named the GitHub repository, it turned out that Developer 1's side had already published the real brief, planning files, integration research, spikes and a competitors document. The backend draft was withdrawn and the real brief adopted unchanged. The two sides had also started from unrelated histories, so the backend work was moved onto the shared first commit before anything was pushed. The planning files with clashing names moved to docs/plan/backend/, as the game side had proposed.
+
+The workers were already writing from the withdrawn draft. They were told what had changed and pointed to the game side's evidence, so that the same tests are not run twice.
+
+## 2027-01-01: sessions that would not start
+
+Developer 2 asked for several sessions at once. The desktop app did not start them, because the repository had not been opened by the user, and the computer had about 0.2 GB of memory free. The manager first reported them as running without checking, and corrected that. The work now runs as background workers inside the manager's session.
