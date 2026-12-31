@@ -23,6 +23,7 @@ Decisions given to the backend session manager by Developer 2. Decisions given o
 | D-B15 | 2027-01-01 | Sessions started by Puppet Master itself wait for the second release. |
 | D-B16 | 2027-01-01 | P0 approval. Developer 2 was asked to approve the start of B1 on stated terms and answered "approved". The terms: steps 1 and 2 of B1 start at once, the needed Python libraries may be downloaded, and step 3 onwards waits until the contract has been checked and Developer 1 agrees. |
 | D-B17 | 2027-01-01 | Every tested backend push is also merged into main, with --no-ff and never by force. Conflicts are checked each time. The backend side resolves them in its own files, and keeps the other side's version of files it does not own. |
+| D-B18 | 2027-01-01 | When a hold runs out, only the waiting action is refused. The agent's turn is not ended. This completes D-B11. |
 
 ## Open
 
