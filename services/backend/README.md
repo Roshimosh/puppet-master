@@ -18,3 +18,4 @@ The tests use a real PostgreSQL in a temporary folder.
 | PUPPET_PORT | 8765 |
 | PUPPET_DB_PORT | 54329 |
 | PUPPET_DATA | .data/ in this folder. Delete it to start again. |
+| PUPPET_TEST_MODE | Off. 1 lets connectors with synthetic data in. |

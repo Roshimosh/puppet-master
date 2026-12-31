@@ -6,6 +6,7 @@ dependencies = [
     "fastapi",
     "uvicorn",
     "psycopg[binary,pool]",
+    "websockets>=17.4",
 ]
 
 [dependency-groups]
