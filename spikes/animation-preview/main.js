@@ -15,7 +15,7 @@ scene.add(new THREE.HemisphereLight('#f3f5ff', '#4a4a86', 1.25)); const lamp = n
 buildRoom(scene);
 
 const PEOPLE = [['Nora', 'Login tests', 'work'], ['Otis', 'Search page', 'stuck'], ['Mabel', 'Data import', 'work'], ['Felix', 'Release notes', 'sit'], ['Ingrid', 'Error logs', 'work'], ['Hugo', 'Payment form', 'sit'], ['Priya', 'Image upload', 'sit'], ['Sol', 'Settings page', 'work']];
-const LABEL = { work: 'Working', stuck: 'Stuck', sit: 'Idle', celebrate: 'Finished', dazed: 'Dazed', walk: 'Walking', stand: 'In a meeting', with: 'With you', wait: 'Waiting', unknown: 'Unknown', failed: 'Failed', finished: 'Finished' };
+const LABEL = { work: 'Working', stuck: 'Stuck', sit: 'Idle', celebrate: 'Finished', dazed: 'Dazed', walk: 'Walking', stand: 'In a meeting', with: 'With you', wait: 'Waiting', unknown: "Can't see", failed: 'Failed', finished: 'Finished' };
 const DETAIL = { finished: 'Its task is finished.', wait: 'Waiting for you to answer it.', unknown: 'Its state cannot be seen.', failed: 'The last turn ended with an error.',  work: 'Writing the next test. Two of five are done.', stuck: 'The same command has failed four times in a row.', sit: 'Waiting for a task.', celebrate: 'Just finished.' };
 const OUCH = ['Ow! That is going in my log!', 'Hey! I was mid-thought!', 'Rude. I am opening a ticket about you.', 'My warranty does not cover this!', 'I just calibrated that!'];
 const WHIPPED = ['Ow! That stings!', 'Hey! I felt that through the casing!', 'Was that a whip? Seriously?', 'Okay, okay, I am typing faster!'];
@@ -26,7 +26,7 @@ const EXCUSES = ['It was failing when I got here.', 'I saw Otis near the test fo
 const ALL = DESKS.map((d, i) => { const r = new Robot(scene, i); Object.assign(r, { name: '', task: 'Empty desk', state: 'sit', desk: d, mode: 'desk', ...buildStation(scene, d, 'Empty desk', ''), roll: V(), rollV: V(), spin: 0, spinV: 0, path: [], real: null, aliases: [] }); r.pos.set(d.x, 0, d.z); r.yaw = d.yaw; r.play('sit', i * 1.37); r.root.visible = false; r.screen.material = M.black; return r; });
 const crew = [];
 const clipOf = st => ({ unknown: 'sit', failed: 'stuck', finished: 'sit' })[st] || st;
-const STATUS = a => a.where.startsWith('This computer') ? ({ busy: 'work', working: 'work', idle: 'sit', done: 'sit', completed: 'sit', 'needs input': 'wait', waiting: 'wait', failed: 'failed' })[a.status] || 'unknown' : ({ working: 'work', busy: 'work', finished: 'finished', waiting: 'wait', failed: 'failed' })[a.status] || 'sit';
+const STATUS = a => a.where.startsWith('This computer') ? ({ busy: 'work', working: 'work', idle: 'sit', done: 'sit', completed: 'sit', 'needs input': 'wait', waiting: 'wait', failed: 'failed' })[a.status] || 'unknown' : ({ working: 'work', busy: 'work', finished: 'finished', waiting: 'wait', failed: 'failed', unknown: 'unknown' })[a.status] || 'sit';
 let liveError = null;
 function applyAgents(list) {
   const byId = new Map(ALL.filter(r => r.real).map(r => [r.real.id, r]));

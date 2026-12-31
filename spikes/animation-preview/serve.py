@@ -9,11 +9,13 @@
 Talking across the two computers goes through the shared branch "talk" on GitHub, because both
 developers can already push there and nothing has to be put on the public internet. Each side
 writes only its own two files, so the two never conflict:
-  talk/<side>.roster.json      who is working on this side, with a one-line summary each
-  talk/<side>.messages.jsonl   messages from this side to the other side's agents, and replies
+  talk/<side>.roster.sealed    who is working on this side, and what each session is doing now
+  talk/<side>.messages.sealed  messages from this side to the other side's agents, and replies
+Both are sealed with the room key, which the friends share privately and never through the
+repository, because the repository is public. Without the key nothing is published.
 Run it as `PM_SIDE=developer-2 python3 serve.py` on Developer 2's computer.
 """
-import json, os, re, subprocess, tempfile, threading, time, uuid
+import base64, hashlib, hmac, json, os, re, secrets, subprocess, tempfile, threading, time, uuid
 from functools import partial
 from glob import glob
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -98,6 +100,64 @@ def last_words(cwd, session_id):
     return None, False
 
 
+# The room key: PM_ROOM_KEY, or the file ~/.puppet-master/room-key. Friends in one room share it privately.
+KEY_FILE = Path.home() / ".puppet-master" / "room-key"
+_KEYS = {}
+
+
+def room_keys():
+    phrase = os.environ.get("PM_ROOM_KEY") or (KEY_FILE.read_text().strip() if KEY_FILE.exists() else "")
+    if not phrase:
+        return None
+    if phrase not in _KEYS:
+        master = hashlib.pbkdf2_hmac("sha256", phrase.encode(), b"puppet-master-room-v1", 200_000)
+        _KEYS[phrase] = (hmac.new(master, b"encrypt", "sha256").digest(), hmac.new(master, b"authenticate", "sha256").digest())
+    return _KEYS[phrase]
+
+
+def _stream(key, nonce, n):
+    out, i = b"", 0
+    while len(out) < n:
+        out += hmac.new(key, nonce + i.to_bytes(8, "big"), "sha256").digest()
+        i += 1
+    return out[:n]
+
+
+def seal(text):
+    """Encrypt then authenticate, with HMAC-SHA256 as both the key stream and the tag. Standard
+    library only, so it runs on both developers' computers without installing anything."""
+    enc, mac = room_keys()
+    nonce, data = secrets.token_bytes(16), text.encode()
+    body = bytes(a ^ b for a, b in zip(data, _stream(enc, nonce, len(data))))
+    tag = hmac.new(mac, nonce + body, "sha256").digest()
+    return json.dumps({"v": 1, "n": base64.b64encode(nonce).decode(), "c": base64.b64encode(body).decode(), "t": base64.b64encode(tag).decode()})
+
+
+def unseal(blob):
+    keys = room_keys()
+    if not keys or not blob.strip():
+        return ""
+    try:
+        d = json.loads(blob)
+        nonce, body, tag = (base64.b64decode(d[k]) for k in ("n", "c", "t"))
+    except (ValueError, KeyError, TypeError):
+        return ""
+    if not hmac.compare_digest(tag, hmac.new(keys[1], nonce + body, "sha256").digest()):
+        return ""  # a different room, or tampered with
+    return bytes(a ^ b for a, b in zip(body, _stream(keys[0], nonce, len(body)))).decode("utf-8", "ignore")
+
+
+PRESENCE = Path.home() / ".puppet-master" / "presence"
+
+
+def presence(session_id):
+    """What spikes/presence/hook.py last recorded for a session, if the hook is installed."""
+    try:
+        return json.loads((PRESENCE / f"{re.sub(r'[^A-Za-z0-9-]', '', session_id)}.json").read_text())
+    except (OSError, ValueError):
+        return None
+
+
 def local_agents():
     try:
         rows = json.loads(run(CLAUDE, "agents", "--json") or "[]")
@@ -115,8 +175,16 @@ def local_agents():
         status = a.get("status", "unknown")
         if status == "idle" and asks:
             status = "waiting"
+        live = presence(a.get("sessionId", ""))
+        doing, recent = None, []
+        if live:
+            if live.get("state") == "waiting" or (live.get("state") == "working" and status != "busy" and time.time() * 1000 - live.get("at", 0) < 120_000):
+                status = live["state"]
+            doing = live.get("doing") if status in ("busy", "working", "waiting") else None
+            recent = [x["doing"] for x in live.get("timeline", [])[-6:-1]][::-1]
         out.append({
-            "summary": said,
+            "summary": " ".join(x for x in [f"Right now I'm {doing}." if doing else None, said] if x),
+            "doing": doing, "recent": recent,
             "id": f"local-{a.get('pid')}", "name": a.get("name") or "Claude Code", "where": "This computer, live",
             "status": status, "kind": a.get("kind"), "startedAt": a.get("startedAt"),
             "self": a.get("pid") in SELF, "display": NAMES.get(a.get("name")) or (("Game manager" if a.get("pid") in SELF else "Simulator" if a.get("name") == "Backend session" else None) if SIDE == "developer-1" else None), "role": role, "branch": branch, "folder": Path(cwd).name,
@@ -140,7 +208,7 @@ def refresh_remote():
         last = run("git", "log", "-1", "--format=%ct|%s", f"origin/{a['branch']}").strip().split("|", 1) if a.get("branch") else []
         commit = {"at": int(last[0]) * 1000, "subject": last[1]} if len(last) == 2 and last[0].isdigit() else None
         fresh = commit and time.time() * 1000 - commit["at"] < 15 * 60 * 1000
-        status = "finished" if a.get("status") == "finished" else "working" if fresh else "idle"
+        status = "finished" if a.get("status") == "finished" else "working" if fresh else "unknown"
         summary = None
         if a.get("status") == "finished":
             summary = f"I finished my part: {a.get('role', 'my task').lower()}."
@@ -164,7 +232,8 @@ def refresh_remote():
         agents.append({
             "id": "remote-" + re.sub(r"\W+", "-", a["name"].lower()), "name": a["name"], "role": a.get("role") or "Backend",
             "formerly": a.get("formerly"), "where": "Developer 2's computer, seen through GitHub", "status": status,
-            "branch": a.get("branch"), "lastCommit": commit, "note": None, "summary": summary,
+            "branch": a.get("branch"), "lastCommit": commit, "note": None,
+            "summary": (f"I can't be seen right now: my side last showed activity {round((time.time() * 1000 - commit['at']) / 60000)} minutes ago, so I may still be working. " if status == "unknown" and commit else "") + (summary or ""),
         })
     REMOTE["guessed"] = agents
     refresh_roster()
@@ -174,7 +243,7 @@ def refresh_roster():
     """The other side's own sessions, as it publishes them on the talk branch, replace guesses of the same name."""
     agents = list(REMOTE.get("guessed", []))
     try:
-        theirs = json.loads(run("git", "show", f"origin/talk:talk/{OTHER}.roster.json"))
+        theirs = json.loads(unseal(talk_file(f"{OTHER}.roster.sealed")) or "{}")
     except ValueError:
         theirs = {}
     if theirs.get("at") and time.time() * 1000 - theirs["at"] < 10 * 60 * 1000:
@@ -200,24 +269,30 @@ def push_talk():
     alone, so no working tree is touched. A rejected push is retried after the next fetch."""
     roster = {"side": SIDE, "agents": [{
         "name": a.get("display") or a["name"], "role": a["role"], "status": a["status"], "branch": a.get("branch"),
-        "lastCommit": a.get("lastCommit"),
-        # Only what is public already: never the transcript-based summary, which stays on this computer.
-        "summary": f"My last commit: {a['lastCommit']['subject'].rstrip('.')}." if a.get("lastCommit") else None} for a in local_agents()]}
+        "lastCommit": a.get("lastCommit"), "doing": a.get("doing"), "recent": a.get("recent"),
+        # Never the transcript-based summary, which stays on this computer; only the hook's safe words.
+        "summary": " ".join(x for x in [
+            f"Right now I'm {a['doing']}." if a.get("doing") else None,
+            f"Before that: {', '.join(a['recent'][:3])}." if a.get("recent") else None,
+            f"My last commit: {a['lastCommit']['subject'].rstrip('.')}." if a.get("lastCommit") else None] if x) or None} for a in local_agents()]}
     # Who is busy, idle or waiting is published at once, about every 20 seconds at most, so the other
     # side sees it live even when no agent commits. A new commit message alone waits up to three minutes.
-    states = json.dumps(sorted((a["name"], a["status"]) for a in roster["agents"]))
+    if not room_keys():
+        return  # nothing goes to the public repository unsealed
+    states = json.dumps(sorted((a["name"], a["status"], a.get("doing") or "") for a in roster["agents"]))
     changed = json.dumps(roster["agents"], sort_keys=True) != TALK["published"]
     if not OUTBOX and states == TALK.get("states") and time.time() - TALK["publishedAt"] < 300 and not (changed and time.time() - TALK["publishedAt"] > 180):
         return
     have = run("git", "rev-parse", "-q", "--verify", "origin/talk").strip()
-    lines = talk_file(f"{SIDE}.messages.jsonl") if have else ""
+    lines = unseal(talk_file(f"{SIDE}.messages.sealed")) if have else ""
     pending = list(OUTBOX)
     lines += "".join(json.dumps(m) + "\n" for m in pending)
     roster["at"] = int(time.time() * 1000)
     entries = [l for l in run("git", "ls-tree", "origin/talk:talk").splitlines() if have] if have else []
-    keep = [l for l in entries if not l.endswith(f"\t{SIDE}.roster.json") and not l.endswith(f"\t{SIDE}.messages.jsonl")]
+    mine = tuple(f"\t{SIDE}.{x}" for x in ("roster.json", "messages.jsonl", "roster.sealed", "messages.sealed"))
+    keep = [l for l in entries if not l.endswith(mine)]  # the old unsealed files go too
     blob = lambda text: run("git", "hash-object", "-w", "--stdin", stdin=text).strip()
-    keep += [f"100644 blob {blob(json.dumps(roster, indent=1))}\t{SIDE}.roster.json", f"100644 blob {blob(lines)}\t{SIDE}.messages.jsonl"]
+    keep += [f"100644 blob {blob(seal(json.dumps(roster)))}\t{SIDE}.roster.sealed", f"100644 blob {blob(seal(lines))}\t{SIDE}.messages.sealed"]
     inner = run("git", "mktree", stdin="\n".join(keep) + "\n").strip()
     top = run("git", "mktree", stdin=f"040000 tree {inner}\ttalk\n").strip()
     msg = f"Talk: {SIDE_NAME[SIDE]} " + (f"sends {len(pending)} message(s)" if pending else "updates who is working")
@@ -236,7 +311,7 @@ def pull_talk():
     if not TALK["seen"] and seen_file.exists():
         TALK["seen"] = set(json.loads(seen_file.read_text() or "[]"))
     first = not seen_file.exists()
-    for line in talk_file(f"{OTHER}.messages.jsonl").splitlines():
+    for line in unseal(talk_file(f"{OTHER}.messages.sealed")).splitlines():
         try:
             m = json.loads(line)
         except ValueError:
@@ -244,8 +319,8 @@ def pull_talk():
         if m.get("id") in TALK["seen"]:
             continue
         TALK["seen"].add(m.get("id"))
-        if first:
-            continue  # do not replay the history on the first start
+        if first and time.time() * 1000 - m.get("at", 0) > 24 * 3600 * 1000:
+            continue  # on the first start, deliver only the last day, not the whole history
         if m.get("kind") == "reply":
             with LOCK, open(RELAY / "replies.jsonl", "a") as f:
                 f.write(json.dumps({"at": int(time.time() * 1000), "from": m.get("from"), "text": str(m.get("text", ""))[:1000]}) + "\n")
