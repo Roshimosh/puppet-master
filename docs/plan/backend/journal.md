@@ -29,3 +29,7 @@ The simulator then aligned its contract with seven state names it found in the b
 Worker C's four documents passed their checks. The manager confirmed the memory figures for Neo4j and Docker, the hook limits, the directory rules and the model prices at their sources, and recalculated the cost table.
 
 The most important result came from a small test. Patterns that search for secrets missed 2 of 20 made-up ones, so the design collects only a short list of fields and discards everything else, instead of relying on redaction.
+
+## 2027-01-01: three design decisions
+
+Developer 2 accepted the reduced technology list for the first release, the changed phase order and the narrow meaning of orchestration. The workers were told at once, because two documents still being written depend on them. The game side had asked for the wider technology list to be argued before anyone relied on it, and this settles that too.

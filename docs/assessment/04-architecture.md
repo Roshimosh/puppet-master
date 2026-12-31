@@ -4,6 +4,8 @@ Status: draft for review, 2027-01-01. Lead: Developer 2. It answers item 4 and s
 
 The first release serves one local user. The design below runs on that user's computer, and the last section says what changes for multi-tenant SaaS. All web pages were read on 2027-01-01. Claims marked assumed or experimental are listed at the end.
 
+Developer 2 accepted the recommendations on technology in this document on 2027-01-01 (D-B07). The connector link in the first release is therefore WebSocket.
+
 ## The answer in short
 
 The first release needs three things running: a connector, a backend and PostgreSQL. The connector receives hook calls from the agents, answers them, removes content and secrets, and passes what is left to the backend. The backend stores it, works out state and alerts, and sends live updates to the browser.
