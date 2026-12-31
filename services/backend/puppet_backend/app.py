@@ -1,6 +1,7 @@
 import asyncio
 import hashlib
 import secrets
+from datetime import datetime, timezone
 from typing import Annotated, NamedTuple
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -12,6 +13,8 @@ from psycopg_pool import ConnectionPool, PoolTimeout
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from . import intake
+from .agents import agent_views
+from .contract import AgentView
 from .db import tenant_tx
 from .intake import Connector
 from .signin import SESSION_SECONDS, SignIn
@@ -135,6 +138,11 @@ def create_app(pool: ConnectionPool, origin: str, signin: SignIn, test_mode: boo
             ).rowcount
         if not found:
             raise HTTPException(404)
+
+    @app.get("/api/v1/agents")
+    def list_agents(who: Annotated[Member, Depends(member)]) -> dict[str, list[AgentView]]:
+        with tenant_tx(pool, who.tenant_id) as conn:
+            return {"agents": agent_views(conn, datetime.now(timezone.utc))}
 
     @app.get("/api/v1/connector/self")
     def connector_self(who: Annotated[Connector, Depends(connector)]):
