@@ -26,7 +26,7 @@ const EXCUSES = ['It was failing when I got here.', 'I saw Otis near the test fo
 const ALL = DESKS.map((d, i) => { const r = new Robot(scene, i); Object.assign(r, { name: '', task: 'Empty desk', state: 'sit', desk: d, mode: 'desk', ...buildStation(scene, d, 'Empty desk', ''), roll: V(), rollV: V(), spin: 0, spinV: 0, path: [], real: null, aliases: [] }); r.pos.set(d.x, 0, d.z); r.yaw = d.yaw; r.play('sit', i * 1.37); r.root.visible = false; r.screen.material = M.black; return r; });
 const crew = [];
 const clipOf = st => ({ unknown: 'sit', failed: 'stuck', finished: 'sit' })[st] || st;
-const STATUS = a => a.where.startsWith('This computer') ? ({ busy: 'work', working: 'work', idle: 'sit', done: 'sit', completed: 'sit', 'needs input': 'wait', waiting: 'wait', failed: 'failed' })[a.status] || 'unknown' : ({ working: 'work', finished: 'finished', waiting: 'wait' })[a.status] || 'sit';
+const STATUS = a => a.where.startsWith('This computer') ? ({ busy: 'work', working: 'work', idle: 'sit', done: 'sit', completed: 'sit', 'needs input': 'wait', waiting: 'wait', failed: 'failed' })[a.status] || 'unknown' : ({ working: 'work', busy: 'work', finished: 'finished', waiting: 'wait', failed: 'failed' })[a.status] || 'sit';
 let liveError = null;
 function applyAgents(list) {
   const byId = new Map(ALL.filter(r => r.real).map(r => [r.real.id, r]));
