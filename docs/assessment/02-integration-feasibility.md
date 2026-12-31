@@ -39,7 +39,7 @@ Ours is a session started by our program through the Agent SDK, or `claude -p` w
 | Talk | Partly | As homework when idle. During a turn, the message arrives after the running tool call ends. No route reaches a response in progress without interrupting it. | Spike W |
 | Inspect | Full | Hook events, session state from `claude agents --json`, and token use from telemetry, all from the moment of connection. Earlier history is only in the transcript, which we do not read. | Spike W, docs |
 | Timeout | Partly | The PreToolUse hook does not answer, so the next tool call waits. A 90 second hold worked. A model response or a call already running continues. | Spike W |
-| Resume | Full | The hook answers and the same call runs. If the hold had to end in a refusal, the session is woken with a message instead, and continuing then depends on the model. | Spike W |
+| Resume | Full | The hook answers and the same call runs. Once a hold has run out, the call has been refused and there is nothing left to resume. | Spike W |
 | Dismiss: disconnect | Full | The connector stops listening to the session. The agent keeps working, and the interface must say so. | Spike W |
 | Dismiss: cancel | Partly | Ours: an interrupt ended the turn in about 0.1 seconds, during a call and during a hold. Background: `claude stop`. Theirs: the turn can only be ended at the next tool call, and the session stays open. | Spike W |
 
