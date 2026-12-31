@@ -8,7 +8,7 @@ Work from docs/BRIEF.md, which is frozen. An earlier version of this file referr
 
 ## Rules for every session
 
-Write only the files listed for your session, plus one handoff note in docs/handoffs/backend/ copied from docs/handoffs/TEMPLATE.md. Do not edit docs/BRIEF.md, AGENTS.md, docs/plan/, the journal or another session's document. Put requests for changes there in your handoff note.
+Write only the files listed for your session, plus one handoff note in docs/handoffs/backend/. Do not edit docs/BRIEF.md, AGENTS.md, docs/plan/, the journal or another session's document. Put requests for changes there in your handoff note.
 
 Write no product code. This is assessment work, and the P0 approval has not been given. Only session A may create anything in spikes/.
 
@@ -26,17 +26,9 @@ Write connected sentences with plain headings and no bold. Use tables only where
 
 When finished, check your work against your acceptance checks, commit with files staged by name, and report: what you wrote, your three most important findings, what you could not verify, and anything the developer must decide.
 
-## Fixed vocabulary
+## Vocabulary
 
-States: idle, working, waiting, in timeout, failed, finished, unknown.
-
-Interactions: spank, praise, kiss, homework, talk, inspect, timeout, resume, dismiss.
-
-Command statuses: pending, acknowledged, then one of succeeded, failed, unsupported or timed out.
-
-Detections are referred to by their number and name in section 6 of the brief.
-
-Transport: gRPC between connector and backend, WebSocket between backend and browser.
+Withdrawn. The state names, command statuses and transport that stood here came from the withdrawn draft and are not decisions. Documents 05 and 06 define states and commands, and document 04 discusses transport.
 
 ## Session A: integrations
 

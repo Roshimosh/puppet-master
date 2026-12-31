@@ -21,3 +21,5 @@ Developer 2 made this session the backend architect and engineer and set phases 
 The inspection found a third workstream, a simulator, which had published a provisional contract while the backend was writing its own. The worker on documents 05 and 06 was told to start from that contract and answer each part, so that only one results.
 
 Worker D's documents needed one correction round. The manager had doubted a quotation from Anthropic's usage policy because a search did not find it. The worker showed the exact sentence, and a second check confirmed it. The mistake was in the manager's search.
+
+The simulator then aligned its contract with seven state names it found in the backend's work brief. Those names came from the withdrawn draft and should have been removed when the real brief was adopted. They were withdrawn, and the simulator was told before anything was built on them. The lesson is to delete withdrawn text and not only add a warning above it.
