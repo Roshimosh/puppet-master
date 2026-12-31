@@ -21,13 +21,15 @@ This file records what the owner has decided, and the rules drawn from anything 
 | D-G07 | 2027-01-01 | Push while the repository is public. This replaces an earlier answer that it would be made private. |
 | D-G08 | 2027-01-01 | The owner delegated day-to-day decisions to the monitor. The gate phrase, spending, accounts, public deployment, publishing and deleting data still need the owner. |
 | D-G09 | 2027-01-01 | Under that delegation: "Cursor" in the brief means Grok Build, and document 13 was brought forward. |
+| D-G10 | 2027-01-01 | The owner answered "start" to Q7, so a throwaway animation preview may be built in spikes/animation-preview/ before the gate. It is not product code. |
+| D-G11 | 2027-01-01 | The visual reference is the clip of xQc's agent office (x.com/FearedBuck/status/2137668886002905250, 28 December 2026). The owner asked for the room, sound and moments to be alike: a first-person walk through an office of named desks, gloved hands, hitting agents, spoken complaints, inspecting a desk's work and calling a meeting. |
 
 ## Waiting for the owner
 
 | ID | Question | Monitor's recommendation | Raised |
 |---|---|---|---|
+| Q8 | The reference shows human-looking workers, a pistol, an axe, a hand saw and blood. The preview uses robots, fists and a baseball bat, with bolts instead of blood. Should it go further? | Keep robots, fists and the bat. Guns, blades and blood on human figures would be the most damaging thing for payments, stores and press, for the reasons in document 13. | 2027-01-01 |
 | Q5 | Names and animations of "spank" and "kiss", and the tagline. | Robots instead of pupils, a foam mallet or eraser instead of spanking, a gold star instead of kissing, and "Bonk the Bot". Evidence in document 13. | 2027-01-01 |
-| Q7 | May a throwaway animation preview be built in spikes/ before the gate? The existing exception covers only integration tests. | Yes, so the owner can react to the movement early. | 2027-01-01 |
 
 ## Rules drawn from rejections
 

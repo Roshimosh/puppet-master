@@ -27,3 +27,17 @@ The first push failed because Git had no sign-in over HTTPS. The owner's SSH acc
 The owner delegated day-to-day decisions to the monitor, which brought document 13 forward. It found that agents shown as game characters already exist, mostly free, and that another agent orchestrator is called Puppetmaster. The draft recommends building on behaviour over time and on proof that a correction worked.
 
 The owner asked to keep seeing the animations so that they can comment on them. None exist yet. The request is recorded as a standing rule for every animation brief.
+
+## 1 January 2027: the animation preview, and the other sessions
+
+The owner said "start" to the throwaway animation preview, then gave a reference: a 49-second stream clip of xQc walking through a 3D office of AI agents. In it he calls a meeting, takes weapons from an armory, hits the agents, who complain about calling human resources, and opens a desk's work panel. The owner asked for the room, the sound and those moments to be alike. The first version, a single robot at a school desk, was replaced the same hour with a first-person office: eight cubicle desks with name signs, blue carpet, ceiling panels, wood slats, a glass-walled meeting room with a "Call a meeting" podium, gloved hands, fists and a baseball bat.
+
+The robots stay robots, and the bat knocks out bolts instead of blood. The reference's pistol, axe and saw were left out. That is the monitor's call, raised with the owner as Q8, for the reasons in document 13.
+
+All sound is generated in the browser. The robots speak through the computer's own voices. When the owner asked for voices that sound human, the joke voices macOS ships were excluded and the pitch was set close to normal.
+
+Checks in WebKit through Playwright: 60 frames a second at 1440 by 900 in walking mode, one canvas, no console errors and no horizontal overflow at either 1440 by 900 or 390 by 844. One apparent bug, robots not leaving the meeting, came from the test itself: walking robots pushed the test's player off the podium before it pressed E. A direct test confirmed the meeting starts and ends, and the podium now reaches 2.4 metres so passing robots cannot push the player out of range.
+
+An untracked mp3 in the repository root turned out to be the owner's commit and push sound. The simulator session installed it in the shared git hooks folder at the owner's request, and the hooks only play it. The preview briefly used it as the bat sound and stopped as soon as its owner was known.
+
+The session that called itself "Backend session" on this computer is the simulator session. The backend manager works on the other computer. The backend side pushed its planning files, accepted the ownership proposal and took documents 02 and 03. Its worker brief fixes gRPC and a stack with Neo4j, LangGraph and Amplify before document 04 has compared options, and the game side asked for both to be argued in 04.
