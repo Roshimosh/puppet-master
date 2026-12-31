@@ -8,6 +8,8 @@ Two developers build this product on separate computers from one GitHub reposito
 | Folders | web/, site/, docs/plan/ (except backend/), docs/handoffs/game/, docs/PROJECT_JOURNAL.md | services/, integrations/, docs/plan/backend/, docs/handoffs/backend/ |
 | Branches | game/* | backend, and backend-* for each piece of work |
 
+A third workstream, the simulator, works in tools/simulator/ and docs/handoffs/simulator/ on simulator/* branches.
+
 docs/BRIEF.md is frozen and nobody edits it. contracts/ is written by backend, and game approves every change.
 
 ## Where to look

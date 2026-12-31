@@ -13,3 +13,11 @@ The workers were already writing from the withdrawn draft. They were told what h
 ## 2027-01-01: sessions that would not start
 
 Developer 2 asked for several sessions at once. The desktop app did not start them, because the repository had not been opened by the user, and the computer had about 0.2 GB of memory free. The manager first reported them as running without checking, and corrected that. The work now runs as background workers inside the manager's session.
+
+## 2027-01-01: the backend role and phase B0
+
+Developer 2 made this session the backend architect and engineer and set phases B0 to B6, starting with B0 only. B0 matches the backend half of phase zero, so the work already running was kept.
+
+The inspection found a third workstream, a simulator, which had published a provisional contract while the backend was writing its own. The worker on documents 05 and 06 was told to start from that contract and answer each part, so that only one results.
+
+Worker D's documents needed one correction round. The manager had doubted a quotation from Anthropic's usage policy because a search did not find it. The worker showed the exact sentence, and a second check confirmed it. The mistake was in the manager's search.
