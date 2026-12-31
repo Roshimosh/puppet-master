@@ -2,7 +2,7 @@
 
 Contract version 1.0, 2027-01-01. Writer: Developer 2's side. Reviewers: Developer 1's side and the simulator.
 
-Both developers have approved this contract, with one newer rule still to be confirmed by the game side (D-B18, under Pause). It shares its version, state of approval, times and rules for change with document 05. S1, S2, D1 and W are the sources listed there. It defines commands, answers and formats. How they look is for Developer 1 to define.
+Both developers have approved this contract, including the rule on holds that run out (D-B18, D-G19). It shares its version, state of approval, times and rules for change with document 05. S1, S2, D1 and W are the sources listed there. It defines commands, answers and formats. How they look is for Developer 1 to define.
 
 It describes sessions that the user opened, because the first release has no others. Sessions started by Puppet Master itself, which can be interrupted at once, come in the second release.
 
@@ -105,7 +105,7 @@ Telemetry needs the user's consent and may be missing, so nothing depends on it 
 
 ## 4. The commands
 
-The names are the simulator's. The words on the buttons are not part of the contract. The brief's Timeout button sends pause, so it cannot be confused with the status timed_out. Spank, praise and kiss exist only as a value of gesture. The web client chooses it, and the backend stores and returns it without interpreting it. Renaming a button or adding a gesture therefore breaks nothing. The gestures known today are fist, bat and whip for corrective feedback. Those for positive feedback are not chosen yet. This list is open, and adding to it does not change the contract.
+The names are the simulator's. The words on the buttons are not part of the contract. The brief's Timeout button sends pause, so it cannot be confused with the status timed_out. Spank, praise and kiss exist only as a value of gesture. The web client chooses it, and the backend stores and returns it without interpreting it. Renaming a button or adding a gesture therefore breaks nothing. The gestures known today are fist, bat and whip for corrective feedback. Positive feedback has a gold star, whose value the game side still has to name. This list is open, and adding to it does not change the contract.
 
 | Interaction in the brief | Command | Succeeded means |
 |---|---|---|

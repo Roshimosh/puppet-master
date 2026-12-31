@@ -5,3 +5,6 @@ dist/
 .env.*
 .qodo/
 spikes/**/runs/
+
+# Personal Claude Code settings, such as the presence hook
+.claude/settings.local.json

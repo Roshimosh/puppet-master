@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classroom preview</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg:#1b2a33; --ink:#eef0ea; --soft:#b8c6c8; --mint:#8ce0bb; --gold:#d8a24a; --cream:#f4ecd8 }
+  * { box-sizing:border-box } [hidden] { display:none !important }
+  html,body { margin:0; height:100%; overflow:hidden; background:#0c0e12; color:var(--ink); font:16px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif }
+  canvas { display:block } body > canvas { position:fixed; inset:0; touch-action:none }
+  button { font:inherit; font-weight:600; color:var(--ink); background:#2b3e49; border:0; border-radius:6px; min-height:44px; padding:0 16px; cursor:pointer } button:hover { background:#385060 }
+  button[aria-pressed=true], button.main { background:var(--mint); color:#0d2b20 } :focus-visible { outline:3px solid var(--gold); outline-offset:2px }
+  #note { position:fixed; top:14px; left:16px; margin:0; font-size:14px; background:var(--bg); padding:6px 10px; border-radius:4px }
+  #keys { position:fixed; top:14px; right:16px; background:var(--bg); border-radius:4px; padding:8px 12px; font-size:14px; margin:0; display:grid; grid-template-columns:auto auto; gap:2px 14px } #keys dt { color:var(--mint) } #keys dd { margin:0 }
+  #dot { position:fixed; left:50%; top:50%; width:5px; height:5px; margin:-2.5px; border-radius:50%; background:#fff }
+  #prompt, #line { position:fixed; left:50%; transform:translateX(-50%); background:var(--bg); border-radius:4px; padding:10px 16px } #prompt { bottom:104px; text-align:center } #p-keys { color:var(--soft); white-space:pre-wrap; font-size:14px }
+  #line { bottom:24px; width:min(640px,calc(100% - 32px)) } #line-name { color:var(--gold); font-size:14px } #line-text { font-size:19px }
+  #intro { position:fixed; left:0; bottom:0; top:0; display:flex; flex-direction:column; justify-content:center; gap:18px; width:min(430px,100%); padding:32px; background:var(--bg) } h1 { font-size:36px; line-height:1.1; margin:0 } #intro p { margin:0; color:var(--soft) } #intro div { display:flex; gap:10px; flex-wrap:wrap }
+  #inspect { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(720px,calc(100% - 32px)); background:var(--bg); border-radius:6px; overflow:hidden } #inspect header { padding:12px 18px; display:flex; justify-content:space-between; gap:12px } #i-main { display:grid; grid-template-columns:1.7fr 1fr } #i-screen { width:100%; height:100%; object-fit:cover; min-width:0 } #i-side { background:#17362d; padding:0 0 16px } #i-state { background:var(--mint); color:#0d2b20; font-weight:700; padding:8px 16px } #i-state[data-state=stuck] { background:#f08a70; color:#3a0f06 } #i-side p { margin:14px 16px 0; font-size:14px; color:var(--soft) } #i-text { margin:0; background:var(--cream); color:#23323a; padding:22px 18px; font-size:19px }
+  #panel { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); width:min(900px,calc(100% - 24px)); background:var(--bg); border-radius:8px; padding:12px; display:grid; gap:8px } #clips { display:grid; grid-template-columns:repeat(8,1fr); gap:6px } #clips button { padding:0 6px; line-height:1.15 } #row { display:flex; gap:6px; justify-content:space-between } #speeds { display:flex; gap:6px }
+  body:not([data-mode=walk]) :is(#keys,#dot,#prompt), body:not([data-mode=list]) #panel, body:not([data-mode=intro]) #intro, body[data-mode=intro] :is(#note,#line) { display:none !important } body[data-mode=list] #line { bottom:auto; top:64px }
+  #talk { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); width:min(640px,calc(100% - 32px)); background:var(--bg); border-radius:6px; padding:14px 16px; display:grid; gap:8px; z-index:2 } #talk label { color:var(--gold); font-size:14px } #talk div { display:flex; gap:8px } #talk input { flex:1; min-width:0; font:inherit; font-size:18px; color:var(--ink); background:#0f1a20; border:1px solid #3d5561; border-radius:6px; padding:0 12px; min-height:44px } #talk p { margin:0; font-size:13px; color:var(--soft) } #mic[aria-pressed=true] { background:#f08a70; color:#3a0f06 }
+  #i-notes-wrap { padding:12px 18px 16px } #i-notes-wrap h2 { font-size:14px; font-weight:600; color:var(--soft); margin:0 0 6px } #i-notes { margin:0; padding-left:20px; display:grid; gap:4px } #i-notes:empty::before { content:"Nothing yet. Press F near this robot to give it an instruction."; color:var(--soft); margin-left:-20px; font-size:14px } #i-notes small { color:var(--soft); margin-left:8px }
+  body[data-talking] #prompt, body[data-talking] #line { display:none !important }
+  @media (max-width:640px) { #intro { top:auto; width:100%; padding:24px 20px 28px } h1 { font-size:28px } #clips { grid-template-columns:repeat(2,1fr) } #row button { padding:0 11px } #i-main { grid-template-columns:1fr } }
+  @media (hover:none) { #enter, #to-walk, #intro .desktop { display:none } }
+</style>
+<body data-mode="intro">
+<p id="note">Reading the real sessions…</p>
+<dl id="keys"><dt>WASD</dt><dd>Walk, Shift to run</dd><dt>Click</dt><dd>Hit</dd><dt>1 / 2 / 3</dt><dd>Fists / Bat / Whip</dd><dt>F</dt><dd>Talk: type or speak</dd><dt>M</dt><dd>Sound</dd><dt>L</dt><dd>Animation list</dd></dl>
+<i id="dot"></i>
+<div id="prompt" hidden><div id="p-name"></div><div id="p-keys"></div></div>
+<div id="line" role="status" hidden><div id="line-name"></div><div id="line-text"></div></div>
+<section id="inspect" hidden><header><span id="i-title"></span><span id="i-src">Live</span></header><div id="i-main"><canvas id="i-screen" width="500" height="288"></canvas><div id="i-side"><div id="i-state"></div><p>Press E to close.</p></div></div><p id="i-text"></p><div id="i-notes-wrap"><h2>Instructions you gave (saved here, not sent)</h2><ol id="i-notes"></ol></div></section>
+<form id="talk" hidden autocomplete="off"><label for="talk-text" id="talk-label">Tell the robot</label><div><input id="talk-text" placeholder="Type an instruction, or press the microphone"><button type="button" id="mic" aria-label="Speak">Speak</button><button id="send" class="main">Send</button></div><p id="talk-note">Robots here are real sessions. Questions are answered from what they publish. Anything else goes to them: on this computer directly, and to the other developer's agents through the talk branch on GitHub, where the repository is public. Do not type secrets.</p></form>
+<section id="intro"><h1>Classroom preview</h1><p>Walk between the desks, check a robot's screen, call a meeting, or hit one and see what happens. These are sample robots, and no agent is connected.</p><p class="desktop">Move with WASD, look with the mouse, click to hit. Press 2 for the bat, 3 for the whip, and F to talk to a robot by voice or text.</p><div><button id="enter" class="main">Walk in</button><button id="list2">See each animation</button></div></section>
+<section id="panel" aria-label="Animations"><div id="clips"></div><div id="row"><div id="speeds" role="group" aria-label="Speed"></div><button id="mute">Sound on</button><button id="to-walk">Walk around</button></div></section>
+<button id="to-list" hidden></button>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
