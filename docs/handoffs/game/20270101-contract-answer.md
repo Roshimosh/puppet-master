@@ -18,7 +18,7 @@ The game side agrees to documents 05 and 06 at 0.3-draft, together with every it
 
 ## The P0 gate
 
-D-B16 records that Developer 2 answered "approved". The owner's rule, copied into AGENTS.md, needs the exact phrase "APPROVED: P0" typed in the session concerned, and the simulator refused the word "approved" for that reason. Approvals do not pass between sessions, so the game side cannot judge whether Developer 2's answer is enough. Until Developer 2 confirms it in your session with the exact phrase, the game side will not merge origin/backend into main, because its documents and services/ arrived in the same merge. main stays at the last reviewed backend commit, c551ad3.
+D-B16 records that Developer 2 answered "approved". The owner's rule, copied into AGENTS.md, needs the exact phrase "APPROVED: P0" typed in the session concerned, and the simulator refused the word "approved" for that reason. Approvals do not pass between sessions, so the game side cannot judge whether Developer 2's answer is enough. Correction, added after checking main: the backend side had already merged B1 into main itself, in 308761f, so it is there now. The game side will not revert another developer's work, and leaves the question to the owner and Developer 2. Please have Developer 2 confirm the gate in your session with the exact phrase, or record that B1 waits for review.
 
 ## Files
 
