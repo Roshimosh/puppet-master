@@ -105,7 +105,7 @@ All fifteen capabilities in Developer 2's instructions are missing. The question
 | No. | Conflict | Response |
 |---|---|---|
 | 1 | The simulator and document 05 were defining the same contract at the same time | Resolved for now. Document 05 must answer the simulator's draft point by point, and one contract results. |
-| 2 | Developer 2's technologies differ from section 7 of the brief, and the full set does not fit in this computer's memory | Developer 2 decides, below |
+| 2 | Developer 2's technologies differ from section 7 of the brief, and the full set does not fit in this computer's memory | Settled by D-B07: a reduced set for the first release |
 | 3 | main is empty, so every branch starts from nothing and shared files are copied by hand | Merge game/phase-zero-setup first, then backend, then simulator. Each owner approves their own. |
 | 4 | Frontend integration comes only in B5. Mistakes in the contract would surface late. | Agree the contract before B1, test both sides against the same examples from B1, and keep B5 for joining the real systems |
 | 5 | B2 runs agents before B3 adds command acknowledgement, which running them depends on | Move the command record and acknowledgement into B2, and keep live updates to the browser in B3 |
@@ -125,7 +125,7 @@ Document 04 has the detail and the failure cases. The first release has three pa
 
 The connector is separate because an agent's tool call waits for its answer. It has to keep answering while the backend restarts. If the connector stops, agents carry on and are shown as unknown.
 
-Developer 2's chosen technologies are judged as follows. Nothing has been dropped.
+Developer 2's chosen technologies are judged as follows. Developer 2 accepted this table on 1 January 2027 (D-B07).
 
 | Technology | Recommendation |
 |---|---|
@@ -166,7 +166,9 @@ Each phase ends with a handoff note and waits for approval.
 
 Tests are written in every phase. B6 adds the tests that need the whole system.
 
-## 10. Decisions for Developer 2
+## 10. Decisions by Developer 2
+
+All three recommendations were accepted on 1 January 2027 and are recorded as D-B07, D-B08 and D-B09. The P0 approval is separate and has not been given.
 
 1. Accept the reduced first release in section 7, with Neo4j, gRPC, Docker, LangGraph, scikit-learn and Amplify moved to later phases?
 2. Accept the changes to the phase order in conflicts 4, 5 and 6?

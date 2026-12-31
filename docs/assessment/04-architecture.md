@@ -4,6 +4,8 @@ Status: draft for review, 2027-01-01. Lead: Developer 2. It answers item 4 and s
 
 The first release serves one local user. The design below runs on that user's computer, and the last section says what changes for multi-tenant SaaS. All web pages were read on 2027-01-01. Claims marked assumed or experimental are listed at the end.
 
+Developer 2 accepted the recommendations on technology in this document on 2027-01-01 (D-B07). The connector link in the first release is therefore WebSocket.
+
 ## The answer in short
 
 The first release needs three things running: a connector, a backend and PostgreSQL. The connector receives hook calls from the agents, answers them, removes content and secrets, and passes what is left to the backend. The backend stores it, works out state and alerts, and sends live updates to the browser.
@@ -137,7 +139,7 @@ The agent gets its answer before anything is stored or sent, so a slow database 
 | An event is malformed or unrecognised | Its name and a count are kept and its content is discarded | A notice that the agent's version may be newer than the connector |
 | The agent is killed | No closing event arrives. Developer 1 saw this. | Crashed if a check finds the session gone, otherwise unknown after the time limit. Document 05 sets both. |
 
-One Windows detail matters. Without Git Bash, a hook that runs a command blocks the tool call when it fails, instead of letting it proceed ([hooks](https://code.claude.com/docs/en/hooks)). That would break the promise that agents keep working without us. The documentation describes this for command hooks on tool calls, permission requests and skill commands. The design therefore uses HTTP hooks wherever it can. SessionStart accepts only command and MCP tool hooks (same page), so that one needs a small command that passes the event to the connector. It is not one of the events that can block. If document 03 needs a command hook on any other event, it must set onFailure to "continue".
+One Windows detail matters. Without Git Bash, a hook that runs a command blocks the tool call when it fails, instead of letting it proceed ([hooks](https://code.claude.com/docs/en/hooks)). That would break the promise that agents keep working without us. The documentation describes this for command hooks on tool calls, permission requests and skill commands. The design therefore uses HTTP hooks wherever it can. SessionStart accepts only command and MCP tool hooks (same page), so that one needs a small command that passes the event to the connector. It is not one of the events that can block. Document 03 adds one more command hook, on Stop. It waits in the background and wakes an idle session when a message arrives, which HTTP hooks cannot do. Stop is not one of the events that block when a hook fails on Windows. The waiter is a separate choice for the user, because it also holds back the end of the user's own claude -p runs.
 
 ## The path of a command
 
@@ -162,11 +164,13 @@ sequenceDiagram
     B-->>W: succeeded
 ```
 
+For an idle session, the last steps are different. The waiter collects the message and ends, Claude Code starts a turn with it, and the UserPromptSubmit hook that follows confirms the delivery. Collection by the waiter alone is not a confirmation.
+
 Acknowledged means that the connector has the command. Succeeded means that the connector has given it to the agent through a documented mechanism. It does not mean the agent obeyed. Developer 1's spikes include a correction that was delivered and ignored. Delivered and acted on are therefore separate facts, as document 05 proposes, and the interface should not present one as the other.
 
 | What fails | What happens | Final status |
 |---|---|---|
-| The agent makes no further hook call | The command waits at the connector until its time limit | Timed out |
+| The agent makes no further hook call | An idle session is woken by the waiter on Stop, if the user has switched it on. Otherwise the command waits at the connector until its time limit. | Timed out if nothing reached the agent |
 | The platform cannot do it | The backend answers from the capability list without sending it | Unsupported |
 | The link is down | It stays pending and is sent on reconnection if there is still time | Timed out if there is not |
 | The connector restarts after acknowledging | It reads its saved commands and continues | Whatever then happens |

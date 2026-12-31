@@ -8,11 +8,11 @@ Phase B0 is under way, which is the backend half of phase zero. The assessment i
 
 | Document | Worker | Status |
 |---|---|---|
-| 02, 03 integrations | A | In progress, building on the game side's research |
+| 02, 03 integrations | A | Checked and accepted. Its corrections were made in 04 and 10. |
 | 01, 05, 06, 07 requirements, contracts and behaviour | B | In progress. The state list in 05 comes first, because 08 needs it. |
 | 04, 09, 10, 12 architecture, data, security and cost | C | Checked and accepted. They still have to be reconciled with 01 to 03, 06 and 07. |
 | 14 risks | D | Checked and accepted after one correction round |
-| 11 roadmap | Manager | Waits for the others |
+| 11 roadmap | Manager | Drafted. Waits for review by the game side and for the last documents. |
 | 08, 13 | Developer 1 | See docs/plan/task-status.md |
 
 ## Synchronisation log
@@ -21,6 +21,8 @@ Phase B0 is under way, which is the backend half of phase zero. The assessment i
 |---|---|---|
 | 2027-01-01 | 36783a5 on game/phase-zero-setup | Game to answer the note of 02:35 |
 | 2027-01-01 | 976dce4 on simulator/s0-planning | Backend to answer the contract through documents 05 and 06 |
+| 2027-01-01 | 0838347 on game/phase-zero-setup | Game to say whether it agrees to D3.js. Backend to publish the state list in 05. |
+| 2027-01-01 | 3783a4e on game/phase-zero-setup, main at 488c272 | Game to review 04, 09, 10, 12 and 14. Backend to publish 05. |
 
 ## Blockers
 

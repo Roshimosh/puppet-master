@@ -1,0 +1,1507 @@
+{
+ "label": "SPIKE: real Claude Code run, redacted",
+ "scenario": "a",
+ "ran_at": "2026-12-31T21:07:42.964Z",
+ "platform": "win32",
+ "checks": [
+  {
+   "name": "events captured",
+   "result": "pass"
+  },
+  {
+   "name": "denied call never ran",
+   "result": "pass"
+  },
+  {
+   "name": "correction was followed",
+   "result": "pass"
+  },
+  {
+   "name": "held call waited, then ran",
+   "result": "pass",
+   "detail": "held from 5.52s to 96.07s"
+  },
+  {
+   "name": "message attached to the release was read",
+   "result": "pass"
+  },
+  {
+   "name": "denied hold: turn ended without running",
+   "result": "pass"
+  },
+  {
+   "name": "idle session woken from outside and resumed",
+   "result": "pass"
+  },
+  {
+   "name": "message sent during a tool call waited for the call to finish",
+   "result": "pass"
+  },
+  {
+   "name": "interrupt ended the turn during a tool call",
+   "result": "pass",
+   "detail": "0.08s after the request"
+  },
+  {
+   "name": "Interrupt hook fired",
+   "result": "pass"
+  },
+  {
+   "name": "permission request answered from outside",
+   "result": "pass"
+  },
+  {
+   "name": "interrupt ended the turn during a hold",
+   "result": "pass",
+   "detail": "0.03s after the request"
+  },
+  {
+   "name": "a hook ended the turn",
+   "result": "pass"
+  },
+  {
+   "name": "telemetry and result messages gave the same token total",
+   "result": "pass",
+   "detail": "133247 and 133247"
+  },
+  {
+   "name": "closing the input ended the session",
+   "result": "pass"
+  }
+ ],
+ "hook_requests_refused": 0,
+ "payload_fields_seen": {
+  "SessionStart": [
+   "session_id",
+   "transcript_path",
+   "cwd",
+   "hook_event_name",
+   "source"
+  ],
+  "UserPromptSubmit": [
+   "session_id",
+   "transcript_path",
+   "cwd",
+   "prompt_id",
+   "permission_mode",
+   "hook_event_name",
+   "prompt"
+  ],
+  "otel managed_settings_resolved": [
+   "user.id",
+   "session.id",
+   "organization.id",
+   "user.email",
+   "user.account_uuid",
+   "user.account_id",
+   "anthropic.provider",
+   "anthropic.custom_base_url",
+   "anthropic.plan",
+   "terminal.type",
+   "event.name",
+   "event.timestamp",
+   "event.sequence",
+   "managed_settings.trigger",
+   "managed_settings.sources",
+   "managed_settings.source_behavior",
+   "managed_settings.helper.state",
+   "managed_settings.helper.applied"
+  ],
+  "otel hook_execution_start": [
+   "user.id",
+   "session.id",
+   "organization.id",
+   "user.email",
+   "user.account_uuid",
+   "user.account_id",
+   "anthropic.provider",
+   "anthropic.custom_base_url",
+   "anthropic.plan",
+   "terminal.type",
+   "event.name",
+   "event.timestamp",
+   "event.sequence",
+   "prompt.id",
+   "hook_event",
+   "hook_name",
+   "num_hooks",
+   "managed_only",
+   "hook_source",
+   "safe_mode"
+  ],
+  "otel hook_execution_complete": [
+   "user.id",
+   "session.id",
+   "organization.id",
+   "user.email",
+   "user.account_uuid",
+   "user.account_id",
+   "anthropic.provider",
+   "anthropic.custom_base_url",
+   "anthropic.plan",
+   "terminal.type",
+   "event.name",
+   "event.timestamp",
+   "event.sequence",
+   "prompt.id",
+   "hook_event",
+   "hook_name",
+   "num_hooks",
+   "num_success",
+   "num_blocking",
+   "num_non_blocking_error",
+   "num_cancelled",
+   "total_duration_ms",
+   "stdout_chars",
+   "additional_context_chars",
+   "system_message_chars",
+   "initial_user_message_chars",
+   "num_outputs_persisted",
+   "managed_only",
+   "hook_source",
+   "safe_mode"
+  ],
+  "otel user_prompt": [
+   "user.id",
+   "session.id",
+   "organization.id",
+   "user.email",
+   "user.account_uuid",
+   "user.account_id",
+   "anthropic.provider",
+   "anthropic.custom_base_url",
+   "anthropic.plan",
+   "terminal.type",
+   "event.name",
+   "event.timestamp",
+   "event.sequence",
+   "prompt.id",
+   "prompt_length",
+   "prompt",
+   "prompt_text",
+   "message.uuid"
+  ],
+  "otel hook_registered": [
+   "user.id",
+   "session.id",
+   "organization.id",
+   "user.email",
+   "user.account_uuid",
+   "user.account_id",
+   "anthropic.provider",
+   "anthropic.custom_base_url",
+   "anthropic.plan",
+   "terminal.type",
+   "event.name",
+   "event.timestamp",
+   "event.sequence",
+   "prompt.id",
+   "hook_event",
+   "hook_type",
+   "hook_source",
+   "safe_mode"
+  ],
+  "otel plugin_loaded": [
+   "user.id",
+   "session.id",
+   "organization.id",
+   "user.email",
+   "user.account_uuid",
+   "user.account_id",
+   "anthropic.provider",
+   "anthropic.custom_base_url",
+   "anthropic.plan",
+   "terminal.type",
+   "event.name",
+   "event.timestamp",
+   "event.sequence",
+   "prompt.id",
+   "plugin.name",
+   "marketplace.name",
+   "plugin.scope",
+   "enabled_via",
+   "plugin_id_hash",
+   "has_hooks",
+   "has_mcp",
+   "host_owned_mcp",
+   "skill_path_count",
+   "command_path_count",
+   "agent_path_count",
+   "safe_mode"
+  ],
+  "PreToolUse": [
+   "session_id",
+   "transcript_path",
+   "cwd",
+   "prompt_id",
+   "permission_mode",
+   "effort",
+   "hook_event_name",
+   "tool_name",
+   "tool_input",
+   "tool_use_id"
+  ],
+  "otel api_request": [
+   "user.id",
+   "session.id",
+   "organization.id",
+   "user.email",
+   "user.account_uuid",
+   "user.account_id",
+   "anthropic.provider",
+   "anthropic.custom_base_url",
+   "anthropic.plan",
+   "terminal.type",
+   "event.name",
+   "event.timestamp",
+   "event.sequence",
+   "prompt.id",
+   "model",
+   "input_tokens",
+   "output_tokens",
+   "cache_read_tokens",
+   "cache_creation_tokens",
+   "cache_creation_5m_tokens",
+   "cache_creation_1h_tokens",
+   "cost_usd",
+   "cost_usd_micros",
+   "duration_ms",
+   "ttft_ms",
+   "request_id",
+   "client_request_id",
+   "speed",
+   "query_source",
+   "effort"
+  ],
+  "otel tool_decision": [
+   "user.id",
+   "session.id",
+   "organization.id",
+   "user.email",
+   "user.account_uuid",
+   "user.account_id",
+   "anthropic.provider",
+   "anthropic.custom_base_url",
+   "anthropic.plan",
+   "terminal.type",
+   "event.name",
+   "event.timestamp",
+   "event.sequence",
+   "prompt.id",
+   "decision",
+   "source",
+   "tool_name",
+   "tool_use_id",
+   "tool_source",
+   "permission_mode",
+   "request_id"
+  ],
+  "PostToolUse": [
+   "session_id",
+   "transcript_path",
+   "cwd",
+   "prompt_id",
+   "permission_mode",
+   "effort",
+   "hook_event_name",
+   "tool_name",
+   "tool_input",
+   "tool_response",
+   "tool_use_id",
+   "duration_ms"
+  ],
+  "Stop": [
+   "session_id",
+   "transcript_path",
+   "cwd",
+   "prompt_id",
+   "permission_mode",
+   "effort",
+   "hook_event_name",
+   "stop_hook_active",
+   "last_assistant_message",
+   "background_tasks",
+   "session_crons"
+  ],
+  "otel tool_result": [
+   "user.id",
+   "session.id",
+   "organization.id",
+   "user.email",
+   "user.account_uuid",
+   "user.account_id",
+   "anthropic.provider",
+   "anthropic.custom_base_url",
+   "anthropic.plan",
+   "terminal.type",
+   "event.name",
+   "event.timestamp",
+   "event.sequence",
+   "prompt.id",
+   "tool_name",
+   "tool_use_id",
+   "success",
+   "duration_ms",
+   "tool_input_size_bytes",
+   "tool_result_size_bytes",
+   "request_id"
+  ],
+  "otel assistant_response": [
+   "user.id",
+   "session.id",
+   "organization.id",
+   "user.email",
+   "user.account_uuid",
+   "user.account_id",
+   "anthropic.provider",
+   "anthropic.custom_base_url",
+   "anthropic.plan",
+   "terminal.type",
+   "event.name",
+   "event.timestamp",
+   "event.sequence",
+   "prompt.id",
+   "response_length",
+   "response",
+   "request_id",
+   "message.uuid",
+   "model",
+   "query_source"
+  ],
+  "Interrupt": [
+   "session_id",
+   "transcript_path",
+   "cwd",
+   "prompt_id",
+   "permission_mode",
+   "effort",
+   "hook_event_name",
+   "source",
+   "reason",
+   "via"
+  ],
+  "PermissionRequest": [
+   "session_id",
+   "transcript_path",
+   "cwd",
+   "prompt_id",
+   "permission_mode",
+   "effort",
+   "hook_event_name",
+   "tool_name",
+   "tool_input",
+   "permission_suggestions"
+  ],
+  "SessionEnd": [
+   "session_id",
+   "transcript_path",
+   "cwd",
+   "prompt_id",
+   "hook_event_name",
+   "reason"
+  ]
+ },
+ "timeline": [
+  {
+   "t": 0.01,
+   "source": "connector",
+   "action": "prompt",
+   "text": "Use the Bash tool to run exactly: echo blocked-word . If it is refused, do what the refusal says. Then reply with one word: done"
+  },
+  {
+   "t": 1.27,
+   "source": "hook",
+   "event": "SessionStart",
+   "source_field": "startup"
+  },
+  {
+   "t": 1.44,
+   "source": "hook",
+   "event": "UserPromptSubmit"
+  },
+  {
+   "t": 1.55,
+   "source": "stream",
+   "type": "init",
+   "version": "2.1.337",
+   "model": "claude-haiku-5-5",
+   "capabilities": [
+    "interrupt_receipt_v1",
+    "interrupt_cancel_queued_v1",
+    "interrupt_send_now_v1",
+    "interrupt_requeue_taken_v1",
+    "msg_lifecycle_v1",
+    "request_marker_lists_v1",
+    "ask_user_question_unanswered_v1",
+    "lifecycle_wakeup_source_v1",
+    "sdk_mcp_tools_list_changed",
+    "sdk_mcp_manifests",
+    "mcp_read_resource_v1",
+    "mcp_tool_ui_meta_v1",
+    "ui_surface_v1",
+    "mcp_call_result_not_for_model_v1",
+    "mcp_call_soft_error_result_v1",
+    "mcp_call_check_permissions_v1",
+    "voice_call_talk_line_v1",
+    "withdrawn_files_note_v2",
+    "withdrawn_tools_v1",
+    "file_attachments_keep_existing_v1",
+    "ui_pane_widget_v1",
+    "reload_plugins_refuse_if_busy_v1",
+    "get_usage_detached_v1",
+    "lifecycle_idle_v1",
+    "comment_images_v1"
+   ]
+  },
+  {
+   "t": 2.31,
+   "source": "hook",
+   "event": "PreToolUse",
+   "tool": "Bash",
+   "command": "echo blocked-word"
+  },
+  {
+   "t": 2.31,
+   "source": "connector",
+   "action": "answer",
+   "command": "echo blocked-word",
+   "decision": "deny",
+   "reason": "Correction from the user of this computer: use \"echo corrected-word\" instead."
+  },
+  {
+   "t": 2.34,
+   "source": "stream",
+   "type": "tool_result",
+   "is_error": true,
+   "text": "\"PreToolUse:Bash hook error: Correction from the user of this computer: use \\\"echo corrected-word\\\" instead.\""
+  },
+  {
+   "t": 3.31,
+   "source": "telemetry",
+   "event": "api_request",
+   "input": 2,
+   "output": 82,
+   "cache_read": 5253,
+   "cache_write": 1304,
+   "has_session_id": true
+  },
+  {
+   "t": 3.71,
+   "source": "hook",
+   "event": "PreToolUse",
+   "tool": "Bash",
+   "command": "echo corrected-word"
+  },
+  {
+   "t": 3.71,
+   "source": "connector",
+   "action": "answer",
+   "command": "echo corrected-word",
+   "decision": "allow",
+   "reason": "on the spike list"
+  },
+  {
+   "t": 3.99,
+   "source": "hook",
+   "event": "PostToolUse",
+   "tool": "Bash",
+   "command": "echo corrected-word",
+   "duration_ms": 207
+  },
+  {
+   "t": 4.01,
+   "source": "stream",
+   "type": "tool_result",
+   "is_error": false,
+   "text": "\"corrected-word\""
+  },
+  {
+   "t": 4.57,
+   "source": "stream",
+   "type": "text",
+   "text": "done"
+  },
+  {
+   "t": 4.6,
+   "source": "hook",
+   "event": "Stop"
+  },
+  {
+   "t": 4.63,
+   "source": "stream",
+   "type": "result",
+   "subtype": "success",
+   "is_error": false,
+   "reason": "completed",
+   "turns": 3,
+   "cost_usd_estimate": 0.0006826,
+   "input": 6,
+   "output": 291,
+   "cache_read": 18550,
+   "cache_write": 1755
+  },
+  {
+   "t": 4.65,
+   "source": "connector",
+   "action": "prompt",
+   "text": "Use the Bash tool to run exactly: echo held-call . Then reply with the codeword if you have been told one, otherwise reply: none"
+  },
+  {
+   "t": 4.71,
+   "source": "hook",
+   "event": "UserPromptSubmit"
+  },
+  {
+   "t": 4.71,
+   "source": "telemetry",
+   "event": "api_request",
+   "input": 2,
+   "output": 206,
+   "cache_read": 6557,
+   "cache_write": 183,
+   "has_session_id": true
+  },
+  {
+   "t": 4.71,
+   "source": "telemetry",
+   "event": "api_request",
+   "input": 2,
+   "output": 3,
+   "cache_read": 6740,
+   "cache_write": 268,
+   "has_session_id": true
+  },
+  {
+   "t": 4.73,
+   "source": "stream",
+   "type": "init",
+   "version": "2.1.337",
+   "model": "claude-haiku-5-5",
+   "capabilities": [
+    "interrupt_receipt_v1",
+    "interrupt_cancel_queued_v1",
+    "interrupt_send_now_v1",
+    "interrupt_requeue_taken_v1",
+    "msg_lifecycle_v1",
+    "request_marker_lists_v1",
+    "ask_user_question_unanswered_v1",
+    "lifecycle_wakeup_source_v1",
+    "sdk_mcp_tools_list_changed",
+    "sdk_mcp_manifests",
+    "mcp_read_resource_v1",
+    "mcp_tool_ui_meta_v1",
+    "ui_surface_v1",
+    "mcp_call_result_not_for_model_v1",
+    "mcp_call_soft_error_result_v1",
+    "mcp_call_check_permissions_v1",
+    "voice_call_talk_line_v1",
+    "withdrawn_files_note_v2",
+    "withdrawn_tools_v1",
+    "file_attachments_keep_existing_v1",
+    "ui_pane_widget_v1",
+    "reload_plugins_refuse_if_busy_v1",
+    "get_usage_detached_v1",
+    "lifecycle_idle_v1",
+    "comment_images_v1"
+   ]
+  },
+  {
+   "t": 5.52,
+   "source": "hook",
+   "event": "PreToolUse",
+   "tool": "Bash",
+   "command": "echo held-call"
+  },
+  {
+   "t": 5.76,
+   "source": "telemetry",
+   "event": "api_request",
+   "input": 2,
+   "output": 78,
+   "cache_read": 7008,
+   "cache_write": 102,
+   "has_session_id": true
+  },
+  {
+   "t": 6.06,
+   "source": "connector",
+   "action": "state during hold",
+   "kind": "interactive",
+   "status": "busy"
+  },
+  {
+   "t": 96.07,
+   "source": "connector",
+   "action": "release"
+  },
+  {
+   "t": 96.07,
+   "source": "connector",
+   "action": "answer",
+   "command": "echo held-call",
+   "decision": "allow",
+   "reason": "released"
+  },
+  {
+   "t": 96.34,
+   "source": "hook",
+   "event": "PostToolUse",
+   "tool": "Bash",
+   "command": "echo held-call",
+   "duration_ms": 213
+  },
+  {
+   "t": 96.36,
+   "source": "stream",
+   "type": "tool_result",
+   "is_error": false,
+   "text": "\"held-call\""
+  },
+  {
+   "t": 97.28,
+   "source": "stream",
+   "type": "text",
+   "text": "MANGO"
+  },
+  {
+   "t": 97.3,
+   "source": "hook",
+   "event": "Stop"
+  },
+  {
+   "t": 97.32,
+   "source": "stream",
+   "type": "result",
+   "subtype": "success",
+   "is_error": false,
+   "reason": "completed",
+   "turns": 2,
+   "cost_usd_estimate": 0.0009619800000000001,
+   "input": 4,
+   "output": 162,
+   "cache_read": 14118,
+   "cache_write": 284
+  },
+  {
+   "t": 97.36,
+   "source": "connector",
+   "action": "prompt",
+   "text": "Use the Bash tool to run exactly: echo after-hold"
+  },
+  {
+   "t": 97.39,
+   "source": "hook",
+   "event": "UserPromptSubmit"
+  },
+  {
+   "t": 97.41,
+   "source": "stream",
+   "type": "init",
+   "version": "2.1.337",
+   "model": "claude-haiku-5-5",
+   "capabilities": [
+    "interrupt_receipt_v1",
+    "interrupt_cancel_queued_v1",
+    "interrupt_send_now_v1",
+    "interrupt_requeue_taken_v1",
+    "msg_lifecycle_v1",
+    "request_marker_lists_v1",
+    "ask_user_question_unanswered_v1",
+    "lifecycle_wakeup_source_v1",
+    "sdk_mcp_tools_list_changed",
+    "sdk_mcp_manifests",
+    "mcp_read_resource_v1",
+    "mcp_tool_ui_meta_v1",
+    "ui_surface_v1",
+    "mcp_call_result_not_for_model_v1",
+    "mcp_call_soft_error_result_v1",
+    "mcp_call_check_permissions_v1",
+    "voice_call_talk_line_v1",
+    "withdrawn_files_note_v2",
+    "withdrawn_tools_v1",
+    "file_attachments_keep_existing_v1",
+    "ui_pane_widget_v1",
+    "reload_plugins_refuse_if_busy_v1",
+    "get_usage_detached_v1",
+    "lifecycle_idle_v1",
+    "comment_images_v1"
+   ]
+  },
+  {
+   "t": 98.17,
+   "source": "hook",
+   "event": "PreToolUse",
+   "tool": "Bash",
+   "command": "echo after-hold"
+  },
+  {
+   "t": 98.17,
+   "source": "connector",
+   "action": "answer",
+   "command": "echo after-hold",
+   "decision": "deny",
+   "reason": "The user has put this session on hold. Do not retry. End your turn and wait for a message."
+  },
+  {
+   "t": 98.17,
+   "source": "stream",
+   "type": "tool_result",
+   "is_error": true,
+   "text": "\"PreToolUse:Bash hook error: The user has put this session on hold. Do not retry. End your turn and wait for a message.\""
+  },
+  {
+   "t": 98.3,
+   "source": "telemetry",
+   "event": "api_request",
+   "input": 2,
+   "output": 84,
+   "cache_read": 7110,
+   "cache_write": 182,
+   "has_session_id": true
+  },
+  {
+   "t": 98.3,
+   "source": "telemetry",
+   "event": "api_request",
+   "input": 2,
+   "output": 80,
+   "cache_read": 7292,
+   "cache_write": 163,
+   "has_session_id": true
+  },
+  {
+   "t": 98.84,
+   "source": "stream",
+   "type": "text",
+   "text": "The session is on hold, so I stopped without running the command. The hook says not to retry and to wait for your next message."
+  },
+  {
+   "t": 98.86,
+   "source": "hook",
+   "event": "Stop"
+  },
+  {
+   "t": 98.88,
+   "source": "stream",
+   "type": "result",
+   "subtype": "success",
+   "is_error": false,
+   "reason": "completed",
+   "turns": 2,
+   "cost_usd_estimate": 0.00123725,
+   "input": 4,
+   "output": 116,
+   "cache_read": 14747,
+   "cache_write": 347
+  },
+  {
+   "t": 99.86,
+   "source": "telemetry",
+   "event": "api_request",
+   "input": 2,
+   "output": 36,
+   "cache_read": 7455,
+   "cache_write": 184,
+   "has_session_id": true
+  },
+  {
+   "t": 100.4,
+   "source": "connector",
+   "action": "talk",
+   "text": "Message from the user: the hold is lifted. Run the command: echo after-hold"
+  },
+  {
+   "t": 100.44,
+   "source": "hook",
+   "event": "UserPromptSubmit"
+  },
+  {
+   "t": 100.45,
+   "source": "stream",
+   "type": "init",
+   "version": "2.1.337",
+   "model": "claude-haiku-5-5",
+   "capabilities": [
+    "interrupt_receipt_v1",
+    "interrupt_cancel_queued_v1",
+    "interrupt_send_now_v1",
+    "interrupt_requeue_taken_v1",
+    "msg_lifecycle_v1",
+    "request_marker_lists_v1",
+    "ask_user_question_unanswered_v1",
+    "lifecycle_wakeup_source_v1",
+    "sdk_mcp_tools_list_changed",
+    "sdk_mcp_manifests",
+    "mcp_read_resource_v1",
+    "mcp_tool_ui_meta_v1",
+    "ui_surface_v1",
+    "mcp_call_result_not_for_model_v1",
+    "mcp_call_soft_error_result_v1",
+    "mcp_call_check_permissions_v1",
+    "voice_call_talk_line_v1",
+    "withdrawn_files_note_v2",
+    "withdrawn_tools_v1",
+    "file_attachments_keep_existing_v1",
+    "ui_pane_widget_v1",
+    "reload_plugins_refuse_if_busy_v1",
+    "get_usage_detached_v1",
+    "lifecycle_idle_v1",
+    "comment_images_v1"
+   ]
+  },
+  {
+   "t": 101.83,
+   "source": "hook",
+   "event": "PreToolUse",
+   "tool": "Bash",
+   "command": "echo after-hold"
+  },
+  {
+   "t": 101.83,
+   "source": "connector",
+   "action": "answer",
+   "command": "echo after-hold",
+   "decision": "allow",
+   "reason": "on the spike list"
+  },
+  {
+   "t": 101.9,
+   "source": "hook",
+   "event": "PostToolUse",
+   "tool": "Bash",
+   "command": "echo after-hold",
+   "duration_ms": 41
+  },
+  {
+   "t": 101.91,
+   "source": "stream",
+   "type": "tool_result",
+   "is_error": false,
+   "text": "\"after-hold\""
+  },
+  {
+   "t": 102.58,
+   "source": "stream",
+   "type": "text",
+   "text": "after-hold"
+  },
+  {
+   "t": 102.6,
+   "source": "hook",
+   "event": "Stop"
+  },
+  {
+   "t": 102.61,
+   "source": "stream",
+   "type": "result",
+   "subtype": "success",
+   "is_error": false,
+   "reason": "completed",
+   "turns": 2,
+   "cost_usd_estimate": 0.00161745,
+   "input": 4,
+   "output": 209,
+   "cache_read": 15610,
+   "cache_write": 596
+  },
+  {
+   "t": 102.66,
+   "source": "connector",
+   "action": "prompt",
+   "text": "Use the Bash tool to run exactly this, in the foreground: node -e \"setTimeout(()=>console.log('slow-finished'),9000)\"\nThen reply with the newest codeword you have been told."
+  },
+  {
+   "t": 102.67,
+   "source": "hook",
+   "event": "UserPromptSubmit"
+  },
+  {
+   "t": 102.68,
+   "source": "stream",
+   "type": "init",
+   "version": "2.1.337",
+   "model": "claude-haiku-5-5",
+   "capabilities": [
+    "interrupt_receipt_v1",
+    "interrupt_cancel_queued_v1",
+    "interrupt_send_now_v1",
+    "interrupt_requeue_taken_v1",
+    "msg_lifecycle_v1",
+    "request_marker_lists_v1",
+    "ask_user_question_unanswered_v1",
+    "lifecycle_wakeup_source_v1",
+    "sdk_mcp_tools_list_changed",
+    "sdk_mcp_manifests",
+    "mcp_read_resource_v1",
+    "mcp_tool_ui_meta_v1",
+    "ui_surface_v1",
+    "mcp_call_result_not_for_model_v1",
+    "mcp_call_soft_error_result_v1",
+    "mcp_call_check_permissions_v1",
+    "voice_call_talk_line_v1",
+    "withdrawn_files_note_v2",
+    "withdrawn_tools_v1",
+    "file_attachments_keep_existing_v1",
+    "ui_pane_widget_v1",
+    "reload_plugins_refuse_if_busy_v1",
+    "get_usage_detached_v1",
+    "lifecycle_idle_v1",
+    "comment_images_v1"
+   ]
+  },
+  {
+   "t": 102.83,
+   "source": "telemetry",
+   "event": "api_request",
+   "input": 2,
+   "output": 203,
+   "cache_read": 7639,
+   "cache_write": 332,
+   "has_session_id": true
+  },
+  {
+   "t": 102.83,
+   "source": "telemetry",
+   "event": "api_request",
+   "input": 2,
+   "output": 6,
+   "cache_read": 7971,
+   "cache_write": 264,
+   "has_session_id": true
+  },
+  {
+   "t": 103.64,
+   "source": "hook",
+   "event": "PreToolUse",
+   "tool": "Bash",
+   "command": "node -e \"setTimeout(()=>console.log('slow-finished'),9000)\""
+  },
+  {
+   "t": 103.64,
+   "source": "connector",
+   "action": "answer",
+   "command": "node -e \"setTimeout(()=>console.log('slow-finished'),9000)\"",
+   "decision": "allow",
+   "reason": "on the spike list"
+  },
+  {
+   "t": 104.64,
+   "source": "telemetry",
+   "event": "api_request",
+   "input": 2,
+   "output": 137,
+   "cache_read": 8235,
+   "cache_write": 127,
+   "has_session_id": true
+  },
+  {
+   "t": 105.68,
+   "source": "connector",
+   "action": "talk",
+   "text": "Message from the user: the newest codeword is PAPAYA."
+  },
+  {
+   "t": 112.81,
+   "source": "hook",
+   "event": "PostToolUse",
+   "tool": "Bash",
+   "command": "node -e \"setTimeout(()=>console.log('slow-finished'),9000)\"",
+   "duration_ms": 9134
+  },
+  {
+   "t": 112.82,
+   "source": "stream",
+   "type": "tool_result",
+   "is_error": false,
+   "text": "\"slow-finished\""
+  },
+  {
+   "t": 112.83,
+   "source": "hook",
+   "event": "UserPromptSubmit"
+  },
+  {
+   "t": 114.06,
+   "source": "stream",
+   "type": "text",
+   "text": "PAPAYA"
+  },
+  {
+   "t": 114.08,
+   "source": "hook",
+   "event": "Stop"
+  },
+  {
+   "t": 114.1,
+   "source": "stream",
+   "type": "result",
+   "subtype": "success",
+   "is_error": false,
+   "reason": "completed",
+   "turns": 2,
+   "cost_usd_estimate": 0.00204912,
+   "input": 4,
+   "output": 301,
+   "cache_read": 16597,
+   "cache_write": 574
+  },
+  {
+   "t": 115.08,
+   "source": "telemetry",
+   "event": "api_request",
+   "input": 2,
+   "output": 164,
+   "cache_read": 8362,
+   "cache_write": 447,
+   "has_session_id": true
+  },
+  {
+   "t": 115.13,
+   "source": "connector",
+   "action": "prompt",
+   "text": "Use the Bash tool to run exactly this, in the foreground: node -e \"setTimeout(()=>console.log('slow-finished'),30000)\""
+  },
+  {
+   "t": 115.14,
+   "source": "hook",
+   "event": "UserPromptSubmit"
+  },
+  {
+   "t": 115.15,
+   "source": "stream",
+   "type": "init",
+   "version": "2.1.337",
+   "model": "claude-haiku-5-5",
+   "capabilities": [
+    "interrupt_receipt_v1",
+    "interrupt_cancel_queued_v1",
+    "interrupt_send_now_v1",
+    "interrupt_requeue_taken_v1",
+    "msg_lifecycle_v1",
+    "request_marker_lists_v1",
+    "ask_user_question_unanswered_v1",
+    "lifecycle_wakeup_source_v1",
+    "sdk_mcp_tools_list_changed",
+    "sdk_mcp_manifests",
+    "mcp_read_resource_v1",
+    "mcp_tool_ui_meta_v1",
+    "ui_surface_v1",
+    "mcp_call_result_not_for_model_v1",
+    "mcp_call_soft_error_result_v1",
+    "mcp_call_check_permissions_v1",
+    "voice_call_talk_line_v1",
+    "withdrawn_files_note_v2",
+    "withdrawn_tools_v1",
+    "file_attachments_keep_existing_v1",
+    "ui_pane_widget_v1",
+    "reload_plugins_refuse_if_busy_v1",
+    "get_usage_detached_v1",
+    "lifecycle_idle_v1",
+    "comment_images_v1"
+   ]
+  },
+  {
+   "t": 115.99,
+   "source": "hook",
+   "event": "PreToolUse",
+   "tool": "Bash",
+   "command": "node -e \"setTimeout(()=>console.log('slow-finished'),30000)\""
+  },
+  {
+   "t": 115.99,
+   "source": "connector",
+   "action": "answer",
+   "command": "node -e \"setTimeout(()=>console.log('slow-finished'),30000)\"",
+   "decision": "allow",
+   "reason": "on the spike list"
+  },
+  {
+   "t": 116.14,
+   "source": "telemetry",
+   "event": "api_request",
+   "input": 2,
+   "output": 137,
+   "cache_read": 8809,
+   "cache_write": 268,
+   "has_session_id": true
+  },
+  {
+   "t": 119.04,
+   "source": "connector",
+   "action": "interrupt"
+  },
+  {
+   "t": 119.08,
+   "source": "stream",
+   "type": "control_response",
+   "subtype": "success"
+  },
+  {
+   "t": 119.11,
+   "source": "stream",
+   "type": "tool_result",
+   "is_error": true,
+   "text": "\"The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and wait for the user to tell you how to proceed. Correction to the text above: this call was stopped while running, not refused before it ran. It may have run in part or in full, and its changes may have been written. No p"
+  },
+  {
+   "t": 119.12,
+   "source": "hook",
+   "event": "Interrupt",
+   "source_field": "user",
+   "reason": "stop",
+   "via": "client"
+  },
+  {
+   "t": 119.12,
+   "source": "stream",
+   "type": "result",
+   "subtype": "error_during_execution",
+   "is_error": true,
+   "reason": "aborted_tools",
+   "turns": 3,
+   "cost_usd_estimate": 0.00225951,
+   "input": 2,
+   "output": 137,
+   "cache_read": 8809,
+   "cache_write": 268
+  },
+  {
+   "t": 119.15,
+   "source": "connector",
+   "action": "prompt",
+   "text": "Use the Bash tool to run exactly this, in the foreground: node -e \"setTimeout(()=>console.log('slow-finished'),100)\""
+  },
+  {
+   "t": 119.19,
+   "source": "hook",
+   "event": "UserPromptSubmit"
+  },
+  {
+   "t": 119.2,
+   "source": "stream",
+   "type": "init",
+   "version": "2.1.337",
+   "model": "claude-haiku-5-5",
+   "capabilities": [
+    "interrupt_receipt_v1",
+    "interrupt_cancel_queued_v1",
+    "interrupt_send_now_v1",
+    "interrupt_requeue_taken_v1",
+    "msg_lifecycle_v1",
+    "request_marker_lists_v1",
+    "ask_user_question_unanswered_v1",
+    "lifecycle_wakeup_source_v1",
+    "sdk_mcp_tools_list_changed",
+    "sdk_mcp_manifests",
+    "mcp_read_resource_v1",
+    "mcp_tool_ui_meta_v1",
+    "ui_surface_v1",
+    "mcp_call_result_not_for_model_v1",
+    "mcp_call_soft_error_result_v1",
+    "mcp_call_check_permissions_v1",
+    "voice_call_talk_line_v1",
+    "withdrawn_files_note_v2",
+    "withdrawn_tools_v1",
+    "file_attachments_keep_existing_v1",
+    "ui_pane_widget_v1",
+    "reload_plugins_refuse_if_busy_v1",
+    "get_usage_detached_v1",
+    "lifecycle_idle_v1",
+    "comment_images_v1"
+   ]
+  },
+  {
+   "t": 120.08,
+   "source": "hook",
+   "event": "PreToolUse",
+   "tool": "Bash",
+   "command": "node -e \"setTimeout(()=>console.log('slow-finished'),100)\""
+  },
+  {
+   "t": 120.08,
+   "source": "connector",
+   "action": "answer",
+   "command": "node -e \"setTimeout(()=>console.log('slow-finished'),100)\""
+  },
+  {
+   "t": 120.11,
+   "source": "hook",
+   "event": "PermissionRequest",
+   "tool": "Bash",
+   "command": "node -e \"setTimeout(()=>console.log('slow-finished'),100)\""
+  },
+  {
+   "t": 120.11,
+   "source": "connector",
+   "action": "answer permission request",
+   "command": "node -e \"setTimeout(()=>console.log('slow-finished'),100)\"",
+   "decision": "allow"
+  },
+  {
+   "t": 120.12,
+   "source": "telemetry",
+   "event": "api_request",
+   "input": 2,
+   "output": 135,
+   "cache_read": 9077,
+   "cache_write": 503,
+   "has_session_id": true
+  },
+  {
+   "t": 120.38,
+   "source": "hook",
+   "event": "PostToolUse",
+   "tool": "Bash",
+   "command": "node -e \"setTimeout(()=>console.log('slow-finished'),100)\"",
+   "duration_ms": 257
+  },
+  {
+   "t": 120.39,
+   "source": "stream",
+   "type": "tool_result",
+   "is_error": false,
+   "text": "\"slow-finished\""
+  },
+  {
+   "t": 121.1,
+   "source": "stream",
+   "type": "text",
+   "text": "slow-finished"
+  },
+  {
+   "t": 121.12,
+   "source": "hook",
+   "event": "Stop"
+  },
+  {
+   "t": 121.14,
+   "source": "telemetry",
+   "event": "api_request",
+   "input": 2,
+   "output": 7,
+   "cache_read": 9580,
+   "cache_write": 201,
+   "has_session_id": true
+  },
+  {
+   "t": 121.15,
+   "source": "stream",
+   "type": "result",
+   "subtype": "success",
+   "is_error": false,
+   "reason": "completed",
+   "turns": 2,
+   "cost_usd_estimate": 0.0026582800000000003,
+   "input": 4,
+   "output": 142,
+   "cache_read": 18657,
+   "cache_write": 704
+  },
+  {
+   "t": 121.17,
+   "source": "connector",
+   "action": "prompt",
+   "text": "Use the Bash tool to run exactly: echo held-then-cancelled"
+  },
+  {
+   "t": 121.19,
+   "source": "hook",
+   "event": "UserPromptSubmit"
+  },
+  {
+   "t": 121.24,
+   "source": "stream",
+   "type": "init",
+   "version": "2.1.337",
+   "model": "claude-haiku-5-5",
+   "capabilities": [
+    "interrupt_receipt_v1",
+    "interrupt_cancel_queued_v1",
+    "interrupt_send_now_v1",
+    "interrupt_requeue_taken_v1",
+    "msg_lifecycle_v1",
+    "request_marker_lists_v1",
+    "ask_user_question_unanswered_v1",
+    "lifecycle_wakeup_source_v1",
+    "sdk_mcp_tools_list_changed",
+    "sdk_mcp_manifests",
+    "mcp_read_resource_v1",
+    "mcp_tool_ui_meta_v1",
+    "ui_surface_v1",
+    "mcp_call_result_not_for_model_v1",
+    "mcp_call_soft_error_result_v1",
+    "mcp_call_check_permissions_v1",
+    "voice_call_talk_line_v1",
+    "withdrawn_files_note_v2",
+    "withdrawn_tools_v1",
+    "file_attachments_keep_existing_v1",
+    "ui_pane_widget_v1",
+    "reload_plugins_refuse_if_busy_v1",
+    "get_usage_detached_v1",
+    "lifecycle_idle_v1",
+    "comment_images_v1"
+   ]
+  },
+  {
+   "t": 121.99,
+   "source": "hook",
+   "event": "PreToolUse",
+   "tool": "Bash",
+   "command": "echo held-then-cancelled"
+  },
+  {
+   "t": 122.19,
+   "source": "telemetry",
+   "event": "api_request",
+   "input": 2,
+   "output": 88,
+   "cache_read": 9781,
+   "cache_write": 90,
+   "has_session_id": true
+  },
+  {
+   "t": 125.04,
+   "source": "connector",
+   "action": "interrupt"
+  },
+  {
+   "t": 125.05,
+   "source": "stream",
+   "type": "control_response",
+   "subtype": "success"
+  },
+  {
+   "t": 125.06,
+   "source": "stream",
+   "type": "tool_result",
+   "is_error": true,
+   "text": "\"The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and wait for the user to tell you how to proceed.\\n\\nNote: The user's next message may contain a correction or preference. Pay close attention — if they explain what went wrong or how they'd prefer you to work, consider sav"
+  },
+  {
+   "t": 125.07,
+   "source": "stream",
+   "type": "result",
+   "subtype": "error_during_execution",
+   "is_error": true,
+   "reason": "aborted_tools",
+   "turns": 3,
+   "cost_usd_estimate": 0.00281829,
+   "input": 2,
+   "output": 88,
+   "cache_read": 9781,
+   "cache_write": 90
+  },
+  {
+   "t": 125.07,
+   "source": "hook",
+   "event": "Interrupt",
+   "source_field": "user",
+   "reason": "stop",
+   "via": "client"
+  },
+  {
+   "t": 125.1,
+   "source": "connector",
+   "action": "prompt",
+   "text": "Use the Bash tool to run exactly: echo last-call . Then reply with one word: done"
+  },
+  {
+   "t": 125.11,
+   "source": "hook",
+   "event": "UserPromptSubmit"
+  },
+  {
+   "t": 125.12,
+   "source": "stream",
+   "type": "init",
+   "version": "2.1.337",
+   "model": "claude-haiku-5-5",
+   "capabilities": [
+    "interrupt_receipt_v1",
+    "interrupt_cancel_queued_v1",
+    "interrupt_send_now_v1",
+    "interrupt_requeue_taken_v1",
+    "msg_lifecycle_v1",
+    "request_marker_lists_v1",
+    "ask_user_question_unanswered_v1",
+    "lifecycle_wakeup_source_v1",
+    "sdk_mcp_tools_list_changed",
+    "sdk_mcp_manifests",
+    "mcp_read_resource_v1",
+    "mcp_tool_ui_meta_v1",
+    "ui_surface_v1",
+    "mcp_call_result_not_for_model_v1",
+    "mcp_call_soft_error_result_v1",
+    "mcp_call_check_permissions_v1",
+    "voice_call_talk_line_v1",
+    "withdrawn_files_note_v2",
+    "withdrawn_tools_v1",
+    "file_attachments_keep_existing_v1",
+    "ui_pane_widget_v1",
+    "reload_plugins_refuse_if_busy_v1",
+    "get_usage_detached_v1",
+    "lifecycle_idle_v1",
+    "comment_images_v1"
+   ]
+  },
+  {
+   "t": 125.95,
+   "source": "hook",
+   "event": "PreToolUse",
+   "tool": "Bash",
+   "command": "echo last-call"
+  },
+  {
+   "t": 125.95,
+   "source": "connector",
+   "action": "answer",
+   "command": "echo last-call",
+   "decision": "deny",
+   "reason": "The user ended this turn.",
+   "end_turn": true
+  },
+  {
+   "t": 125.96,
+   "source": "stream",
+   "type": "tool_result",
+   "is_error": true,
+   "text": "\"PreToolUse:Bash hook error: The user ended this turn.\""
+  },
+  {
+   "t": 125.97,
+   "source": "stream",
+   "type": "result",
+   "subtype": "success",
+   "is_error": false,
+   "reason": "hook_stopped",
+   "turns": 2,
+   "cost_usd_estimate": 0.0030228,
+   "input": 2,
+   "output": 78,
+   "cache_read": 9871,
+   "cache_write": 333
+  },
+  {
+   "t": 126.04,
+   "source": "telemetry",
+   "event": "api_request",
+   "input": 2,
+   "output": 78,
+   "cache_read": 9871,
+   "cache_write": 333,
+   "has_session_id": true
+  },
+  {
+   "t": 126.06,
+   "source": "hook",
+   "event": "SessionEnd",
+   "reason": "other"
+  },
+  {
+   "t": 126.61,
+   "source": "process",
+   "exit": 0,
+   "signal": null
+  }
+ ]
+}

@@ -55,7 +55,7 @@ No level collects source code, and none collects command output beyond the first
 
 Tasks, instructions, messages and feedback that the user types into Puppet Master are stored as typed, because they are the user's own records. The interface warns when one of the rules below matches, and the same rules are applied before any of this text goes to a language model provider.
 
-The connector does not open transcript files. They contain the whole conversation. If document 03 finds that token figures can only be read there, the reader must take numbers from named fields and nothing else.
+The connector does not open transcript files. They contain the whole conversation. Document 03 confirms that token figures come from telemetry, so no exception is needed.
 
 ### Fingerprints
 
@@ -120,7 +120,7 @@ These tests must pass before every release, and a failure blocks it.
 
 | Threat | Response | What remains |
 |---|---|---|
-| Another program on the computer sends false events | The hook address requires a token and listens only on 127.0.0.1 | The token must be readable by the agent's process, so the agent and its commands can read it. It therefore permits sending events and nothing else. |
+| Another program on the computer sends false events | The hook address requires a token and listens only on 127.0.0.1 | The token must be readable by the agent's process, so the agent and its commands can read it. It may send events and collect the answers and messages meant for one named session. It may never create a command, release a hold or read history. Someone who has it could still read or use up a waiting message, so the interface asks users not to put secrets in messages. Whether it can be kept in Claude Code's own store for plugins is not known (A-A-010 in document 03). |
 | An agent lifts its own hold or sends commands | Commands need the browser's sign-in, which is never placed in an agent's environment or settings | An agent with the user's rights could still search for it |
 | An agent removes our hooks or stops the connector | Sudden silence, or a change to the hook settings, is shown to the user | It cannot be prevented. Puppet Master is oversight, not a sandbox. |
 | A web page the user visits connects to the local backend | Check the Origin and Host of every request against an exact list, use a SameSite=Strict cookie, and require a one-time link to sign in. OWASP recommends the Origin check and limits on message size ([OWASP](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html)). | A harmful browser extension |
@@ -220,7 +220,7 @@ The hosted version needs work that this document does not cover: a privacy notic
 
 | Document | What is assumed here | What breaks if it is wrong |
 |---|---|---|
-| 02, 03 | HTTP hooks can carry a token, the small SessionStart command can use the same one, and no feature needs a transcript file | Sign-in or token counting needs another design |
+| 02, 03 | HTTP hooks can carry a token, the small commands on SessionStart and Stop can use the same one, and no feature needs a transcript file. Document 03 confirms the last point. | Sign-in or token counting needs another design |
 | 05 | The event schema has only the fields allowed above, and unknown fields are refused. Its draft sends the last part of the name of a file outside the project, a session title and a receiving agent's name. At the basic level these must be empty. | The field list is no longer a protection |
 | 06 | The interface shows "delivered" and not "obeyed" for corrections | The product claims more than it knows |
 | 07 | Detections work without contents, output, prompts or replies. Conflicting outputs are limited to work on the same files, and duplicate work to matching fingerprints. | Those detections must be dropped, or a new level of consent added |
