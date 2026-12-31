@@ -4,18 +4,18 @@ Kept by the backend git manager. It records pushes, merges and merge conflicts. 
 
 ## Now
 
-Last checked 2027-01-01 04:07. The git manager is Miles; names are in agents.json.
+Last checked 2027-01-01 04:26. The git manager is Miles; names are in agents.json.
 
 | Branch | Commit | Merges with main |
 |---|---|---|
-| main | 69bdccc | (current) |
+| main | 3ef36db | (current) |
 | backend | 82497eb | Clean |
 | backend-b1-foundation | b0ed038 | Clean |
 | backend-b1-intake | 23412c5 | Clean |
 | backend-b2-commands | 033c9fe | Clean |
 | backend-notes | 8c1d6fc | Clean |
 | backend-phase-zero | 1374d49 | Clean |
-| game/phase-zero-setup | 857e6cd | Clean |
+| game/phase-zero-setup | 33c573b | Clean |
 | simulator/s0-planning | b87da15 | Clean |
 | talk | f91d805 | Unrelated history, left alone |
 
@@ -30,6 +30,7 @@ Newest first.
 
 | Time | What was merged or found | Tests | Conflicts |
 |---|---|---|---|
+| 2027-01-01 04:26 | Check: main moved 69bdccc to 3ef36db with Developer 1's merges; no change to services, integrations or contracts, no request for the backend in the new notes. backend-b2-commands has unannounced local commits (up to f223aa4), not shipped. | Not rerun, no backend code changed on main | None; all backend, game and simulator branches clean |
 | 2027-01-01 04:07 | Shipped backend-notes at 8c1d6fc (answer to the game side's change of direction): backend d07e8b6 to 82497eb, main to 69bdccc. | First run 1 failed (test_a_working_agent, a fault in the test), second run 121 passed | None; game and simulator clean |
 | 2027-01-01 04:05 | Shipped backend-b2-commands at 033c9fe (documents only, free for friends): backend ff60bf6 to d07e8b6, main to a467dd5. | First run 120 passed, 1 failed (test_a_working_agent); it passed 3 of 3 alone and the second full run passed 121 | None; game and simulator clean |
 | 2027-01-01 03:58 | Shipped backend-b1-intake at 23412c5 (killed-session note, documents only): backend 52c03e8 to ff60bf6, main to 73d53aa. | 121 backend passed; connector not rerun, code unchanged | None; game and simulator clean |
