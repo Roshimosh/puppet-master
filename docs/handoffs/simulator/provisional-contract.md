@@ -1,6 +1,6 @@
 # Provisional event and command contract
 
-Status: a proposal and an input to documents 05 and 06. It is not approved, and nobody should build against it outside tools/simulator/. Version: 0.1-provisional. The backend owns the final contract.
+Status: a proposal and an input to documents 05 and 06. It is not approved, and nobody should build against it outside tools/simulator/. Version: 0.2-provisional. Version 0.2 uses the backend's fixed vocabulary from docs/plan/backend/briefs/p0-parallel.md. The backend owns the final contract.
 
 Evidence for platform behaviour comes from docs/handoffs/game/20270101-integration-research.md. The simulator session has not repeated those tests.
 
@@ -8,7 +8,7 @@ Evidence for platform behaviour comes from docs/handoffs/game/20270101-integrati
 
 | Field | Meaning |
 |---|---|
-| schema_version | For example 0.1-provisional |
+| schema_version | For example 0.2-provisional |
 | event_id | Unique. Receivers use it to discard duplicates. |
 | type | One of the types below |
 | agent_id, session_id | An agent keeps its identifier across sessions |
@@ -20,6 +20,10 @@ Evidence for platform behaviour comes from docs/handoffs/game/20270101-integrati
 | payload | Fields for the type |
 
 The receiver adds its own received_at. There is no tenant field, because identity comes only from the credential.
+
+## Transport
+
+The backend has chosen gRPC from connector to backend and WebSocket from backend to browser. The simulator will use gRPC in backend testing mode and WebSocket in game development mode, and needs the backend's service definitions before S4. The tables here describe content, not encoding.
 
 ## Raw events, from connector to backend
 
@@ -41,7 +45,7 @@ The research shows that some refused Claude Code calls have no closing event of 
 
 | Type | Content |
 |---|---|
-| agent.state_changed | The state on both axes below, with the event that caused it |
+| agent.state_changed | The state and reason below, with the event that caused it |
 | signal.raised, signal.cleared | Kind, detection method, evidence event identifiers, and severity |
 | command.updated | Current status of a command |
 | feedback.effect_observed | Whether a delivered correction was acted on: yes, no or unknown |
@@ -50,27 +54,21 @@ A signal without evidence identifiers is invalid.
 
 ## Agent state
 
-One list of states cannot describe an agent that was working when its connection was lost, so the proposal has two axes and a set of signals.
+The backend's phase zero brief fixes seven state names, and the simulator uses them: idle, working, waiting, in timeout, failed, finished and unknown. Detail goes in a reason field, so the names stay fixed.
 
-| Connection | Entered when | Left when |
-|---|---|---|
-| online | Any event or heartbeat arrives | Heartbeats stop, or a clean disconnect |
-| unknown | No heartbeat within the limit | A heartbeat, a clean disconnect or the session ending |
-| disconnected | connector.disconnected or session.ended | A new connection |
+| State | Reason values | Entered when | Left when |
+|---|---|---|---|
+| idle | none | session.started, or turn.ended with no background work | turn.started |
+| working | none | turn.started, or a tool event | Turn end, hold, approval or failure |
+| waiting | approval, dependency | approval.requested, or an unfinished dependency is recorded on the task | approval.resolved, tool.refused, the dependency finishing, or turn end |
+| in timeout | holding, lapsed | The connector confirms that a pause is holding a call | Resume, or the hold lapses |
+| failed | none | The turn ends in failure | A new turn |
+| finished | completed, cancelled, ended | task.finished, a confirmed cancel, or session.ended | turn.started or a new session |
+| unknown | no_heartbeat, disconnected | No heartbeat within the limit, or connector.disconnected | Any event or heartbeat |
 
-| Activity | Entered when | Left when |
-|---|---|---|
-| idle | session.started, or turn.ended with no background work | turn.started |
-| working | turn.started, or a tool event | Turn end, hold, approval or failure |
-| waiting_approval | approval.requested | approval.resolved, tool.refused or turn end |
-| waiting_dependency | An unfinished dependency is recorded on the task | The dependency finishes |
-| held | The connector confirms that a pause is holding a call | Resume, or the hold lapses |
-| failed | The turn ends in failure | A new turn |
-| ended | session.ended | A new session |
+While the state is unknown, the last known state is kept as "last seen" and is never shown as current. The simulator proposes to document 05 that finished with the reason cancelled must never be celebrated, and that unknown with the reason disconnected (a clean exit) differs from silence.
 
-While the connection is unknown, the last activity is kept and shown as "last seen", never as current.
-
-A finished task is an event that the game may celebrate, not a lasting state. Looping, deviating, conflicting, duplicating and performing unusually well are signals, which can be active in any state.
+Looping, deviating, conflicting, duplicating and performing unusually well are signals, which can be active in any state.
 
 ### Imperfect delivery
 
@@ -88,7 +86,7 @@ A finished task is an event that the game may celebrate, not a lasting state. Lo
 | Assign homework | task.assign | The agent's turn for the task has started |
 | Talk | message.send | The connector confirms delivery. A reply is a separate event. |
 | Inspect | A read of stored data, not an agent command | The data is returned |
-| Timeout | pause | The connector confirms that it is holding a call |
+| Timeout | pause, shown as "in timeout" | The connector confirms that it is holding a call |
 | Resume | resume | The connector confirms the release |
 | Dismiss | disconnect, or cancel | The connector closes, or the turn is confirmed ended |
 
@@ -96,9 +94,9 @@ Fields are command_id, type, agent_id, issued_at, expires_at and payload.
 
 ### Lifecycle
 
-pending, then acknowledged, then running, then exactly one of succeeded, failed, unsupported or timed_out. A command can go from pending or acknowledged straight to any terminal status except succeeded.
+pending, then acknowledged, then exactly one of succeeded, failed, unsupported or timed out, which are the backend's fixed command statuses. While the agent side is working on a command it stays acknowledged. A command can go from pending or acknowledged straight to any terminal status except succeeded.
 
-- Terminal statuses are final. A late confirmation is recorded in the history and shown, but does not turn timed_out into succeeded.
+- Terminal statuses are final. A late confirmation is recorded in the history and shown, but does not turn timed out into succeeded.
 - The agent side must drop a command after expires_at, so that a pause reported as timed out does not take effect later.
 - Sending the same command_id with the same content returns the existing status and does nothing twice. The same command_id with different content is rejected.
 - Commands for one agent run in the order received. Resume and cancel may overtake a waiting pause.

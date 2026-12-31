@@ -8,20 +8,20 @@ Every scenario takes a seed, a start time, a target agent, a platform profile an
 
 | ID | Scenario | Evidence generated | Expected outcome |
 |---|---|---|---|
-| B01 | Normal execution | Assigned task, varied related tool calls, successful finish | working, then idle, with one task.finished and no signal |
-| B02 | Idle | Heartbeats and no turn | idle and online, never unknown |
-| B03 | Approval required | approval.requested, then a wait until a person or the script answers | waiting_approval, and work continues only after an answer |
+| B01 | Normal execution | Assigned task, varied related tool calls, successful finish | working, then finished (completed), with no signal |
+| B02 | Idle | Heartbeats and no turn | idle, never unknown |
+| B03 | Approval required | approval.requested, then a wait until a person or the script answers | waiting (approval), and work continues only after an answer |
 | B04 | Task deviation | Tool calls whose targets and descriptions have nothing to do with the task | Deviation signal, scripted in game mode |
 | B05 | Execution loop | The same tool with the same or nearly the same arguments, and no new result | Loop signal listing the repeated calls. A variant with legitimate polling must not raise it. |
 | B06 | Tool failure | Consecutive tool.failed events with consistent errors | Repeated failure signal. The agent is failed only if the turn ends in failure. |
 | B07 | Resource anomaly | Calls, durations and, where supported, tokens well above the agent's own history | Resource signal. Needs a warm-up history. |
 | B08 | Duplicate work | Two agents with separate tasks touching the same targets with equivalent calls | Duplicate signal naming both agents |
-| B09 | Dependency blocking | A task that depends on another agent's unfinished task | waiting_dependency, released when the other task finishes. A circular dependency is rejected at load. |
+| B09 | Dependency blocking | A task that depends on another agent's unfinished task | waiting (dependency), released when the other task finishes. A circular dependency is rejected at load. |
 | B10 | Inter-agent conflict | Two finished tasks with incompatible declared results for the same item | Conflict signal naming both results |
 | B11 | Exceptional performance | A successful finish with far less time and fewer calls than the agent's own history | Positive signal. A quick finish without a verified result must not raise it. |
-| B12 | Disconnection | Heartbeats stop with no closing event | unknown after the limit, with the last activity shown as last seen |
-| B13 | Recovery | Reconnection with the same agent identifier, and stored events sent late | online, history filled in, no duplicate student and no repeated celebration |
-| B14 | Cancellation | A cancel command, a confirmation, then turn.ended with the reason cancelled | Command succeeded after the confirmation, then idle. The task is not shown as completed. |
+| B12 | Disconnection | Heartbeats stop with no closing event | unknown (no_heartbeat) after the limit, with the last activity shown as last seen |
+| B13 | Recovery | Reconnection with the same agent identifier, and stored events sent late | The previous state again, history filled in, no duplicate student and no repeated celebration |
+| B14 | Cancellation | A cancel command, a confirmation, then turn.ended with the reason cancelled | Command succeeded after the confirmation, then finished (cancelled). The task is never celebrated. |
 
 ## Faults
 
@@ -30,10 +30,10 @@ Every scenario takes a seed, a start time, a target agent, a platform profile an
 | F01 | Duplicate events | Applied once |
 | F02 | Out-of-order events | Final state equals the in-order run, and history is complete |
 | F03 | Missing events | State marked possibly incomplete, later events applied, and no tool call left running for ever |
-| F04 | Delayed acknowledgements | Before the limit, normal. After it, timed_out stays final and the late answer is recorded. |
+| F04 | Delayed acknowledgements | Before the limit, normal. After it, timed out stays final and the late answer is recorded. |
 | F05 | Invalid payloads | Rejected with a reason, the rest of the batch accepted, and no payload content in the error log |
 | F06 | Unknown agent identifier | Rejected, with no agent created |
-| F07 | Unsupported command | unsupported at once, not timed_out |
+| F07 | Unsupported command | unsupported at once, not timed out |
 | F08 | Concurrent commands | Each reaches one terminal status, and conflicting pause and resume follow the ordering rule |
 | F09 | Connection interruption and recovery | Commands sent during the gap are delivered before they expire or time out, never both |
 | F10 | Schema version mismatch | An unknown major version is rejected, and an unknown optional field is accepted |
@@ -48,8 +48,8 @@ Every command in the contract is run against every terminal status that its plat
 |---|---|---|
 | C01 | Correction delivered and followed | Succeeded on delivery, then effect yes, and the agent's behaviour changes as the scenario states |
 | C02 | Correction delivered and ignored | Succeeded on delivery, then effect no |
-| C03 | Pause when no more tool calls follow | Pending, then timed_out, and the agent is never shown as held |
-| C04 | Pause that lapses | Held, then working, with the reason "lapsed" |
+| C03 | Pause when no more tool calls follow | Pending, then timed out, and the agent is never shown as in timeout |
+| C04 | Pause that lapses | in timeout (holding), then in timeout (lapsed), then working |
 | C05 | Same command sent twice | One effect and one result |
 | C06 | Same identifier with different content | Rejected |
 | C07 | Resume when nothing is held | Failed with the reason "not held" |

@@ -1,28 +1,28 @@
 # Simulator S0: assessment and plan
 
-Status: proposal for both session managers and the owner. Written 1 January 2027 against game/phase-zero-setup at 36783a5. No implementation code exists, and none will be written before the owner types "APPROVED: P0".
+Status: approved by the owner on 1 January 2027 (S-D01 in [decisions.md](decisions.md)). Revised the same day against backend at 6b0b84c and game/phase-zero-setup at 36783a5. No implementation code exists, and none will be written before the owner types "APPROVED: P0".
 
 The proposed contract is in [provisional-contract.md](provisional-contract.md) and the scenarios are in [scenarios.md](scenarios.md).
 
 ## What the repository contains
 
-main holds one empty starting commit. game/phase-zero-setup holds the frozen brief, the game manager's plan, the integration research, document 13 and the integration spikes. It is not merged. There is no backend branch and no backend handoff note. web/, site/, services/, integrations/, contracts/ and tools/ do not exist yet.
+main holds one empty starting commit. game/phase-zero-setup holds the frozen brief, the game manager's plan, the integration research, document 13 and the integration spikes. backend holds AGENTS.md, the backend plan and its phase zero brief, and four backend workers are writing documents 01 to 07, 09, 10, 12 and 14. Neither branch is merged into main. web/, site/, services/, integrations/, contracts/ and tools/ do not exist yet.
 
 ## Contract status
 
 | Contract | Status | Source |
 |---|---|---|
-| Event schema | Undefined | Document 05, backend, not started |
-| Agent states | Undefined. The brief gives example animations, not states. | Document 05 |
-| Command and feedback contract | Undefined. The owner's nine interactions are fixed, their semantics are not. | Document 06 |
-| Transport and API | Undefined | Document 04 |
+| Event schema | Undefined. Document 05 is being written. | Document 05, backend |
+| Agent states | Names fixed: idle, working, waiting, in timeout, failed, finished, unknown. Entry and exit rules undefined. | docs/plan/backend/briefs/p0-parallel.md |
+| Command and feedback contract | Statuses fixed: pending, acknowledged, then succeeded, failed, unsupported or timed out. Semantics undefined. | Same brief, then document 06 |
+| Transport and API | gRPC from connector to backend, WebSocket from backend to browser. Service definitions undefined. | Same brief, then document 04 |
 | Authentication | Undefined. The rule that identity comes only from credentials is set. | Document 10 |
-| Ownership of contracts/ | Proposed: backend owns, game approves | docs/plan/task-status.md |
+| Ownership of contracts/ | Agreed: backend writes, game approves | AGENTS.md |
 | Local single user first | Approved | D-G03 |
 | "Delivered" and "acted on" kept separate | Proposed by game | Phase zero handoff, item 4 |
 | Names of spank and kiss | Waiting for the owner | Q5 |
 
-Nothing the simulator depends on is approved. The simulator will therefore keep its own provisional schemas in one replaceable folder and switch to contracts/ when that exists.
+Since this was first written the backend has fixed state names, command statuses, transport and the Python stack. Version 0.2 of the provisional contract uses them. The fields, rules and service definitions are still undefined. The simulator will therefore keep its own provisional schemas in one replaceable folder and switch to contracts/ when that exists.
 
 ## Ownership
 
@@ -73,11 +73,11 @@ Game mode can run faster than real time. Backend mode defaults to normal speed, 
 
 ## Stack recommendation
 
-No stack is approved. The recommendation is Python 3.12 or later, with JSON Schema for contracts, pytest for tests, and as few other packages as possible.
+The owner approved Python for the simulator (S-D01), and the backend's stack is also Python (D-B02). The simulator uses Python 3.12 or later, with JSON Schema for contracts, pytest for tests, and as few other packages as possible.
 
 The datasets feed anomaly detection work, which will probably be in Python, and the brief lists Python and FastAPI for the backend. The game does not need to share a language, because it reads JSON. The disadvantage is that the game developer has to install Python for live mode. Recorded sequences that the web client can play as plain files reduce this.
 
-TypeScript is the alternative, and would let the engine run inside the browser. If document 04 chooses TypeScript for the backend, this choice should be reopened before S1.
+TypeScript was the alternative, because it would let the engine run inside the browser. It was not chosen. gRPC in backend mode adds the grpcio package at S4.
 
 ## Problems found in the requirements
 
