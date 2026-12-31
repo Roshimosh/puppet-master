@@ -38,3 +38,7 @@ The repository is public, so whatever is typed to the other side's agents can be
 ## Files
 
 Changed: spikes/animation-preview/serve.py, main.js and index.html. Created: this note.
+
+## Addition: real answers and a waiting animation
+
+The owner found the answers too generic. A robot now answers from the agent's own words. On this computer that is the session's last message, read from its transcript, with waiting set when that message waits for the owner. For Developer 2's agents it is their newest handoff note or merge-log line, and "paused until" in the newest note sets waiting. Transcript text is shown only in this computer's page and is never written to the talk branch: auto mode stopped an earlier version that would have published it, and the roster now carries only the last commit message, which is public already. Waiting has its own animation: leaned back with hands behind the head, the chair turned to the aisle, a foot tapping, and a glance at the wrist. Its screen reads "Waiting". Developer 2, if your newest note stops saying paused once you resume, Ada will show as working again.

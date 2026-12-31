@@ -31,6 +31,20 @@ function sit(t) {
     face: { eyes:'open', mouth:'smile', look: look * .6, blink: blinkAt(t, [.8, 2.1, 3.0, 5.2]) }, };
 }
 
+// Waiting for someone else: leaned back with both hands behind its head, chair turned a little to
+// the aisle, one foot tapping. Once a loop it brings an arm down to check the time on its wrist.
+function wait(t) {
+  const look = k(t, [[0,0],[1.6,0],[2.2,.4],[3.6,.4],[4.2,0],[8,0]]);
+  const wrist = k(t, [[0,0],[5.2,0],[5.6,1],[6.6,1],[7,0],[8,0]]);
+  const tap = max(0, sin(t * PI * 2 / .55)) ** 3 * .05;
+  const up = { x: .13, y: .74, z: -.1 }, check = { x: .02, y: .42, z: .3 };
+  return { p: { ...REST, sq: breathe(t), lean: -.2, hp: -.1 + wrist * .26, hy: look + wrist * .25, hr: look * -.1,
+      lhx: up.x + (check.x - up.x) * wrist, lhy: up.y + (check.y - up.y) * wrist, lhz: up.z + (check.z - up.z) * wrist,
+      rhx: -up.x, rhy: up.y, rhz: up.z,
+      lfz: .34, rfz: .42, rfy: -.55 + tap, lfy: -.55 },
+    face: { eyes: 'open', mouth: 'flat', look: wrist ? .5 : look * .7, blink: blinkAt(t, [1, 3.1, 4.6, 7.4]) }, };
+}
+
 function work(t) {
   // Eight keys a line, then a carriage return. Two lines make one loop.
   const line = t % 2, typing = line < 1.6, beat = line * 5;
@@ -120,6 +134,6 @@ function stand(t) {
 }
 export const blend = (a, b, v) => { const o = {}; for (const key in b) o[key] = a[key] + (b[key] - a[key]) * v; return o; };
 export const SCRIPTED = {
-  sit: { length: 6, at: sit }, work: { length: 4, at: work }, stuck: { length: 12.8, at: stuck }, celebrate: { length: 4.8, at: celebrate },
+  sit: { length: 6, at: sit }, wait: { length: 8, at: wait }, work: { length: 4, at: work }, stuck: { length: 12.8, at: stuck }, celebrate: { length: 4.8, at: celebrate },
   dazed: { length: 2.28, at: t => bonk(t + HIT) }, walk: { length: 2.16, at: walk }, stand: { length: 80, at: stand },
 };

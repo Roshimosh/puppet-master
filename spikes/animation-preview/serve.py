@@ -54,6 +54,48 @@ def ancestors():
 SELF = ancestors()
 
 
+WAITING = re.compile(r"until you|waiting (?:for|on) (?:you|your)|need(?:s)? (?:you|your)|your (?:answer|approval|call|decision)|type exactly|do you want|should I|would you like|which (?:one|option)", re.I)
+PAUSED = re.compile(r"paused until ([^.]+)|(usage|plan) limit", re.I)
+
+
+def plain(text, n=2, cap=260):
+    """The first sentences of a message, without markdown, links or paths."""
+    text = re.sub(r"```.*?```", " ", text, flags=re.S)
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    text = re.sub(r"[`*_#>|]", "", text)
+    text = re.sub(r"(?:/Users|/private|/var|~)/\S+", "a file", text)
+    text = re.sub(r"\S+@\S+", "an address", text)
+    text = re.sub(re.escape(Path.home().name), "the owner", text, flags=re.I)
+    text = re.sub(r"\s+", " ", text).strip()
+    out = " ".join(re.split(r"(?<=[.!?])\s+", text)[:n])
+    return out if len(out) <= cap else out[:cap].rsplit(" ", 1)[0] + "…"
+
+
+def last_words(cwd, session_id):
+    """What a local session last said, from its own transcript: its last message to the user,
+    and whether that message waits for an answer. Read on this computer only, shown only in this
+    computer's page, and never written to the talk branch or anywhere else."""
+    path = Path.home() / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", cwd) / f"{session_id}.jsonl"
+    try:
+        with open(path, "rb") as f:
+            f.seek(max(0, path.stat().st_size - 400_000))
+            lines = f.read().decode("utf-8", "ignore").splitlines()
+    except OSError:
+        return None, False
+    for line in reversed(lines):
+        try:
+            d = json.loads(line)
+        except ValueError:
+            continue
+        content = (d.get("message") or {}).get("content") if isinstance(d.get("message"), dict) else None
+        if d.get("type") == "assistant" and isinstance(content, list):
+            text = " ".join(x.get("text", "") for x in content if x.get("type") == "text").strip()
+            if text:
+                tail = text.strip().split("\n")[-1]
+                return plain(text), bool(WAITING.search(plain(text, 3, 600) + " " + text[-600:]) or tail.rstrip().endswith("?"))
+    return None, False
+
+
 def local_agents():
     try:
         rows = json.loads(run(CLAUDE, "agents", "--json") or "[]")
@@ -67,9 +109,14 @@ def local_agents():
         role, ref = ROLES.get(a.get("name"), ("Claude Code session", None)) if SIDE == "developer-1" else ("Claude Code session", None)
         branch = ref.replace("origin/", "") if ref else run("git", "branch", "--show-current", cwd=cwd).strip()
         last = run("git", "log", "-1", "--format=%ct|%s", *([ref] if ref else []), cwd=cwd).strip().split("|", 1)  # one line
+        said, asks = last_words(cwd, a.get("sessionId", ""))
+        status = a.get("status", "unknown")
+        if status == "idle" and asks:
+            status = "waiting"
         out.append({
+            "summary": said,
             "id": f"local-{a.get('pid')}", "name": a.get("name") or "Claude Code", "where": "This computer, live",
-            "status": a.get("status", "unknown"), "kind": a.get("kind"), "startedAt": a.get("startedAt"),
+            "status": status, "kind": a.get("kind"), "startedAt": a.get("startedAt"),
             "self": a.get("pid") in SELF, "display": ("Game manager" if a.get("pid") in SELF else "Simulator" if a.get("name") == "Backend session" else None) if SIDE == "developer-1" else None, "role": role, "branch": branch, "folder": Path(cwd).name,
             "lastCommit": {"at": int(last[0]) * 1000, "subject": last[1]} if len(last) == 2 and last[0].isdigit() else None,
         })
@@ -92,10 +139,30 @@ def refresh_remote():
         commit = {"at": int(last[0]) * 1000, "subject": last[1]} if len(last) == 2 and last[0].isdigit() else None
         fresh = commit and time.time() * 1000 - commit["at"] < 15 * 60 * 1000
         status = "finished" if a.get("status") == "finished" else "working" if fresh else "idle"
+        summary = None
+        if a.get("status") == "finished":
+            summary = f"I finished my part: {a.get('role', 'my task').lower()}."
+        elif a.get("branch"):
+            ref = f"origin/{a['branch']}"
+            # Newest first by commit, since the backend's file names do not all sort by time.
+            notes = [Path(x).name for x in run("git", "log", "-n", "20", "--name-only", "--diff-filter=A", "--format=", ref, "--", "docs/handoffs/backend").split() if x.endswith(".md")][::-1]
+            merge_log = run("git", "show", f"{ref}:docs/plan/backend/merge-log.md")
+            if "merge" in a.get("role", "").lower() and merge_log.strip():
+                rows = [l for l in merge_log.splitlines() if l.startswith("|") and not set(l) <= set("|-: ")]
+                summary = "Last in my merge log: " + plain(" ".join(c.strip() for c in rows[-1].strip("|").split("|") if c.strip()), 1) if len(rows) > 1 else None
+            elif notes:
+                note = run("git", "show", f"{ref}:docs/handoffs/backend/{notes[-1]}")
+                title = (re.search(r"^# (?:Handoff: )?(.+)$", note, re.M) or [None, ""])[1]
+                body = [p for p in re.split(r"\n\s*\n", note) if p.strip() and not p.lstrip().startswith(("#", "-", "|"))]
+                summary = f"My latest note: {title[0].lower() + title[1:] if title else 'no title'}. " + (plain(body[0], 1) if body else "")
+            pause = PAUSED.search(run("git", "show", f"{ref}:docs/handoffs/backend/{notes[-1]}") if notes else "")
+            if pause and status != "finished":
+                status = "waiting"
+                summary = (f"I'm paused until {pause[1].strip()}." if pause[1] else "I'm paused by the plan limit.") + (" " + summary if summary else "")
         agents.append({
             "id": "remote-" + re.sub(r"\W+", "-", a["name"].lower()), "name": a["name"], "role": a.get("role") or "Backend",
             "formerly": a.get("formerly"), "where": "Developer 2's computer, seen through GitHub", "status": status,
-            "branch": a.get("branch"), "lastCommit": commit, "note": None,
+            "branch": a.get("branch"), "lastCommit": commit, "note": None, "summary": summary,
         })
     # The other side's own sessions, as it publishes them on the talk branch, replace guesses of the same name.
     try:
@@ -122,7 +189,9 @@ def push_talk():
     alone, so no working tree is touched. A rejected push is retried after the next fetch."""
     roster = {"side": SIDE, "agents": [{
         "name": a.get("display") or a["name"], "role": a["role"], "status": a["status"], "branch": a.get("branch"),
-        "lastCommit": a.get("lastCommit"), "note": a.get("note")} for a in local_agents()]}
+        "lastCommit": a.get("lastCommit"),
+        # Only what is public already: never the transcript-based summary, which stays on this computer.
+        "summary": f"My last commit: {a['lastCommit']['subject'].rstrip('.')}." if a.get("lastCommit") else None} for a in local_agents()]}
     changed = json.dumps(roster["agents"], sort_keys=True) != TALK["published"]
     if not OUTBOX and not (changed and time.time() - TALK["publishedAt"] > 180):
         return
