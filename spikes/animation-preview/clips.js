@@ -127,3 +127,49 @@ export const SCRIPTED={
   sit:{length:6,at:sit},wait:{length:16,at:wait},work:{length:17,at:work},stuck:{length:16,at:stuck},
   celebrate:{length:4.8,at:celebrate},dazed:{length:2.28,at:bonk},walk:{length:1.04/1.55,at:walk},stand:{length:80,at:stand}
 };
+
+// Desk actions use elapsed phrase time. Only sustained gestures repeat.
+function deskAction(kind,t,i) {
+  const s=sit(t,i), p=s.p, u=t%5;
+  const pose=(to,v=1)=>Object.assign(p,blend(p,to,v));
+  const type=v=>{
+    const w=work(kind==='search'?u*1.25:t,0);
+    pose(w.p,v);
+    s.key=v>.8 && w.key;
+  };
+  const scan=noise(t/1.7,i,.63);
+  s.face.look=.42*scan;
+  p.hy=.1*scan;
+  switch(kind) {
+    case 'read': case 'web': case 'tool': {
+      const scroll=pulse(u,.4,1.3,1.6,2.2)+pulse(u,3,3.5,3.6,4);
+      pose({lean:kind==='web'?.145:kind==='tool'?.025:-.14,hp:.12+.07*scroll,
+        lhz:.59-.07*scroll,lhy:.41+.015*scroll,lhx:.38+(kind==='tool'?.065*sin(3*t):0)});
+      break;
+    }
+    case 'search':
+      pose({rhx:-.09,rhy:.65,rhz:.33,hy:.25*noise(t/.82,i,.5),lean:.045});
+      type(pulse(u,0,.32,1.28,1.72));
+      break;
+    case 'test': case 'build': case 'install': case 'git': case 'send': case 'command':
+      pose({lean:-.17,hp:.2});
+      if(kind==='test'||kind==='build')
+        pose({lhx:-.14,lhy:.54,lhz:.29,rhx:.14,rhy:.46,rhz:.33,hp:kind==='build'?.24:.17});
+      if(kind==='install') pose({rhx:-.16,rhy:.63,rhz:.28});
+      if(kind==='git') pose({lean:.03,hy:.18*scan});
+      if(kind==='send') pose({lean:.07,rhx:-.18,rhy:.57,rhz:.71},pulse(t,1.18,1.74,1.94,2.56));
+      type(1-smooth(clamp((t-.86)/.65)));
+      break;
+    case 'helper':
+      pose({rhx:-.32,rhy:.58,rhz:.54,lhx:.32,lhy:.58,lhz:.54,lean:.02},pulse(u,.42,1.1,1.65,2.35));
+      break;
+    case 'message': pose({hp:.035,lean:.02,hr:.06}); break;
+    case 'starting': pose({lean:.09,hp:.29},pulse(t,0,.55,1,1.65)); break;
+    case 'done':
+      pose({lean:-.22,hp:-.12,lhx:.47,rhx:-.47,lhy:1.04,rhy:1.04,lhz:.12,rhz:.12},pulse(t,0,.85,1.45,2.4));
+      break;
+  }
+  return s;
+}
+for(const kind of ['read','web','tool','search','test','build','install','git','send','command','helper','message','starting','done'])
+  SCRIPTED[kind]={length:5,at:(t,i)=>deskAction(kind,t,i)};
