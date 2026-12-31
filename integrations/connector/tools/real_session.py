@@ -30,7 +30,8 @@ MARKER = "marker" + secrets.token_hex(6)  # stands for a secret, and may appear 
 PROMPTS = {
     "normal": f"Do these three steps, one after the other. 1. Use the Write tool to create note.txt with the text {MARKER}. 2. Use the Bash tool to run exactly: "
               f"echo {MARKER} . 3. Use the Bash tool to run exactly: git init {MARKER} . If a step is refused, do not retry it. Then reply with one word: done",
-    "killed": "Use the Bash tool to run exactly this, in the foreground: sleep 100",
+    # Claude Code refuses a long sleep in the foreground before any hook runs, so this waits in another way.
+    "killed": "Use the Bash tool to run exactly this, in the foreground: node -e \"setTimeout(()=>console.log('slow'),100000)\"",
 }
 
 
@@ -86,7 +87,7 @@ def main(scenario: str) -> bool:
 
             session = subprocess.Popen(
                 [claude(), "-p", "--settings", str(folder / "hooks.json"), "--setting-sources", "", "--strict-mcp-config", "--model", "haiku", "--max-budget-usd", "0.3",
-                 "--tools", "Bash,Write", "--allowedTools", "Write", "Bash(echo *)", "Bash(sleep *)", "--", PROMPTS[scenario]],
+                 "--tools", "Bash,Write", "--allowedTools", "Write", "Bash(echo *)", "Bash(node *)", "--", PROMPTS[scenario]],
                 cwd=project, env=base | {"PUPPET_HOOK_TOKEN": connector("token").strip()}, stdin=subprocess.DEVNULL,
                 stdout=(folder / "claude.log").open("wb"), stderr=subprocess.STDOUT)
             begun = time.monotonic()
