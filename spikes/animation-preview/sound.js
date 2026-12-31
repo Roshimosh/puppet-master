@@ -43,7 +43,9 @@ const NATURAL = ['samantha', 'daniel', 'karen', 'moira', 'tessa', 'rishi', 'alex
 const rank = v => /premium|enhanced|siri|natural|neural/i.test(v.name) ? 0 : NATURAL.some(n => v.name.toLowerCase().startsWith(n)) ? 1 : 2;
 let voices = []; const load = () => { voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith('en') && !NOVELTY.test(v.name)).sort((a, b) => rank(a) - rank(b)); const best = voices.filter(v => rank(v) < 2); if (best.length >= 3) voices = best; };
 if ('speechSynthesis' in window) { load(); speechSynthesis.addEventListener?.('voiceschanged', load); }
+// The owner turned spoken voices off: robots talk in captions only (they found every voice robotic).
+const VOICES_ON = false;
 export function speak(text, who) {
-  if (muted || !('speechSynthesis' in window)) return; speechSynthesis.cancel();
+  if (!VOICES_ON || muted || !('speechSynthesis' in window)) return; speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text); if (voices.length) u.voice = voices[who * 7 % voices.length]; u.pitch = [1, .94, 1.06, .98][who % 4] * (.98 + Math.random() * .04); u.rate = [1, 1.04, .97, 1.02][who % 4] * (.97 + Math.random() * .06); speechSynthesis.speak(u);
 }

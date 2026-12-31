@@ -46,6 +46,8 @@ This file records what the owner has decided, and the rules drawn from anything 
 
 - RR-G01, 1 January 2027: the owner found the preview artificial, with robots that looked like they were dancing, too much typing noise and random voices. Rule for every later brief: characters move calmly by default. A celebration plays once and only for a real event, such as a finished task, never on a loop. Background sound stays low and comes only from what is near the player. Characters speak aloud only when they answer the player or take part in something the player started.
 - RR-G02, 1 January 2027: the owner wants to talk to agents in everyday sentences ("stop", "come back here", "this is your new task"), not commands with a fixed syntax. Rule: every talk feature accepts plain speech, answers in one short sentence, and keeps tasks and instructions, while stop, come and go back act at once without being saved as instructions. Questions, including questions about another agent ("what happened to Otis?"), are answered from what the system actually observed and are never saved as instructions.
+| RR-G03 | 2027-01-01 | The owner found every robot voice robotic and asked to stop them all, captions only. Robots never speak aloud; what they say appears as a caption. The owner's own microphone input stays. Sound effects stay. |
+| RR-G04 | 2027-01-01 | The owner called the preview fake when a meeting seated only four robots and showed a made-up question. Every robot is an active real session, finished agents are not shown, a meeting seats everyone, and nothing on screen is invented: the meeting is a stand-up in which each robot reports its real status. |
 
 ## Standing requests
 

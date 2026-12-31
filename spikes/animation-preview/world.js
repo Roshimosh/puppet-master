@@ -66,7 +66,7 @@ export function buildRoom(scene) {
   // Meeting room
   const mx = (X + BOUNDS.meetX) / 2, mw = BOUNDS.meetX - X; wall(mw, mx, -BOUNDS.meetZ, 0); wall(mw, mx, BOUNDS.meetZ, Math.PI);
   const east = wall(BOUNDS.meetZ * 2, BOUNDS.meetX, 0, -Math.PI / 2); slats(east, -2.1, 1.7); slats(east, 2.1, 1.7); add(east, box(2.5, H - .34, .06, 0), M.navy, 0, H / 2 - .02, .03);
-  plane(east, 2.2, 1.24, picture(880, 496, (c, w, h) => { c.fillStyle = '#0d1522'; c.fillRect(0, 0, w, h); c.fillStyle = '#f3f3ee'; c.textAlign = 'center'; c.font = `600 62px ${FONT}`; c.fillText('Who deleted', w / 2, 215); c.fillText('the failing test?', w / 2, 295); c.fillStyle = '#dd5a3c'; c.fillRect(w / 2 - 80, 345, 160, 8); }), 0, 2.2, .08);
+  plane(east, 2.2, 1.24, picture(880, 496, (c, w, h) => { c.fillStyle = '#0d1522'; c.fillRect(0, 0, w, h); c.fillStyle = '#f3f3ee'; c.textAlign = 'center'; c.font = `600 62px ${FONT}`; c.fillText('Stand-up', w / 2, 255); c.fillStyle = '#dd5a3c'; c.fillRect(w / 2 - 80, 345, 160, 8); }), 0, 2.2, .08);
   add(g, box(1.25, .09, 4.2, .04), M.oak, 10.6, .92, 0); add(g, box(.6, .86, 2.6), M.navy, 10.6, .44, 0);
   add(g, box(.42, 1, .9), M.navy, 8.9, .5, 0); const top = plane(g, .84, .42, sign(['CALL A MEETING'], '#14234a'), 8.88, 1.07, 0); top.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); add(g, box(.5, .05, .94), M.black, 8.9, 1.035, 0);
   // Bat rack
