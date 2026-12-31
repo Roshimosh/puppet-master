@@ -173,6 +173,7 @@ Acknowledged means that the connector has the command. Succeeded means that the 
 | The agent makes no further hook call | An idle session is woken by the waiter on Stop, if the user has switched it on. Otherwise the command waits at the connector until its time limit. | Timed out if nothing reached the agent |
 | The platform cannot do it | The backend answers from the capability list without sending it | Unsupported |
 | The link is down | It stays pending and is sent on reconnection if there is still time | Timed out if there is not |
+| The connector stays silent after a command was handed over | The backend stops waiting after the limits in document 06 | Timed out, marked as an unknown outcome |
 | The connector restarts after acknowledging | It reads its saved commands and continues | Whatever then happens |
 | The connector dies during a hold | Tool calls go ahead, because hooks fail open | The timeout command keeps its status, and the agent becomes unknown. The hold must be shown as lost. |
 | A hold outlasts the hook's timeout | The call goes ahead unless onFailure is "block". That field needs Claude Code 2.1.295 or later. | The connector must answer with a refusal before the limit |
