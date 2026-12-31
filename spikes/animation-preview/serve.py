@@ -26,6 +26,8 @@ CLAUDE = next(iter(sorted(glob(os.path.expanduser("~/.vscode/extensions/anthropi
 REMOTE = {"at": 0, "agents": []}
 SIDE = os.environ.get("PM_SIDE", "developer-1")
 OTHER = "developer-2" if SIDE == "developer-1" else "developer-1"
+# Names to show for this side's sessions, for example PM_NAMES="backend session=Ada,git session=Miles".
+NAMES = dict(x.split("=", 1) for x in os.environ.get("PM_NAMES", "").split(",") if "=" in x)
 SIDE_NAME = {"developer-1": "Developer 1", "developer-2": "Developer 2"}
 # Commits made by this server carry no one's personal details.
 BOT = {"GIT_AUTHOR_NAME": "Puppet Master preview", "GIT_AUTHOR_EMAIL": "noreply@puppet-master.invalid",
@@ -117,7 +119,7 @@ def local_agents():
             "summary": said,
             "id": f"local-{a.get('pid')}", "name": a.get("name") or "Claude Code", "where": "This computer, live",
             "status": status, "kind": a.get("kind"), "startedAt": a.get("startedAt"),
-            "self": a.get("pid") in SELF, "display": ("Game manager" if a.get("pid") in SELF else "Simulator" if a.get("name") == "Backend session" else None) if SIDE == "developer-1" else None, "role": role, "branch": branch, "folder": Path(cwd).name,
+            "self": a.get("pid") in SELF, "display": NAMES.get(a.get("name")) or (("Game manager" if a.get("pid") in SELF else "Simulator" if a.get("name") == "Backend session" else None) if SIDE == "developer-1" else None), "role": role, "branch": branch, "folder": Path(cwd).name,
             "lastCommit": {"at": int(last[0]) * 1000, "subject": last[1]} if len(last) == 2 and last[0].isdigit() else None,
         })
     return out
@@ -164,11 +166,20 @@ def refresh_remote():
             "formerly": a.get("formerly"), "where": "Developer 2's computer, seen through GitHub", "status": status,
             "branch": a.get("branch"), "lastCommit": commit, "note": None, "summary": summary,
         })
-    # The other side's own sessions, as it publishes them on the talk branch, replace guesses of the same name.
+    REMOTE["guessed"] = agents
+    refresh_roster()
+
+
+def refresh_roster():
+    """The other side's own sessions, as it publishes them on the talk branch, replace guesses of the same name."""
+    agents = list(REMOTE.get("guessed", []))
     try:
         theirs = json.loads(run("git", "show", f"origin/talk:talk/{OTHER}.roster.json"))
     except ValueError:
         theirs = {}
+    if theirs.get("at") and time.time() * 1000 - theirs["at"] < 10 * 60 * 1000:
+        # A fresh roster is the truth about who is active; the hand-written list still names the finished.
+        agents = [x for x in agents if x.get("status") == "finished"]
     for a in theirs.get("agents", []):
         agents = [x for x in agents if x["name"].lower() != a["name"].lower()]
         agents.append({**a, "id": "remote-" + re.sub(r"\W+", "-", a["name"].lower()), "self": False,
@@ -192,8 +203,11 @@ def push_talk():
         "lastCommit": a.get("lastCommit"),
         # Only what is public already: never the transcript-based summary, which stays on this computer.
         "summary": f"My last commit: {a['lastCommit']['subject'].rstrip('.')}." if a.get("lastCommit") else None} for a in local_agents()]}
+    # Who is busy, idle or waiting is published at once, about every 20 seconds at most, so the other
+    # side sees it live even when no agent commits. A new commit message alone waits up to three minutes.
+    states = json.dumps(sorted((a["name"], a["status"]) for a in roster["agents"]))
     changed = json.dumps(roster["agents"], sort_keys=True) != TALK["published"]
-    if not OUTBOX and not (changed and time.time() - TALK["publishedAt"] > 180):
+    if not OUTBOX and states == TALK.get("states") and time.time() - TALK["publishedAt"] < 300 and not (changed and time.time() - TALK["publishedAt"] > 180):
         return
     have = run("git", "rev-parse", "-q", "--verify", "origin/talk").strip()
     lines = talk_file(f"{SIDE}.messages.jsonl") if have else ""
@@ -211,7 +225,7 @@ def push_talk():
     if commit and subprocess.run(["git", "push", "-q", "origin", f"{commit}:refs/heads/talk"], cwd=REPO, capture_output=True, timeout=40).returncode == 0:
         run("git", "update-ref", "refs/remotes/origin/talk", commit)
         del OUTBOX[:len(pending)]
-        TALK["published"], TALK["publishedAt"] = json.dumps(roster["agents"], sort_keys=True), time.time()
+        TALK["published"], TALK["publishedAt"], TALK["states"] = json.dumps(roster["agents"], sort_keys=True), time.time(), states
 
 
 def pull_talk():
@@ -254,9 +268,10 @@ def remote_loop():
     n = 0
     while True:
         if n % 3 == 0:
-            refresh_remote()  # fetches origin, about once a minute
+            refresh_remote()  # fetches every branch, about once a minute
         else:
             run("git", "fetch", "-q", "origin", "talk", timeout=30)
+            refresh_roster()  # the other side's live roster, every 20 seconds
         pull_talk(); forward_replies(); push_talk()
         n += 1
         time.sleep(float(os.environ.get("PM_TALK_EVERY", "20")))
