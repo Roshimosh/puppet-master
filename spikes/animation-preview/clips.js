@@ -1,14 +1,14 @@
 // SPIKE. Every animation is a pure function of time, so any moment can be replayed exactly.
 // Units are metres and seconds. Hand and foot targets are measured from the hips.
 export const REST = {
-  x:0, y:0, z:0, yaw:0, lean:0, side:0, sq:1, hp:0, hy:0, hr:0, hd:0,
+  x:0, y:-.09, z:0, lp:0, rp:0, yaw:0, lean:0, side:0, sq:1, hp:0, hy:0, hr:0, hd:0,
   lhx:.24, lhy:.31, lhz:.45, rhx:-.24, rhy:.31, rhz:.45,
-  lfx:.14, lfy:-.55, lfz:.3, rfx:-.14, rfy:-.55, rfz:.3,
+  lfx:.14, lfy:-.585, lfz:.25, rfx:-.14, rfy:-.585, rfz:.25,
 };
-const { sin, cos, PI, floor, min, max, exp, abs } = Math;
+const { sin, cos, PI, floor, min, max } = Math;
 const clamp = (v, a = 0, b = 1) => min(b, max(a, v));
 const smooth = v => v * v * (3 - 2 * v);
-const EASE = { s: smooth, i: v => v * v * v, o: v => 1 - (1 - v) ** 3, l: v => v,
+const EASE = { s: smooth, o: v => 1 - (1 - v) ** 3,
   b: v => 1 + 2.7 * (v - 1) ** 3 + 1.7 * (v - 1) ** 2 };
 /** Keyframes: [time, value, ease into this key]. */
 function k(t, keys) {
@@ -19,121 +19,111 @@ function k(t, keys) {
   }
   return keys.at(-1)[1];
 }
-const blinkAt = (t, times) => times.some(b => t > b && t < b + .13) ? 1 : 0;
-const breathe = t => 1 + .012 * sin(t * PI * 2 / 3);
-
-function sit(t) {
-  const look = k(t, [[0,0],[1.2,0],[1.8,.3],[2.9,.3],[3.5,-.22],[4.4,-.22],[5,0],[6,0]]);
-  const swing = t * PI * 2 / 1.5;
-  return { p: { ...REST, sq: breathe(t), hy: look, hr: look * -.16, hp: .03 * sin(t * PI * 2 / 3),
-      side: look * -.05, lfz: .3 + .025 * sin(swing), rfz: .3 - .025 * sin(swing),
-      lfy: -.55, rfy: -.55 },
-    face: { eyes:'open', mouth:'smile', look: look * .6, blink: blinkAt(t, [.8, 2.1, 3.0, 5.2]) }, };
+// Independent deterministic channels. Hold between glances, drift between postures.
+const rand = n => { const a = sin(n * 73.71 + 4.2) * 43758.54; return a - floor(a); };
+function noise(t, seed, hold = 0) {
+  const i = floor(t), a = rand(seed+i);
+  return 2*(a + (rand(seed+i+1)-a)*smooth(clamp((t-i-hold)/(1-hold))))-1;
 }
-
-// Waiting for someone else: leaned back with both hands behind its head, chair turned a little to
-// the aisle, one foot tapping. Once a loop it brings an arm down to check the time on its wrist.
-function wait(t) {
-  const look = k(t, [[0,0],[1.6,0],[2.2,.4],[3.6,.4],[4.2,0],[8,0]]);
-  const wrist = k(t, [[0,0],[5.2,0],[5.6,1],[6.6,1],[7,0],[8,0]]);
-  const tap = max(0, sin(t * PI * 2 / .55)) ** 3 * .05;
-  const up = { x: .13, y: .74, z: -.1 }, check = { x: .02, y: .42, z: .3 };
-  return { p: { ...REST, sq: breathe(t), lean: -.2, hp: -.1 + wrist * .26, hy: look + wrist * .25, hr: look * -.1,
-      lhx: up.x + (check.x - up.x) * wrist, lhy: up.y + (check.y - up.y) * wrist, lhz: up.z + (check.z - up.z) * wrist,
-      rhx: -up.x, rhy: up.y, rhz: up.z,
-      lfz: .34, rfz: .42, rfy: -.55 + tap, lfy: -.55 },
-    face: { eyes: 'open', mouth: 'flat', look: wrist ? .5 : look * .7, blink: blinkAt(t, [1, 3.1, 4.6, 7.4]) }, };
+const pulse = (t,a,b,c,d) => smooth(clamp((t-a)/(b-a))) * smooth(clamp((d-t)/(d-c)));
+const breathe = (t,i) => 1 + .007*sin(t*1.48+i+noise(t/6,i));
+function face(t,i,eyes='open',mouth='flat',look=0,down=0) {
+  const u = t + i*2.73, blink = u%4.3 - (.35+3.35*rand(i+floor(u/4.3)));
+  return {eyes,mouth,look,down,blink: blink>=0 && blink<.126 ? 1 : 0};
 }
-
-function work(t) {
-  // Eight keys a line, then a carriage return. Two lines make one loop.
-  const line = t % 2, typing = line < 1.6, beat = line * 5;
-  const tap = o => typing ? max(0, sin((beat + o) * PI)) ** 2 * .1 : 0;
-  const ret = typing ? 0 : sin((line - 1.6) / .4 * PI);
-  const carriage = typing ? .09 - .18 * line / 1.6 : -.09 + .18 * smooth((line - 1.6) / .4);
-  return { p: { ...REST, sq: 1 + .012 * abs(sin(beat * PI)), lean: .13, hp: .16 + .025 * sin(beat * PI),
-      hy: -carriage * 1.3, side: .02 * sin(beat * PI / 2),
-      lhx: .1 + ret * .16, lhy: .29 + tap(0) + ret * .13, lhz: .46 + ret * .06,
-      rhx: -.1, rhy: .29 + tap(1), rhz: .46,
-      lfy: -.55 + .035 * abs(sin(beat * PI / 2)) },
-    face: { eyes:'focus', mouth:'flat', look: -carriage * 3, blink: blinkAt(t, [1.65, 3.7]) }, };
+function sit(t,i=0) {
+  const shift = noise(t/8,13+i,.74), glance = a=>noise(a/3.8,i+42,.86);
+  return {p:{...REST,sq:breathe(t,i),lean:-.105+.022*shift,side:.037*shift,
+    hy:.21*glance(t),hp:.19+.026*noise(t/4,i),hr:-.025*shift,
+    lhx:.38,lhy:.413,lhz:.59,rhx:-.315,rhy:.383,rhz:.54},
+    face:face(t,i,'open','smile',.52*glance(t+.16))};
 }
-
-export const STUCK_LOOP = 3.2, BALL_RELEASE = 2.5;
-function stuck(t) {
-  const u = t % STUCK_LOOP;
-  const stab = u < .96 ? max(0, sin(u / .32 * PI * 2 - PI / 2)) : 0;
-  const scratch = u > 1.45 && u < 1.95 ? sin(u * 40) * .035 : 0;
-  return { p: { ...REST,
-      lean: k(u, [[0,.1],[.96,.12],[1.2,.24],[1.45,.24],[1.7,-.02],[2.05,.12],[2.3,.1],[2.5,-.12,'o'],[3,.1],[3.2,.1]]),
-      hp: k(u, [[0,.15],[.96,.15],[1.2,.26],[1.45,.26],[1.7,0],[2.1,.12],[2.5,-.1],[3,.15],[3.2,.15]]) + stab * -.05,
-      hr: k(u, [[0,0],[1,0],[1.2,.24],[1.45,.24],[1.65,-.3],[2,-.3],[2.25,0],[3.2,0]]),
-      hy: k(u, [[0,0],[2.2,0],[2.45,-.3],[2.8,0],[3.2,0]]),
-      rhx: k(u, [[0,-.04],[2,-.06],[2.15,-.06],[2.32,-.22],[2.5,-.42,'i'],[2.85,-.2],[3.2,-.04]]),
-      rhy: k(u, [[0,.29],[1.95,.29],[2.12,.6],[2.32,.62],[2.5,.86,'i'],[2.85,.4],[3.2,.29]]) + stab * .17,
-      rhz: k(u, [[0,.46],[1.95,.46],[2.12,.5],[2.32,.34],[2.5,-.1,'i'],[2.85,.36],[3.2,.46]]),
-      lhx: k(u, [[0,.24],[1.2,.24],[1.45,.4],[1.95,.4],[2.25,.24],[3.2,.24]]) + scratch,
-      lhy: k(u, [[0,.31],[1.2,.31],[1.45,.88],[1.95,.88],[2.25,.31],[3.2,.31]]),
-      lhz: k(u, [[0,.45],[1.2,.45],[1.45,.06],[1.95,.06],[2.25,.45],[3.2,.45]]) },
-    face: { eyes: u < .96 || u > 2.9 ? 'focus' : 'confused', mouth: u < .96 ? 'flat' : 'wavy', look: 0, blink: blinkAt(u, [1.3, 2.7]) },
-    ballInHand: u > 2.12 && u < BALL_RELEASE, throws: t };
+function wait(t,i=0) {
+  const u = t*(.94+.12*rand(i))%16, wrist=pulse(u,5,5.72,7,7.68);
+  const aisle = a=>pulse(a,1,1.62,3.6,4.4)+.65*pulse(a,10,10.8,12,13);
+  const turn = aisle(u)*(i%2?-1:1);
+  return {p:{...REST,sq:breathe(t,i),lean:-.19+.088*wrist,hy:.52*turn+.16*wrist,
+    hp:.1+.48*pulse(u,5.3,5.95,6.94,7.5),hr:-.07*turn,
+    lhx:.26+.22*sin(PI*wrist)-.18*wrist,lhy:.73-.29*wrist,lhz:-.39+.75*wrist,
+    rhx:-.26,rhy:.73,rhz:-.39},
+    face:face(t,i,'bored','flat',.8*aisle(u+.17)*(i%2?-1:1),wrist)};
 }
-
-const HIT = .62;
-function bonk(t) {
-  const a = t - HIT, after = a > 0 ? exp(-a * 3.2) : 0, wob = a > 0 ? sin(a * 15) * after : 0;
-  const shake = a > 1.35 && a < 1.95 ? sin((a - 1.35) / .6 * PI * 4) * sin((a - 1.35) / .6 * PI) : 0;
-  const squash = k(a, [[0,0],[.05,.3,'o'],[.14,.3],[.34,-.1,'o'],[.5,.05],[.65,0]]);
-  const flinch = k(a, [[-.25,0],[-.06,1,'o'],[0,1],[.12,0]]);
-  const dizzy = clamp((a - .3) / .25) * clamp((1.4 - a) / .25);
-  return { p: { ...REST, sq: (1 - squash) * breathe(t), hd: max(0, squash) * .22 , lean: .1 * flinch + .05 * wob,
-      side: .16 * wob + .07 * dizzy * sin(a * 6), hr: .3 * wob + .16 * dizzy * sin(a * 6 + 1),
-      hy: shake * .5, hp: .1 * flinch + .12 * dizzy * cos(a * 6) - .05 * clamp((a - 2) / .2),
-      lhx: .24 + .2 * after, lhy: .31 + k(a, [[0,0],[.12,.36,'o'],[.5,0]]), rhx: -.24 - .2 * after, rhy: .31 + k(a, [[0,0],[.12,.36,'o'],[.5,0]]),
-      lfz: .3 + k(a, [[0,0],[.1,.22,'o'],[.5,0]]), rfz: .3 + k(a, [[0,0],[.1,.22,'o'],[.5,0]]),
-      lfy: -.55 + k(a, [[0,0],[.1,.24,'o'],[.5,0]]), rfy: -.55 + k(a, [[0,0],[.1,.24,'o'],[.5,0]]) },
-    face: { eyes: a < -.25 ? 'open' : a < .3 ? 'squeeze' : a < 1.4 ? 'dizzy' : a < 1.95 ? 'squeeze' : 'open',
-      mouth: a < 0 ? 'flat' : a < .3 ? 'oh' : a < 1.95 ? 'wavy' : 'smile', look: 0, blink: blinkAt(a, [2.15]) },
-    stars: { amount: dizzy, turn: a * 4.5 }, impact: a };
+function work(t,i=0) {
+  const u=t+i*3.47, n=floor(u/2.7), a=u%2.7;
+  const mouse=pulse(u%17,10,10.46,12.1,12.55);
+  const glance=a=>pulse(a%11,4.3,4.63,5.12,5.58);
+  const burst=pulse(a,0,.13,1.1+rand(n+i),2.4)*(1-mouse);
+  const p={...REST,sq:breathe(t,i),lean:.123+.019*noise(u/5,i),
+    hp:.065+.31*glance(u),hy:-.045+.046*noise(u/1.6,i,.74)};
+  let key=false;
+  for(const h of ['l','r']) {
+    const left=h==='l', beat=u*(left?3.72:3.27)+(left?0:.43), j=floor(beat);
+    const phase=beat-j, start=.08+.27*rand(j+i);
+    const tap=rand(j+(left?45:93))>.19 ? burst*pulse(phase,start,start+.23,start+.32,start+.63):0;
+    const m=left?mouse:0;
+    p[h+'hx']=(left?1:-1)*(.115+.034*noise(beat,i))*(1-m)+.38*m;
+    p[h+'hy']=.445-.027*tap-.032*m+.043*sin(PI*m);
+    p[h+'hz']=(.577+.022*noise(beat,i+3))*(1-m)+.62*m;
+    key ||= tap>.72;
+  }
+  return {p,key,face:face(t,i,'focus','flat',.32*noise(u/.62,i,.88),glance(u+.14))};
 }
-
-function celebrate(t) {
-  const hop = (a, b, h) => t > a && t < b ? 4 * h * ((t - a) / (b - a)) * (1 - (t - a) / (b - a)) : 0;
-  const stand = k(t, [[0,0],[.35,0],[.78,1,'o'],[3.75,1],[4.1,0,'i']]);
-  const up = k(t, [[0,0],[.3,0],[.55,1,'b'],[3.7,1],[4.15,0]]);
-  const pump = t > 1 && t < 2.2 ? sin((t - 1) / .4 * PI * 2) : 0;
-  const mix = (a, b, v = stand) => a + (b - a) * v;
-  const air = hop(.35, .85, .42) + hop(1, 1.4, .14) + hop(1.4, 1.8, .14) + hop(1.8, 2.2, .14) + hop(2.45, 3.1, .5);
-  const tuck = clamp(air * 1.4) * .22;
-  return { p: { ...REST, y: .57 * stand + air,
-      sq: k(t, [[0,1],[.28,.82],[.45,1.12,'o'],[.8,1],[.9,.86],[1,1],[2.25,1],[2.42,.84],[2.6,1.12,'o'],[3.02,1.02],[3.14,.82],[3.34,1.05],[3.5,1],[4.1,1],[4.2,.87],[4.45,1.03],[4.7,1]]),
-      yaw: k(t, [[0,0],[2.45,0],[3.05,PI * 2]]) % (PI * 2), side: pump * .1, hr: -pump * .14,
-      lean: k(t, [[0,0],[.28,.2],[.5,-.08],[2.25,-.04],[2.42,.14],[2.6,-.08],[4,0]]),
-      hp: k(t, [[0,0],[.28,.16],[.5,-.2],[2.25,-.12],[2.42,.12],[2.6,-.2],[3.7,-.12],[4.2,0]]),
-      lhx: mix(.24, .4 + .05 * pump, up), lhy: mix(.31, .92 + .09 * pump, up), lhz: mix(.45, .08, up),
-      rhx: mix(-.24, -.4 + .05 * pump, up), rhy: mix(.31, .92 - .09 * pump, up), rhz: mix(.45, .08, up),
-      lfx: mix(.14, .15), rfx: mix(-.14, -.15), lfy: mix(-.55, -.6) + tuck, rfy: mix(-.55, -.6) + tuck * .6,
-      lfz: mix(.3, .02), rfz: mix(.3, .02) },
-    face: { eyes: t < .28 ? 'open' : 'happy', mouth: t < .28 ? 'smile' : 'grin', look: 0, blink: 0 },
-    confetti: t };
+export const STUCK_LOOP=8, BALL_RELEASE=2.5;
+function stuck(t,i=0) {
+  const u=t%STUCK_LOOP, s=work(t,i), p=s.p;
+  const pause=pulse(u,.96,1.52,6.45,7.68), rub=pulse(u,1.68,2.48,4.08,4.92);
+  const slump=pulse(u,4.22,5.19,5.86,6.97);
+  p.lean+=.1*pause-.065*slump;
+  p.hp+=.19*pulse(u,4.48,5.37,6,7.14);
+  p.hr=-.09*rub; p.hd=.04*slump;
+  Object.assign(p,blend(p,{lhx:.32,lhy:.383,lhz:.55,rhx:-.34,rhy:.383,rhz:.54},pause));
+  Object.assign(p,blend(p,{lhx:.47,lhy:.83+.036*noise(t*3,i),lhz:.28+.042*noise(t*4,i+2)},rub));
+  if(pause) {s.key=false; s.face=face(t,i,'confused','wavy',-.23*rub,slump);}
+  return s;
 }
-
-
-/** A walk cycle. The phase moves with distance covered, so the feet do not slide. */
-function walk(t) {
-  const a = t * PI * 2 / .72, foot = o => ({ y: -.6 + max(0, cos(a + o)) * .13, z: sin(a + o) * .21 });
-  const l = foot(0), r = foot(PI);
-  return { p: { ...REST, y: -.03 + .035 * abs(cos(a)), sq: 1 + .025 * cos(a * 2), lean: .07, side: .05 * sin(a), hr: -.06 * sin(a), hp: .04 * cos(a * 2),
-      lhx: .4, lhy: .1, lhz: -.22 * sin(a), rhx: -.4, rhy: .1, rhz: .22 * sin(a), lfy: l.y, lfz: l.z, rfy: r.y, rfz: r.z },
-    face: { eyes: 'open', mouth: 'flat', look: 0, blink: blinkAt(t % 3, [1.2]) } };
+function celebrate(t,i=0) {
+  const s=sit(t,i), p=s.p;
+  const pump=k(t,[[0,0],[.27,.12],[.64,1,'b'],[.86,.89],[1.55,0]]);
+  p.lean+=k(t,[[0,0],[.25,.16],[.67,-.035],[1.3,0]]);
+  p.hp+=k(t,[[0,0],[.41,-.13],[.76,.18],[1.06,-.035],[1.38,0]]);
+  p.rhy+=.29*pump;p.rhz-=.22*pump;p.rhx-=.09*pump;
+  if(t>.32&&t<1.48) s.face=face(t,i,'happy','grin');
+  return s;
 }
-export const STAND = { ...REST, y: -.03, lhx: .37, lhy: .08, lhz: .04, rhx: -.37, rhy: .08, rhz: .04, lfy: -.6, rfy: -.6, lfz: .02, rfz: .02 };
-function stand(t) {
-  return { p: { ...STAND, sq: breathe(t), hy: .25 * sin(t * .9), side: .02 * sin(t * 1.3) },
-    face: { eyes: 'open', mouth: 'flat', look: .3 * sin(t * .9), blink: blinkAt(t % 4, [1, 3.1]) } };
+function bonk(t,i=0,{x=.5,z=-.86,whip=false}={}) {
+  const s=sit(t,i), p=s.p, u=t*(whip?1.42:1);
+  const recoil=a=>k(a,[[0,0],[.105,1,'o'],[.29,.48],[.55,-.16],[.98,.064],[1.57,0]]);
+  const body=recoil(u)*(whip?.6:1), head=recoil(u-.055);
+  p.side=-.26*x*body;p.lean+=.29*z*body;p.hr=-.25*x*head;
+  p.hy=(whip?.52:.21)*x*head;p.hp+=.24*z*head;
+  p.sq-=.09*body;p.rhy+=.19*recoil(u-.08);p.lhy+=.14*head;
+  s.face=face(t,i,u<.32?'squeeze':u<1.35?'confused':'open',u<.3?'oh':'wavy');
+  s.impact=t;return s;
 }
-export const blend = (a, b, v) => { const o = {}; for (const key in b) o[key] = a[key] + (b[key] - a[key]) * v; return o; };
-export const SCRIPTED = {
-  sit: { length: 6, at: sit }, wait: { length: 8, at: wait }, work: { length: 4, at: work }, stuck: { length: 12.8, at: stuck }, celebrate: { length: 4.8, at: celebrate },
-  dazed: { length: 2.28, at: t => bonk(t + HIT) }, walk: { length: 2.16, at: walk }, stand: { length: 80, at: stand },
+export const STAND={...REST,y:-.056,lhx:.38,lhy:-.15,lhz:.06,rhx:-.38,rhy:-.15,rhz:.06,
+  lfy:-.619,rfy:-.619,lfz:.02,rfz:.02};
+function stand(t,i=0) {
+  const shift=noise(t/8,i+86,.78);
+  return {p:{...STAND,x:.057*shift,side:.05*shift,hr:-.035*shift,sq:breathe(t,i),
+    hy:.13*noise(t/4,i,.85),hp:.035*noise(t/5,i+3)},face:face(t,i,'open','flat',.38*noise((t+.16)/4,i,.85))};
+}
+// One cycle covers 1.04 m. Stance retreats exactly one metre per metre travelled.
+function walk(t,i=0,distance=t*1.55) {
+  const cycle=distance/1.04, swing=sin(2*PI*cycle);
+  const p={...STAND,x:.032*swing,y:-.106+.029*swing*swing,side:.034*swing,hr:-.024*swing,lean:.086};
+  for(const h of ['l','r']) {
+    const u=(cycle+(h==='l'?0:.5))%1, v=clamp((u-.5)*2);
+    const pitch=k(u,[[0,-.12],[.1,0],[.39,0],[.55,.32],[.88,-.2],[1,-.12]]);
+    p[h+'p']=pitch;
+    p[h+'fx']-=p.x;
+    p[h+'fz']=.26-1.04*u+1.04*smooth(v);
+    p[h+'fy']=-.675-p.y+.102*sin(PI*v)**2+max(.17*pitch,-.08*pitch);
+    p[h+'hz']=.04-.21*cos(2*PI*(u-.055));
+  }
+  return {p,face:face(t,i)};
+}
+export const blend=(a,b,v)=>{const o={};for(const key in b)o[key]=a[key]+(b[key]-a[key])*v;return o;};
+export const SCRIPTED={
+  sit:{length:6,at:sit},wait:{length:16,at:wait},work:{length:17,at:work},stuck:{length:16,at:stuck},
+  celebrate:{length:4.8,at:celebrate},dazed:{length:2.28,at:bonk},walk:{length:1.04/1.55,at:walk},stand:{length:80,at:stand}
 };
