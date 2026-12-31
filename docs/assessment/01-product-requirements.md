@@ -74,7 +74,7 @@ Requirements led by Developer 1 are taken from the brief as they stand. Develope
 | R-37 | Assign homework gives the agent a task | 5, 4 | First | B2 | Developer 2 | The command succeeds only when the agent has started on it |
 | R-38 | Talk sends the agent a message, which is saved as its instruction (see R-87) | 5, 5 | First, one way | B2 | Developer 2 | Delivery is confirmed. The interface says where to read the reply. |
 | R-39 | Inspect shows the current task, activity history and performance | 5, 6 | First | B3 and B4 | Developer 2 | The data matches the stored events, and says when it was read |
-| R-40 | Timeout holds the next action | 5, 7 | First | B2 | Developer 2 | Success only when a call is waiting. At the limit the call is refused. |
+| R-40 | Timeout holds the next action | 5, 7 | First | B2 | Developer 2 | Success only when a call is waiting. At the limit only that call is refused, and the user is told. |
 | R-41 | Resume continues a held agent | 5, 8 | First | B2 | Developer 2 | The held call runs |
 | R-42 | Dismiss disconnects the agent, or requests cancellation. These are two separate commands. | 5, 9 | First | B2 | Developer 2 | After disconnecting, the agent still works and nothing more is collected. Cancel ends the turn at the next tool call. |
 | R-43 | Every command has an acknowledgement, a final status, a time limit and failure handling. None shows success before confirmation. | 5 | First | B2 | Developer 2 | The command scenarios in document 06 pass |

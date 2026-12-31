@@ -79,7 +79,7 @@ The recommendation lists the ones the first release needs.
 
 A hook's default timeout is 600 seconds, and a larger one can be set. We did not test a hold longer than 90 seconds (A-A-007).
 
-A long pause should not depend on one open connection. Shortly before the limit, the connector should refuse the call with the words "The user has put this session on hold. Do not retry. End your turn and wait for a message." In spike W the model did so, and a later message woke it and the call ran. That is a request to the model and not a barrier. The certain version adds continue: false to the refusal, which ended the turn by itself.
+A long pause should not depend on one open connection. Shortly before the limit, the connector should refuse the call with the words "The user has put this session on hold. Do not retry. End your turn and wait for a message." In spike W the model did so, and a later message woke it and the call ran. That is a request to the model and not a barrier. The certain version adds continue: false to the refusal, which ended the turn by itself. Developer 2 has since decided that only the waiting call is refused and the turn goes on (D-B18). The words must therefore say that this action was refused and must not be retried, and not that the turn should end. That wording has not been tested.
 
 ### Ending a turn has no Stop event
 
