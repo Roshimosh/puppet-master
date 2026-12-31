@@ -1,5 +1,6 @@
 """What is kept of a tool call at the basic level of consent (document 10), and what never is."""
 
+import time
 import json
 import os
 
@@ -118,3 +119,42 @@ def test_hostile_text_is_quick_and_carries_no_control_characters():
     assert len(redact("a@" * 500_000)) <= 2100
     assert redact("a\x1b[31m\u202eb\0") == "a[31mb"
     assert tool("Bash", command="git " * 300_000)["summary"] == "git"
+
+
+HEREDOC = """git commit -m "$(cat <<'EOF'
+Say "tidy" and don't
+rm the old helper; git push
+EOF
+)" && git status"""
+
+
+@pytest.mark.parametrize("name,command,summary,effects", [
+    ("Bash", 'git commit -m "tidy\nrm the old helper"', "git commit", []),
+    ("Bash", "git commit -m 'one; rm two' && git push", "git commit, git push", ["publishes"]),
+    ("Bash", 'echo "say \\"hi\\"; rm x"; ls', "echo, ls", []),
+    ("Bash", "echo 'it'\\''s; rm x'; ls", "echo, ls", []),
+    ("Bash", HEREDOC, "git commit, git status", []),
+    ("Bash", "cat > a.sh <<EOF\nrm -rf x\nEOF\nrm a.sh", "cat, rm", ["deletes"]),
+    ("Bash", "cat <<-'END' | grep x\n\trm y\n\tEND\nls", "cat, grep, ls", []),
+    ("Bash", "ls # don't\nrm x", "ls, rm", ["deletes"]),
+    ("Bash", "git log 'push' \"rm\"", "git log", []),
+    ("Bash", '"/usr/bin/git" push', "git push", ["publishes"]),
+    ("Bash", "npm test \\\n  && git push", "npm test, git push", ["publishes"]),
+    # What cannot be read says too little.
+    ("Bash", "ls; echo it's done\nrm x", "ls, echo", []),
+    ("Bash", "ls\ncat <<EOF\nrm x", "ls, cat", []),
+    ("PowerShell", "git commit -m @'\ntidy \"it\nrm x\n'@; git push", "git commit, git push", ["publishes"]),
+    ("PowerShell", 'ls "C:\\work\\"; rm x', "ls, rm", ["deletes"]),
+    ("PowerShell", 'echo "a `"; rm x"', "echo", []),
+])
+def test_quoted_text_is_not_a_command(name, command, summary, effects):
+    d = tool(name, command=command)
+    assert (d["summary"], d["effects"]) == (summary, effects)
+
+
+def test_a_command_full_of_openings_is_read_quickly():
+    started = time.monotonic()
+    for piece in ("<<A\n", '"', "'x' ", "\\", "@'\n", "# "):
+        for name in ("Bash", "PowerShell"):
+            tool(name, command=piece * 10_000)
+    assert time.monotonic() - started < 2

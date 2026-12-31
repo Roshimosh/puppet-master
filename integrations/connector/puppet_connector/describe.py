@@ -105,7 +105,7 @@ class Project:
         kept, kind = tool_name(name)
         targets, effects, check = [], [], None
         if kept in ("Bash", "PowerShell"):
-            summary, effects, check = _command(given.get("command"))
+            summary, effects, check = _command(given.get("command"), kept)
         elif kept in FILE_WORDS:
             target = self.file(given.get("file_path") or given.get("notebook_path"), cwd)
             targets = [target] if target else []
@@ -143,11 +143,45 @@ def _host(url) -> str | None:
     return host if host and re.fullmatch(r"[a-z0-9.:-]{1,253}", host) else None
 
 
-def _command(command) -> tuple[str, list[str], str | None]:
+# How each shell quotes. A quote that never closes matches nothing here, and ends the reading.
+_WORDS = {"Bash": r"""(?P<quoted>"(?:\\.|[^"\\])*"|'[^']*')|(?P<space>\\\n|(?<![^\s;|&])\#[^\n]*|[^\S\n]+)|(?P<end>&&|\|\||[;|\n])|(?P<plain>\\.|[^"'])""",
+          "PowerShell": r"""(?P<quoted>"(?:`.|[^"`])*"|'[^']*')|(?P<space>`\n|(?<![^\s;|&])\#[^\n]*|[^\S\n]+)|(?P<end>&&|\|\||[;|\n])|(?P<plain>`.|[^"'])"""}
+_WORDS = {name: re.compile(pattern, re.S) for name, pattern in _WORDS.items()}
+_TEXT_BLOCKS = {"Bash": (re.compile(r"""(?<!<)<<-?[ \t]*(["']?)([A-Za-z_]\w*)\1(?P<rest>[^\n]*)"""), r"\n[ \t]*{}(?=[ \t]*(?:\n|\)|$))"),
+                "PowerShell": (re.compile(r"""@(["'])(?P<rest>)(?=\n)"""), r"\n{}@")}
+
+
+def _parts(command: str, shell: str) -> list[list[str]]:
+    """The commands of a line as words. Quoted text stays out, except as the name of a program, and what cannot be read is left out."""
+    text = command.replace("\r\n", "\n")
+    opening, closing = _TEXT_BLOCKS[shell]
+    at = 0
+    while start := opening.search(text, at):  # here-documents, also inside quotes, because their text may contain quotes
+        end = re.compile(closing.format(start[2] if shell == "Bash" else start[1])).search(text, start.end())
+        text, at = text[:start.start()] + start["rest"] + (text[end.end():] if end else ""), start.start()
+    parts, word, at = [[]], "", 0
+    while m := _WORDS[shell].match(text, at):
+        at = m.end()
+        if m["quoted"]:
+            word += m[0][1:-1] if not parts[-1] and not word else "\0"
+        elif m["plain"]:
+            word += m[0]
+        else:
+            if word:
+                parts[-1].append(word)
+            word = ""
+            if m["end"]:
+                parts.append([])
+    if word:
+        parts[-1].append(word)
+    return parts
+
+
+def _command(command, shell: str) -> tuple[str, list[str], str | None]:
     """A line made only of words from the lists above, with the effects and the kind of check."""
     said, effects, check = [], [], None
-    for part in re.split(r"&&|\|\||[;|\n]", command[:10_000] if isinstance(command, str) else ""):
-        words = [w.strip("\"'()").lower() for w in part.split()]
+    for part in _parts(command[:10_000] if isinstance(command, str) else "", shell):
+        words = [w.strip("()").lower() for w in part]
         while words and re.match(r"\w+=", words[0]):
             words.pop(0)
         program = re.split(r"[\\/]", words[0])[-1].removesuffix(".exe") if words else ""
