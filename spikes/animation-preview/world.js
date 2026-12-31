@@ -96,5 +96,5 @@ export function buildStation(scene, d, name, task) {
 }
 const code = same => (g, w, h) => { g.fillStyle = same ? '#241316' : '#0e1a22'; g.fillRect(0, 0, w, h); for (let r = 0; r < 16; r++) { let x = 26 + (same ? 0 : (r * 5 % 4) * 18); (same ? [60, 90, 46] : [30 + r * 37 % 70, 50 + r * 53 % 90, 24 + r * 29 % 60]).forEach((n, i) => { g.fillStyle = same ? '#ef6a55' : ['#58b795', '#dfe7e6', '#e6a75c'][(i + r) % 3]; g.fillRect(x, 10 + r * 18, n, 7); x += n + 12; }); } };
 const message = (bg, fg, text) => (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.font = `600 52px ${FONT}`; g.textAlign = 'center'; g.fillText(text, w / 2, h / 2 + 16); };
-export const SCREENS = { work: picture(500, 288, code(false)), stuck: picture(500, 288, code(true)), sit: picture(500, 288, message('#14234a', '#d5daea', 'Ready')), celebrate: picture(500, 288, message('#58b795', '#0d2b20', 'Tests passed')) };
+export const SCREENS = { work: picture(500, 288, code(false)), stuck: picture(500, 288, code(true)), sit: picture(500, 288, message('#14234a', '#d5daea', 'Ready')), wait: picture(500, 288, message('#3a2c10', '#f2c46b', 'Waiting')), finished: picture(500, 288, message('#14234a', '#d5daea', 'Finished')), celebrate: picture(500, 288, message('#58b795', '#0d2b20', 'Tests passed')) };
 SCREENS.work.map.wrapT = THREE.RepeatWrapping;
