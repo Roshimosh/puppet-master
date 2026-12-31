@@ -19,3 +19,11 @@ The most useful result was a failure. In the first feedback test the correction 
 Two mistakes were made in the spikes. One check looked for a word in a log that also contained the question, so it proved nothing, and it was rewritten to read the assistant's own reply. Another test failed because two runs started in the same second used the same folder, and it was fixed and run again.
 
 During this work the owner announced that two developers will build the product on separate computers, each with a session manager. The owner assigned this session to the game side and split phase zero by domain. The integration documents this session was preparing now belong to the backend manager, so the research was handed over instead of being written up twice. The owner also decided to push while the repository is public.
+
+## 1 January 2027: first push, and the competitors
+
+The first push failed because Git had no sign-in over HTTPS. The owner's SSH access worked, so the repository now uses it, and both branches are on GitHub.
+
+The owner delegated day-to-day decisions to the monitor, which brought document 13 forward. It found that agents shown as game characters already exist, mostly free, and that another agent orchestrator is called Puppetmaster. The draft recommends building on behaviour over time and on proof that a correction worked.
+
+The owner asked to keep seeing the animations so that they can comment on them. None exist yet. The request is recorded as a standing rule for every animation brief.

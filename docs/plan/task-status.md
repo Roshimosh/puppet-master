@@ -10,7 +10,7 @@ Last updated 2027-01-01. This session supervises Developer 1, the game side.
 | 01 | Backend drafts, game reviews | Not started |
 | 04, 05, 06, 07, 09, 10, 12 | Backend | Not started |
 | 08 3D environment and animation | Game | Not started, depends on the state list in 05 |
-| 13 competitors | Game | Not started |
+| 13 competitors | Game | Draft ready for the owner's review |
 | 11, 14 | Backend drafts, game reviews | Not started |
 
 ## File ownership
@@ -34,4 +34,4 @@ Last updated 2027-01-01. This session supervises Developer 1, the game side.
 ## Blockers
 
 - B-G01, closed: the repository is public. The owner chose to push anyway.
-- B-G02: the GitHub command line tool is not installed on this computer (the gh found here is a different program), so pull requests and branch protection need the owner or the website.
+- B-G02: the GitHub command line tool is not installed on this computer (the gh found here is a different program) but Git works over SSH. Pull requests and branch protection need the owner or the website.

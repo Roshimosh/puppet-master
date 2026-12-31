@@ -19,14 +19,20 @@ This file records what the owner has decided, and the rules drawn from anything 
 | D-G05 | 2027-01-01 | Two developers work on separate computers. This session supervises Developer 1, the game side. |
 | D-G06 | 2027-01-01 | Phase zero is split by domain. Backend writes 02 to 07, 09, 10 and 12. Game writes 08 and 13. Backend drafts 01, 11 and 14, and game reviews them. |
 | D-G07 | 2027-01-01 | Push while the repository is public. This replaces an earlier answer that it would be made private. |
+| D-G08 | 2027-01-01 | The owner delegated day-to-day decisions to the monitor. The gate phrase, spending, accounts, public deployment, publishing and deleting data still need the owner. |
+| D-G09 | 2027-01-01 | Under that delegation: "Cursor" in the brief means Grok Build, and document 13 was brought forward. |
 
 ## Waiting for the owner
 
 | ID | Question | Monitor's recommendation | Raised |
 |---|---|---|---|
-| Q5 | Names and animations of "spank" and "kiss", and the tagline. | Assessment to follow with documents 13 and 14. | 2027-01-01 |
-| Q6 | Cursor's documentation now redirects to Grok Build. Does the brief's Cursor target mean Grok Build? | Yes, treat it as the same product under its current name. | 2027-01-01 |
+| Q5 | Names and animations of "spank" and "kiss", and the tagline. | Robots instead of pupils, a foam mallet or eraser instead of spanking, a gold star instead of kissing, and "Bonk the Bot". Evidence in document 13. | 2027-01-01 |
+| Q7 | May a throwaway animation preview be built in spikes/ before the gate? The existing exception covers only integration tests. | Yes, so the owner can react to the movement early. | 2027-01-01 |
 
 ## Rules drawn from rejections
 
 None yet.
+
+## Standing requests
+
+- R-G01: the owner wants to keep seeing the animations and comment on them while they are being made. Every animation brief must include a preview page that shows each animation by name, can replay it, and is running for the owner to open at each checkpoint.
