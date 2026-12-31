@@ -43,13 +43,11 @@ Phase B1 is under way (D-B16). All six steps are built and tested on backend-b1-
 
 All sessions stop at 70 percent of whichever plan limit gets there first.
 
-## Where work stopped
-
-On 1 January 2027 at 03:08 IST the five-hour plan limit reached 70 percent, so every session was stopped. The limit resets at 04:00 IST.
+## Now
 
 | Work | Where it stands | Next step |
 |---|---|---|
-| Approval | Developer 2 has typed the exact phrase (D-B19). | None |
-| Contract | Version 1.0 is in contracts/. The game side accepted the rule on holds (D-G19). | None |
-| Code | Steps 4 to 6 of B1 are finished and merged into main. | None |
+| B1 | Finished and in main, with 121 backend and 102 connector tests. | None |
+| B2 | Started on backend-b2-commands. Vera builds it. | The command record |
 | Restarted P0 sessions | Two of them committed small corrections on branches beginning claude/backend-p0-. Nobody has reviewed them. | Compare them with the present documents before taking anything |
+| Contract 1.1 | Proposed in our note to the game side: the branch of a session, a reason for permission requests and more kinds of dangerous action. | The game side answers |

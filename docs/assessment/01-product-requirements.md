@@ -134,7 +134,7 @@ The brief asks us to evaluate technologies, and document 04 does so. The first r
 
 ## Commercial model
 
-None of this belongs in the first release, because there are no accounts or payments. Document 13 discusses what customers might pay for.
+Both developers have dropped the commercial model (D-B22, D-G21). Puppet Master is free, for friends who work on the same projects. R-77 to R-79, R-83 and R-84 are therefore withdrawn, and so is R-70. R-82 becomes the main use and follows B3. The rows stay here so that the brief can still be traced.
 
 | ID | Requirement | Brief | Priority | Phase | Lead | Test |
 |---|---|---|---|---|---|---|
@@ -143,7 +143,7 @@ None of this belongs in the first release, because there are no accounts or paym
 | R-79 | Advanced behavioural intelligence as a paid part | 8, 2 | Later | | Developer 2 | The backend grants it by plan |
 | R-80 | Historical analytics | 8, 3 | Later | | Developer 2 | Longer retention follows the plan and the user's consent |
 | R-81 | Custom classrooms and characters | 8, 4 | Later | Dev 1 | Developer 1 | To be defined by Developer 1 |
-| R-82 | Team collaboration | 8, 5 | Later. Developer 1's owner has asked for it, so that the classroom shows both developers' sessions. | | Developer 2 | Two members see one classroom, each with their own rights |
+| R-82 | Team collaboration | 8, 5 | After B3 (D-B22) | | Developer 2 | Two members see one classroom, each with their own rights |
 | R-83 | Enterprise integrations | 8, 6 | Later | | Developer 2 | To be defined with the first such customer |
 | R-84 | Access controls for organisations | 8, 7 | Later | | Developer 2 | A role without a right is refused by the backend |
 

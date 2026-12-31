@@ -2,7 +2,7 @@
 
 Contract version 1.0, 2027-01-01. Writer: Developer 2's side. Reviewers: Developer 1's side and the simulator.
 
-Both developers have approved this contract, on the condition that it includes the five changes in the game side's note 20270101-contract-answer.md, which it now does. One rule is newer than that agreement and waits for the game side to confirm it: when a hold runs out, only the waiting call is refused and the turn goes on (D-B18). It starts from the simulator's provisional contract, and section 11 lists what was accepted, changed and rejected. Commands are in document 06. In the first release every message is JSON over a WebSocket, on both links, but nothing here depends on that.
+Both developers have approved this contract, on the condition that it includes the five changes in the game side's note 20270101-contract-answer.md, which it now does. The game side has also accepted the newer rule that when a hold runs out, only the waiting call is refused and the turn goes on (D-B18, D-G19). It starts from the simulator's provisional contract, and section 11 lists what was accepted, changed and rejected. Commands are in document 06. In the first release every message is JSON over a WebSocket, on both links, but nothing here depends on that.
 
 Sections 1 to 3 are what document 08 needs first, and the rest says how those answers are produced. This document defines states, moments, fields and formats. How they look is for Developer 1 to define in document 08. Claims are marked with their source: S1 to S4 are official pages, D1 is Developer 1's spike research on macOS, and W is our own spike on Windows. All are listed at the end.
 

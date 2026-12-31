@@ -15,4 +15,4 @@ The schemas for commands, signals, moments and classroom.snapshot are added when
 
 The files also set limits that the documents leave open: identifiers have 1 to 200 characters, other text up to 4,000, whole numbers stay below 2 to the power of 53, and optional fields of an event are left out and never null.
 
-One rule is newer than the game side's agreement and waits for its confirmation: when a hold runs out, only the waiting call is refused and the turn goes on (D-B18).
+Both sides have accepted the rule that when a hold runs out, only the waiting call is refused and the turn goes on (D-B18, D-G19).
