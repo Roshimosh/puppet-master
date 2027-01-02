@@ -4,23 +4,23 @@ Kept by the backend git manager. It records pushes, merges and merge conflicts. 
 
 ## Now
 
-Last checked 2027-01-01 04:42. The git manager is Miles; names are in agents.json.
+Last checked 2027-01-02 14:27. The git manager is Miles; names are in agents.json.
 
 | Branch | Commit | Merges with main |
 |---|---|---|
-| main | 3ef36db | (current) |
+| main | 15188c3 | (before this log was shipped) |
 | backend | 82497eb | Clean |
 | backend-b1-foundation | b0ed038 | Clean |
 | backend-b1-intake | 23412c5 | Clean |
-| backend-b2-commands | bc27de2 (local, not shipped) | Clean |
-| backend-notes | 8c1d6fc | Clean |
+| backend-b2-commands | bc27de2 (pushed, not merged) | Clean |
+| backend-notes | cb66a89 (one note not merged) | Clean |
 | backend-phase-zero | 1374d49 | Clean |
-| game/phase-zero-setup | 33c573b | Clean |
+| game/phase-zero-setup | 1c0339a | Clean |
 | simulator/s0-planning | b87da15 | Clean |
-| talk | f91d805 | Unrelated history, left alone |
+| talk | 3d3a27b | Unrelated history, left alone |
 
 - Last test: 121 backend passed on 8c1d6fc (second run). test_a_working_agent is intermittent: the test builds two events in the wrong order. Vera to fix.
-- Waiting for a person: Developer 2 to decide whether backend-b2-commands ships before the game side has seen its new contracts files. Developer 1 to confirm the hold timeout rule (D-B18).
+- Waiting for a person: Developer 1 to approve the new contracts files on backend-b2-commands (asked in the note 2027-01-01-0443-review-b2-contract on backend-notes), and to confirm the hold timeout rule (D-B18).
 - Waiting for the backend building session: the game note 20270101-questions-answered asks that document 05 or 09 keep a recent event history for each agent, with plain descriptions the client can read, including events the user caused such as feedback or a pause.
 - Note: ship.sh writes a fixed co-author line naming another model; Miles corrects it when running the script.
 
@@ -30,6 +30,7 @@ Newest first.
 
 | Time | What was merged or found | Tests | Conflicts |
 |---|---|---|---|
+| 2027-01-02 14:27 | Check: main unchanged at 15188c3. Ada pushed a note on backend-notes asking the game side to review the B2 contract files; B2 stays unmerged until they answer. No game reply yet. Codex branches of the game side merge cleanly. The 05:00 check did not run until now. | Not rerun, no backend code changed on main | None; talk has unrelated history as before |
 | 2027-01-01 04:42 | backend-b2-commands at bc27de2 reviewed and tested, held: it adds contracts/requests.schema.json and command messages that the game side has not seen. | 224 backend and 155 connector passed | None on a trial merge |
 | 2027-01-01 04:26 | Check: main moved 69bdccc to 3ef36db with Developer 1's merges; no change to services, integrations or contracts, no request for the backend in the new notes. backend-b2-commands has unannounced local commits (up to f223aa4), not shipped. | Not rerun, no backend code changed on main | None; all backend, game and simulator branches clean |
 | 2027-01-01 04:07 | Shipped backend-notes at 8c1d6fc (answer to the game side's change of direction): backend d07e8b6 to 82497eb, main to 69bdccc. | First run 1 failed (test_a_working_agent, a fault in the test), second run 121 passed | None; game and simulator clean |
